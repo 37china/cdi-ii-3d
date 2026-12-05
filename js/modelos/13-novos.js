@@ -59,7 +59,20 @@
         P.opts.livre = n === 1;
         P.janela(n === 1 ? [-L, L, faixa[0], faixa[1]] : [-L, L, -L, L]);
         ck = k; cv = { F, n, f, faixa, L, s: 1.5 / L, kz: 1.3 / Math.max(Math.abs(faixa[0]), Math.abs(faixa[1]), 1e-6), k3: null };
+        try { cv.nots = n === 1 ? CDI.notaveis1((x) => f(x, 0, 0), -L, L) : n === 2 ? CDI.criticos((x, y) => f(x, y, 0), L) : []; } catch (e) { cv.nots = []; }
         return cv;
+      };
+      const NOMES = { zero: 'zero', min: 'mínimo local', max: 'máximo local', sela: 'ponto de sela', degenerado: 'crítico: a hessiana não decide' };
+      const CURTO = { zero: 'zero', min: 'mín', max: 'máx', sela: 'sela', degenerado: '?' };
+      const corNot = (t) => (t === 'min' ? cor.b : t === 'max' ? cor.u : t === 'zero' ? cor.m : cor.ouro || cor.n);
+      /* o rato mostra o valor de f; agarra-se aos pontos notáveis */
+      P.sonda = (x, y) => { const I = info(M.S); return I.n === 1 ? I.f(x, 0, 0) : I.n === 2 ? I.f(x, y, 0) : I.f(x, y, zc(M.S, I)); };
+      V.sonda3 = ([X, Y, Z]) => {
+        const I = info(M.S), F2 = (v) => CM.fmtC(v, 3);
+        if (I.n === 3) return `(x; y; z) = (${F2(X / I.s)}; ${F2(Y / I.s)}; ${F2(Z / I.s)})`;
+        const x = X / I.s, y = Y / I.s, v = I.n === 1 ? I.f(x, 0, 0) : I.f(x, y, 0);
+        if (!isFinite(v) || Math.abs(Z - I.kz * v) > 0.04) return null;
+        return I.n === 1 ? `x = ${F2(x)} · f(x) = ${F2(v)}` : `x = ${F2(x)} · y = ${F2(y)} · f = ${F2(v)}`;
       };
       const valorC = (S, I) => (I.n === 1 ? -I.L + 2 * I.L * S.c : I.faixa[0] + (I.faixa[1] - I.faixa[0]) * S.c);
       const zc = (S, I) => S.z0 * I.L;
@@ -68,11 +81,14 @@
       M.barra('z0', { rot: 'corte $z=$', cor: cor.b, min: -1, max: 1, valor: 0, nome: 'altura do corte (só em ℝ³)', fmt: (t) => CM.fmtC(t * M.S.L, 2) });
       M.barra('L', { rot: 'janela', cor: cor.m, min: 0.5, max: 5, valor: 1.6, nome: 'meia largura da janela' });
       M.caixa('niv', { rot: 'Várias linhas de nível', valor: true });
+      M.caixa('pts', { rot: 'Pontos notáveis: críticos, zeros e extremos', valor: true });
       M.cena(P, (G, S) => {
         const I = info(S), f = I.f, c = valorC(S, I);
         if (I.n === 1) {
           G.eixos(['x', 'y']);
           G.funcao((x) => f(x, 0, 0), { cor: cor.u, larg: 2.6 });
+          P.notaveis = S.pts ? I.nots.map((q) => ({ p: q.p, rot: NOMES[q.tipo] })) : [];
+          if (S.pts) I.nots.forEach((q) => { G.ponto(q.p, { cor: corNot(q.tipo), r: 4 }); G.texto(q.p, CURTO[q.tipo], { cor: corNot(q.tipo), dy: q.tipo === 'max' ? -14 : 14, tam: 11.5, peso: 600, texto: true }); });
           const y0 = f(c, 0, 0), d = (f(c + 1e-5, 0, 0) - f(c - 1e-5, 0, 0)) / 2e-5;
           if (fin(y0)) {
             if (fin(d)) G.param((t) => [c + t, y0 + d * t], -I.L, I.L, 2, { cor: cor.n, larg: 1.5, alfa: 0.8 });
@@ -85,6 +101,8 @@
         if (S.niv) niveis(G, g, I.faixa, cor);
         G.nivel(g, c, { cor: cor.n, larg: 3 });
         G.eixos();
+        P.notaveis = S.pts && I.n === 2 ? I.nots.map((q) => ({ p: q.p, rot: NOMES[q.tipo] })) : [];
+        if (S.pts && I.n === 2) I.nots.forEach((q) => { G.ponto(q.p, { cor: corNot(q.tipo), r: 4.5 }); G.texto(q.p, CURTO[q.tipo], { cor: corNot(q.tipo), dy: -14, tam: 11.5, peso: 600, texto: true }); });
       });
       M.cena(V, (C, S) => {
         const I = info(S), f = I.f, s = I.s, kz = I.kz, L = I.L, c = valorC(S, I), [lo, hi] = I.faixa;
@@ -103,6 +121,7 @@
           C.segs(sg.map(([a, b]) => [[s * a[0], s * a[1], kz * c], [s * b[0], s * b[1], kz * c]]), { cor: cor.n, larg: 2.8 });
           C.segs(sg.map(([a, b]) => [[s * a[0], s * a[1], 0], [s * b[0], s * b[1], 0]]), { cor: cor.n, larg: 1.4, alfa: 0.55 });
           C.plano([0, 0, kz * c], [0, 0, 1], 1.55, { cor: cor.n, alfa: 0.1 });
+          if (S.pts) I.nots.forEach((q) => { if (dentro(q.v)) C.ponto([s * q.p[0], s * q.p[1], kz * q.v], { cor: corNot(q.tipo), r: 4, rot: '$\\text{' + CURTO[q.tipo] + '}$', tam: 11 }); });
           return;
         }
         C.eixos({ x: [-1.7, 1.7], y: [-1.7, 1.7], z: [-1.7, 1.7], esc: [s, s, s] });
@@ -120,9 +139,11 @@
         if (I.n === 1) {
           const d = (f(c + 1e-5, 0, 0) - f(c - 1e-5, 0, 0)) / 2e-5;
           r.push(['$c$', '$' + N(c) + '$'], ['$f(c)$', '$' + N(f(c, 0, 0)) + '$'], ["$f'(c)$", '$' + N(d) + '$', 'forte']);
+          if (S.pts) { const zs = I.nots.filter((q) => q.tipo === 'zero'), ex = I.nots.filter((q) => q.tipo !== 'zero'); r.push(['zeros na janela', zs.length ? '$' + zs.slice(0, 6).map((q) => N(q.p[0], 3)).join(';\\ ') + '$' : 'nenhum'], ['extremos locais', ex.length ? ex.slice(0, 4).map((q) => '$x=' + N(q.p[0], 3) + '$ ' + CURTO[q.tipo]).join(', ') : 'nenhum']); }
           r.push('O gráfico de $f:\\mathbb R\\to\\mathbb R$ é uma curva em $\\mathbb R^2$. A reta roxa é a tangente em $c$. Na vista 3D vês a mesma fórmula como função de $(x;y)$ que não depende de $y$: um cilindro.');
         } else if (I.n === 2) {
           r.push(['nível $c$', '$' + N(c) + '$', 'forte'], ['valores na janela (aprox.)', '$[' + N(I.faixa[0], 2) + ';\\,' + N(I.faixa[1], 2) + ']$']);
+          if (S.pts) r.push(['pontos críticos na janela', I.nots.length ? I.nots.slice(0, 5).map((q) => '$(' + N(q.p[0], 3) + ';\\,' + N(q.p[1], 3) + ')$ ' + NOMES[q.tipo]).join('<br>') + (I.nots.length > 5 ? '<br>…' : '') : 'nenhum']);
           r.push('O gráfico $\\{(x;y;f(x;y))\\}$ é uma superfície em $\\mathbb R^3$. O conjunto de nível $\\{f=c\\}$ (roxo) é o corte do gráfico pelo plano $z=c$, visto de cima.');
         } else {
           r.push(['nível $c$', '$' + N(c) + '$', 'forte'], ['corte', '$z=' + N(zc(S, I), 2) + '$']);
@@ -210,6 +231,7 @@
       M.barra('k', { rot: 'parábola $y=kx^2$: $k$', cor: cor.v, min: -3, max: 3, valor: 1, nome: 'k da parábola' });
       M.barra('d', { rot: '$\\delta$', cor: cor.n, min: 0.02, max: 1, valor: 0.5, nome: 'raio δ' });
       const f = () => M.F.f.f, Lv = () => (M.F.L ? M.F.L.f() : 0);
+      P.sonda = (x, y) => f()(x, y);
       const lim = (g) => { const v1 = f()(...g(1e-5)), v2 = f()(...g(-1e-5)); return Math.abs(v1 - v2) < 1e-3 ? (v1 + v2) / 2 : NaN; };
       const eps = (d) => { let m = 0; for (let i = 0; i < 360; i++) { const t = (2 * PI * i) / 360, v = f()(d * Math.cos(t + 0.003), d * Math.sin(t + 0.003)); m = Math.max(m, fin(v) ? Math.abs(v - Lv()) : Infinity); } return m; };
       let ck = null, faixa = [-1, 1];
@@ -328,6 +350,7 @@
       M.funcao('D', { rot: 'Domínio $D$ (vazio: $\\mathbb R^2$)', vars: ['x', 'y'], valor: '', condicao: true, opcional: true, exemplo: 'ex.: x ≠ 0', ajuda: false });
       M.barra('c', { rot: '$c$', cor: cor.n, min: 0, max: 1, valor: 0.5, nome: 'valor c entre f(A) e f(B)', fmt: (t) => CM.fmtC(cval(M.S, t), 2) });
       const f = () => M.F.f.f, Dm = () => (M.F.D ? M.F.D.f : () => true);
+      P.sonda = (x, y) => f()(x, y);
       const cam = (S) => (t) => { const u = 1 - t; return [u * u * S.A[0] + 2 * u * t * S.K[0] + t * t * S.B[0], u * u * S.A[1] + 2 * u * t * S.K[1] + t * t * S.B[1]]; };
       function cval(S, t = S.c) { const a = f()(...S.A), b = f()(...S.B); return a + (b - a) * t; }
       const analisar = (S) => {
@@ -392,6 +415,7 @@
     montar(M) {
       const cor = M.cores();
       const P = M.plano({ janela: [-1.6, 1.6, -1.3, 1.3], nomeVista: 'Linhas de nível', dica: 'Arrasta a e a+h' });
+      P.sonda = (x, y) => M.F.f.f(x, y);
       const V = M.vista3d({ ext: 1.9, alvo: [0, 0, 0.1], yaw: -0.75, pitch: 0.5, nomeVista: 'Gráficos' });
       M.S.a = [0.3, 0.2];
       M.funcao('f', { vars: ['x', 'y'], valor: 'e^x cos y', exemplos: EXTa });
@@ -453,6 +477,7 @@
     montar(M) {
       const cor = M.cores();
       const P = M.plano({ janela: [-1.8, 1.8, -1.45, 1.45], nomeVista: 'Conjunto K' });
+      P.sonda = (x, y) => M.F.f.f(x, y);
       const V = M.vista3d({ ext: 1.9, alvo: [0, 0, 0.1], yaw: -0.75, pitch: 0.55, nomeVista: 'Gráfico' });
       M.funcao('f', { vars: ['x', 'y'], valor: 'x^2+xy-y', exemplos: EXW });
       M.funcao('K', { rot: 'Conjunto $K$:', vars: ['x', 'y'], valor: 'x^2+y^2 ≤ 1', condicao: true, exemplos: EXK });

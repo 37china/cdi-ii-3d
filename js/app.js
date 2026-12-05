@@ -49,7 +49,59 @@
   /* valor: texto, ou {r: [[expr, cond], …], z: expr} para funções por ramos */
   CDI.compilar = (valor, vars, o = {}) => {
     if (valor && typeof valor === 'object') return EX.ramos(valor.r.map(([e, c]) => ({ expr: e, cond: c })), valor.z, vars, o);
+    const rm = !o.condicao && CDI.ramosNumaLinha(valor);
+    if (rm) return EX.ramos(rm.r.map(([e, c]) => ({ expr: e, cond: c })), rm.z, vars, o);
     return EX.ler(valor, vars, o);
+  };
+  /* «x^2 se x>0; -x senão» → ramos. Separa por «;» fora de parêntesis; só se houver «se» */
+  CDI.ramosNumaLinha = (txt) => {
+    if (typeof txt !== 'string' || !/(^|[\s)])(se|if)\s/.test(txt)) return null;
+    const partes = [];
+    let nivel = 0, cur = '';
+    for (const ch of txt) { if ('([{'.includes(ch)) nivel++; if (')]}'.includes(ch)) nivel--; if (ch === ';' && nivel === 0) { partes.push(cur); cur = ''; } else cur += ch; }
+    partes.push(cur);
+    const r = [];
+    let z = null;
+    for (const p0 of partes.map((x) => x.trim()).filter(Boolean)) {
+      let m;
+      if ((m = /^(.*?)\s+(?:senão|senao|caso contrário|caso contrario|otherwise|else)$/i.exec(p0)) || (m = /^(?:senão|senao|caso contrário|caso contrario|otherwise|else)\s+(.*)$/i.exec(p0))) { z = m[1].trim(); continue; }
+      if ((m = /^(.*?)\s+(?:se|if)\s+(.+)$/i.exec(p0))) { r.push([m[1].trim(), m[2].trim()]); continue; }
+      return null; // um pedaço sem «se» nem «senão»: não é uma função por ramos
+    }
+    if (!r.length) return null;
+    return { r, z };
+  };
+
+  /* ---------------- guardar uma vista em PNG (desenho + rótulos como texto) ---------------- */
+  window.vistaPNG = (v) => {
+    const cv = v.cv, r0 = v.el.getBoundingClientRect(), k = cv.width / r0.width;
+    const out = document.createElement('canvas');
+    out.width = cv.width; out.height = cv.height;
+    const g = out.getContext('2d');
+    let bg = getComputedStyle(v.el).backgroundColor;
+    if (!bg || bg === 'transparent' || /rgba\(.*,\s*0\)/.test(bg)) bg = getComputedStyle(document.documentElement).getPropertyValue('--st-bg').trim() || '#fff';
+    g.fillStyle = bg; g.fillRect(0, 0, out.width, out.height);
+    if (v.renderer) v.renderer.render(v.scene, v.camera);
+    g.drawImage(cv, 0, 0);
+    v.el.querySelectorAll('.rot2 .r2, .rotulos .rot3').forEach((d) => {
+      if (d.hidden || !d.offsetParent || getComputedStyle(d).display === 'none') return;
+      const r = d.getBoundingClientRect();
+      if (r.right < r0.left || r.left > r0.right || r.bottom < r0.top || r.top > r0.bottom) return;
+      const t = (d.querySelector('.katex-html') || d).textContent.replace(/\s+/g, ' ').trim();
+      if (!t) return;
+      const cs = getComputedStyle(d);
+      g.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`;
+      g.fillStyle = cs.color; g.textBaseline = 'middle';
+      g.fillText(t, (r.left - r0.left) * k, (r.top - r0.top + r.height / 2) * k);
+    });
+    const nome = 'cdi-' + (atual ? atual.m.id + '-' + (atual.modelo || '') : 'vista') + '-' + (v.renderer ? '3d' : '2d') + '.png';
+    out.toBlob((b) => {
+      if (!b) return;
+      const a = el('a');
+      a.href = URL.createObjectURL(b); a.download = nome;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    }, 'image/png');
   };
 
   /* ---------------- contexto de um modelo ---------------- */
@@ -242,7 +294,7 @@
         });
         w.appendChild(ex);
       }
-      if (o.ajuda !== false) w.appendChild(el('p', 'fajuda', 'Escreve como no caderno: <code>2x</code>, <code>xy</code>, <code>x^2</code> ou <code>x²</code>, <code>sen</code>/<code>sin</code>, <code>√</code> ou <code>sqrt</code>, <code>|x|</code>, <code>pi</code>, <code>e</code>, decimais com vírgula ou ponto' + (o.componentes > 1 ? ', componentes separadas por <code>;</code>' : '') + '.'));
+      if (o.ajuda !== false) w.appendChild(el('p', 'fajuda', 'Escreve como no caderno: <code>2x</code>, <code>xy</code>, <code>x^2</code> ou <code>x²</code>, <code>sen</code>/<code>sin</code>, <code>√</code> ou <code>sqrt</code>, <code>|x|</code>, <code>pi</code>, <code>e</code>, decimais com vírgula ou ponto' + (o.componentes > 1 ? ', componentes separadas por <code>;</code>' : '') + '.' + (!o.condicao && !o.ler && !(o.componentes > 1) ? ' Por ramos numa linha: <code>x^2 se x>0; -x senão</code>.' : '')));
       /* quando o valor muda de fora (passos, exemplos, link) */
       M.sync.push(() => {
         const v = M.S[id], k = JSON.stringify(v);
@@ -576,13 +628,15 @@
     const vistas = el('div', 'vistas');
     const leg = el('div', 'legenda');
     const troca = el('div', 'vtroca');
-    const etq = el('div', 'etq');
+    const etq = el('div', 'etq'), etqF = el('div', 'etq-f');
+    vistas._notas = etq; // notas das vistas («corte z = …») e, depois, as leituras fortes
+    etq.appendChild(etqF);
     palcoW.append(troca, vistas, etq, leg);
     centro.append(fbar, palcoW);
     const painel = el('section', 'painel');
     corpo.append(centro, painel);
     const M = criarContexto(vistas, leg);
-    M.etq = etq;
+    M.etq = etqF;
     const md = m.modelos.find((x) => x.id === modeloId);
     atual = { m, modelo: modeloId, modo, passo: 0, M, painel, fbar, ajuda: !!(atual && atual.ajuda) };
     try { md.montar(M); } catch (e) { console.error(e); painel.appendChild(el('p', 'err', 'Erro ao montar o modelo: ' + esc(e.message))); }

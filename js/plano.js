@@ -7,7 +7,7 @@
       this.opts = Object.assign({ janela: [-2, 2, -2, 2], dica: 'Arrasta os pontos · arrasta o fundo para mover · pinça para zoom', grelha: true }, opts);
       this.el = document.createElement('div');
       this.el.className = 'vista plano';
-      this.el.innerHTML = '<canvas></canvas><div class="rot2"></div><div class="vdica"></div><div class="vbtns"><button type="button" data-z="1" aria-label="Aproximar">+</button><button type="button" data-z="-1" aria-label="Afastar">−</button><button type="button" data-r aria-label="Repor a vista">↺</button></div>';
+      this.el.innerHTML = '<canvas></canvas><div class="rot2"></div><div class="vdica"></div><div class="vsonda" hidden></div><div class="vbtns"><button type="button" data-z="1" aria-label="Aproximar">+</button><button type="button" data-z="-1" aria-label="Afastar">−</button><button type="button" data-r aria-label="Repor a vista">↺</button><button type="button" data-jan aria-label="Janela: automática" aria-expanded="false" title="Janela"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg></button><button type="button" data-png aria-label="Guardar imagem PNG" title="Guardar imagem PNG"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div><form class="vjan" hidden></form>';
       this.el.querySelector('.vdica').textContent = this.opts.dica;
       host.appendChild(this.el);
       this.cv = this.el.querySelector('canvas');
@@ -23,9 +23,14 @@
       this.ro.observe(this.el);
       this.tamanho();
     }
-    destruir() { this.ro.disconnect(); this.el.remove(); }
-    janela(j) { this.j0 = j.slice(); this.c = [(j[0] + j[1]) / 2, (j[2] + j[3]) / 2]; this.zoom = 1; this.pedir(); }
-    repor() { this.janela(this.j0); }
+    destruir() { this.ro.disconnect(); this.el.remove(); if (this._nEl) this._nEl.remove(); }
+    /* janela automática (a do modelo) ou fixa (escolhida no menu «Janela»): com janela fixa, o modelo já não a muda */
+    janela(j, forcar) {
+      if (this.fixa && !forcar) { this.jAuto = j.slice(); return; }
+      this.j0 = j.slice(); this.c = [(j[0] + j[1]) / 2, (j[2] + j[3]) / 2]; this.zoom = 1; this.pedir();
+    }
+    repor() { this.janela(this.fixa || this.j0, true); }
+    get livre() { return this.livreU != null ? this.livreU : !!this.opts.livre; }
     tamanho() {
       const dpr = window.devicePixelRatio || 1;
       const r = this.el.getBoundingClientRect();
@@ -38,8 +43,8 @@
       const j = this.j0;
       return Math.min(this.W / (j[1] - j[0]), this.H / (j[3] - j[2])) * 0.94 * this.zoom;
     }
-    get kx() { return this.opts.livre ? (this.W / (this.j0[1] - this.j0[0])) * 0.94 * this.zoom : this.k; }
-    get ky() { return this.opts.livre ? (this.H / (this.j0[3] - this.j0[2])) * 0.9 * this.zoom : this.k; }
+    get kx() { return this.livre ? (this.W / (this.j0[1] - this.j0[0])) * 0.94 * this.zoom : this.k; }
+    get ky() { return this.livre ? (this.H / (this.j0[3] - this.j0[2])) * 0.9 * this.zoom : this.k; }
     px(x, y) { return [this.W / 2 + (x - this.c[0]) * this.kx, this.H / 2 - (y - this.c[1]) * this.ky]; }
     mundo(sx, sy) { return [this.c[0] + (sx - this.W / 2) / this.kx, this.c[1] - (sy - this.H / 2) / this.ky]; }
     limites() { const a = this.mundo(0, this.H), b = this.mundo(this.W, 0); return [a[0], b[0], a[1], b[1]]; }
@@ -69,8 +74,10 @@
           let sobre = false;
           for (const h of this.alcas) if (Math.hypot(h.sx - sx, h.sy - sy) < 16) sobre = true;
           cv.style.cursor = sobre ? 'grab' : 'default';
+          if (e.pointerType !== 'touch') this._sonda(sx, sy);
           return;
         }
+        this._sonda(null);
         const prev = pts.get(e.pointerId);
         pts.set(e.pointerId, [e.clientX, e.clientY]);
         mov += Math.abs(e.clientX - prev[0]) + Math.abs(e.clientY - prev[1]);
@@ -94,6 +101,7 @@
       };
       cv.addEventListener('pointerup', fim);
       cv.addEventListener('pointercancel', fim);
+      cv.addEventListener('pointerleave', () => this._sonda(null));
       cv.addEventListener('wheel', (e) => {
         if (!e.ctrlKey && !e.metaKey) return;
         e.preventDefault();
@@ -104,8 +112,55 @@
         const b = e.target.closest('button');
         if (!b) return;
         if (b.dataset.r !== undefined) this.repor();
+        else if (b.dataset.png !== undefined) { if (window.vistaPNG) window.vistaPNG(this); }
+        else if (b.dataset.jan !== undefined) this._menuJanela();
         else { this.zoom = Math.max(0.3, Math.min(6, this.zoom * (b.dataset.z === '1' ? 1.25 : 0.8))); this.pedir(); }
       });
+    }
+
+    /* leitura do rato: coordenadas e, se o modelo der, o valor de f; agarra-se aos pontos notáveis */
+    _sonda(sx, sy) {
+      const d = this.el.querySelector('.vsonda');
+      if (sx == null) { d.hidden = true; return; }
+      const F = (v) => CM.fmtC(v, Math.abs(v) >= 100 ? 1 : 3);
+      let w = this.mundo(sx, sy), rot = '';
+      for (const n of this.notaveis || []) { const q = this.px(n.p[0], n.p[1]); if (Math.hypot(q[0] - sx, q[1] - sy) < 12) { w = n.p; rot = n.rot; break; } }
+      const nm = this.opts.nomes || ['x', 'y'];
+      let h = (rot ? `<b>${rot}</b> ` : '') + `${nm[0]} = ${F(w[0])} · ${nm[1]} = ${F(w[1])}`;
+      if (this.sonda) { try { const r = this.sonda(w[0], w[1]); if (r != null && r !== '') h += ' · ' + (typeof r === 'number' ? (isFinite(r) ? 'f = ' + F(r) : 'f indefinida') : r); } catch (er) { /* fora do domínio */ } }
+      if (d._h !== h) { d.innerHTML = h; d._h = h; }
+      d.hidden = false;
+    }
+    _menuJanela() {
+      const f = this.el.querySelector('.vjan'), b = this.el.querySelector('[data-jan]');
+      if (!f.hidden) { f.hidden = true; b.setAttribute('aria-expanded', 'false'); return; }
+      const [x0, x1, y0, y1] = this.limites(), r = (v) => CM.fmtC(v, 2);
+      f.innerHTML = `<p class="vjan-t">Janela <span>${this.fixa ? 'fixa' : 'automática'}</span></p>
+        <label>x de <input name="x0" value="${r(x0)}" inputmode="decimal"></label><label>a <input name="x1" value="${r(x1)}" inputmode="decimal"></label>
+        <label>y de <input name="y0" value="${r(y0)}" inputmode="decimal"></label><label>a <input name="y1" value="${r(y1)}" inputmode="decimal"></label>
+        <label class="vjan-c"><input type="checkbox" name="iguais" ${this.livre ? '' : 'checked'}> mesma escala nos dois eixos</label>
+        <p class="vjan-e" role="status"></p>
+        <div class="vjan-b"><button type="submit" class="btn fino pri">Fixar</button><button type="button" class="btn fino" data-auto ${this.fixa ? '' : 'disabled'}>Automática</button></div>`;
+      f.hidden = false;
+      b.setAttribute('aria-expanded', 'true');
+      f.querySelector('input').focus();
+      f.onsubmit = (e) => {
+        e.preventDefault();
+        const v = ['x0', 'x1', 'y0', 'y1'].map((k) => parseFloat(String(f.elements[k].value).replace(',', '.').replace('−', '-')));
+        if (v.some((x) => !isFinite(x)) || v[1] <= v[0] || v[3] <= v[2]) { f.querySelector('.vjan-e').textContent = 'Escreve números com o primeiro menor do que o segundo.'; return; }
+        if (!this.fixa) this.jAuto = this.j0.slice();
+        this.fixa = v;
+        this.livreU = !f.elements.iguais.checked;
+        this.janela(v, true);
+        f.hidden = true; b.setAttribute('aria-expanded', 'false'); b.classList.add('fixa'); b.setAttribute('aria-label', 'Janela: fixa');
+      };
+      f.querySelector('[data-auto]').onclick = () => {
+        const j = this.jAuto || this.j0;
+        this.fixa = null; this.livreU = null;
+        this.janela(j, true);
+        f.hidden = true; b.setAttribute('aria-expanded', 'false'); b.classList.remove('fixa'); b.setAttribute('aria-label', 'Janela: automática');
+      };
+      f.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); f.hidden = true; b.setAttribute('aria-expanded', 'false'); b.focus(); } };
     }
 
     _api() {
@@ -133,11 +188,29 @@
           ctx.beginPath(); ctx.moveTo(0, o[1]); ctx.lineTo(P.W, o[1]); ctx.moveTo(o[0], 0); ctx.lineTo(o[0], P.H); ctx.stroke();
           ctx.font = '10.5px IBM Plex Mono, ui-monospace, monospace';
           ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = fundo;
           const [x0, x1, y0, y1] = P.limites();
           const lx = Math.min(Math.max(o[1] + 4, 4), P.H - 16), ly = Math.min(Math.max(o[0] - 6, 22), P.W - 4);
-          for (let x = Math.ceil(x0 / passo) * passo; x <= x1; x += passo) { if (Math.abs(x) < 1e-9) continue; const a = P.px(x, 0)[0]; ctx.fillText(CM.fmtC(x, 2), a, lx); }
+          /* os números usam um passo próprio, largo que chegue para não se tocarem */
+          const nice = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100];
+          const largura = (p, a, b) => Math.max(ctx.measureText(CM.fmtC(a, 2)).width, ctx.measureText(CM.fmtC(b, 2)).width, ctx.measureText(CM.fmtC(p, 2)).width);
+          let px_ = passo; for (const s of nice) { if (s < passo - 1e-12) continue; px_ = s; if (s * P.kx > largura(s, x0, x1) + 14) break; }
+          let py_ = passoY; for (const s of nice) { if (s < passoY - 1e-12) continue; py_ = s; if (s * P.ky > 22) break; }
+          const escr = (t, a, b) => { ctx.strokeText(t, a, b); ctx.fillText(t, a, b); };
+          for (let x = Math.ceil(x0 / px_ - 1e-9) * px_; x <= x1; x += px_) {
+            if (Math.abs(x) < 1e-9) continue;
+            const a = P.px(x, 0)[0], w = ctx.measureText(CM.fmtC(x, 2)).width;
+            if (a - w / 2 < 2 || a + w / 2 > P.W - 2) continue;
+            if (Math.abs(a - o[0]) < w / 2 + 6 && o[0] > 0 && o[0] < P.W) continue; // não tapa o eixo dos y
+            escr(CM.fmtC(x, 2), a, lx);
+          }
           ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-          for (let y = Math.ceil(y0 / passoY) * passoY; y <= y1; y += passoY) { if (Math.abs(y) < 1e-9) continue; const b = P.px(0, y)[1]; ctx.fillText(CM.fmtC(y, 2), ly, b); }
+          for (let y = Math.ceil(y0 / py_ - 1e-9) * py_; y <= y1; y += py_) {
+            if (Math.abs(y) < 1e-9) continue;
+            const b = P.px(0, y)[1];
+            if (b < 8 || b > P.H - 8 || Math.abs(b - (lx + 6)) < 11) continue; // nem fora nem em cima dos números do eixo dos x
+            escr(CM.fmtC(y, 2), ly, b);
+          }
           ctx.restore();
           if (nomes[0]) P._rotulo(nomes[0], P.W - 10, Math.min(Math.max(o[1] - 13, 14), P.H - 14), { cor: eixo, al: 'right' });
           if (nomes[1]) P._rotulo(nomes[1], Math.min(Math.max(o[0] + 8, 6), P.W - 30), 14, { cor: eixo, al: 'left' });
@@ -260,7 +333,7 @@
         texto(p, txt, o = {}) {
           const q = P.px(p[0], p[1]);
           /* fórmulas (com $ ou sem palavras) vão para a camada KaTeX; texto corrido fica no canvas */
-          if (typeof txt === 'string' && (txt.includes('$') || window.ehFormula && ehFormula(txt))) { P._rotulo(txt, q[0] + (o.dx || 0), q[1] + (o.dy || 0), o); return; }
+          if (typeof txt === 'string' && !o.texto && (txt.includes('$') || window.ehFormula && ehFormula(txt))) { P._rotulo(txt, q[0] + (o.dx || 0), q[1] + (o.dy || 0), o); return; }
           ctx.save();
           ctx.font = (o.it ? 'italic ' : '') + (o.it ? 500 : o.peso || 600) + ' ' + (o.tam || (o.it ? 16 : 14)) + 'px ' + (o.it ? 'Georgia, serif' : 'IBM Plex Sans, system-ui, sans-serif');
           ctx.textAlign = o.al || 'center'; ctx.textBaseline = 'middle';
@@ -271,6 +344,12 @@
           ctx.restore();
         },
         ecra(fn) { ctx.save(); fn(ctx, P); ctx.restore(); },
+        /* nota sobre a vista («corte z = …»): vai para as etiquetas por cima do desenho; sem etiquetas, fica no canto */
+        nota(txt, o = {}) {
+          if (P.el.parentNode && P.el.parentNode._notas) { P._notasA.push([txt, o.cor]); return; }
+          const [x0, , , y1] = P.limites();
+          A.texto([x0, y1], txt, Object.assign({ al: 'left', dx: 12, dy: 16 }, o));
+        },
         px: (x, y) => P.px(x, y),
       };
       return A;
@@ -294,7 +373,15 @@
       this.ctx.clearRect(0, 0, this.W, this.H);
       this.alcas = [];
       this.nrot = 0;
+      this._notasA = [];
       if (this.cena) { try { this.cena(this._api()); } catch (e) { console.error(e); } }
+      const host = this.el.parentNode && this.el.parentNode._notas;
+      if (host) {
+        if (!this._nEl) { this._nEl = document.createElement('div'); this._nEl.className = 'etq-v'; host.appendChild(this._nEl); }
+        const vis = this.el.getClientRects().length > 0 && getComputedStyle(this.el).display !== 'none';
+        const h = vis ? this._notasA.map(([t, c]) => `<span${c ? ` style="color:${c}"` : ''}>${t.includes('$') ? tex(t) : window.autoTex ? autoTex(t) : t}</span>`).join('') : '';
+        if (this._nEl._h !== h) { this._nEl.innerHTML = h; this._nEl._h = h; }
+      }
       for (let i = this.nrot; i < this.pool.length; i++) this.pool[i].hidden = true;
     }
   }

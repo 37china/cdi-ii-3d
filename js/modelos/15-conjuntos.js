@@ -165,12 +165,12 @@
           const sb = sombraDe(I), b = hexRgb(cor.v);
           G.mapa((x, y) => { const i = Math.round((x + sb.L) / sb.h), j = Math.round((y + sb.L) / sb.h); return i >= 0 && j >= 0 && i <= sb.n && j <= sb.n && sb.g[i * (sb.n + 1) + j] ? [b[0], b[1], b[2], 80] : null; }, 2);
           G.eixos();
-          G.texto([-I.L * 0.95, -I.L * 0.9], 'sombra no plano $xy$', { cor: cor.v, esq: true });
+          G.nota('sombra no plano $xy$', { cor: cor.v, esq: true });
           return;
         }
         plano2(G, C, cor, { lim: P.limites(), zc: S.zc * I.L });
         G.eixos();
-        G.texto([-I.L * 0.95, -I.L * 0.9], 'corte $z=' + N(S.zc * I.L, 2) + '$', { cor: cor.n, esq: true });
+        G.nota('corte $z=' + N(S.zc * I.L, 2) + '$', { cor: cor.n, esq: true });
       });
       M.cena(V, (C3, S) => {
         const I = info(S); if (!I) return;
@@ -229,7 +229,7 @@
         if (C.dim > 1) G.disco([p[0], p[1]], S.eps * I.L, { cor: cc, larg: 2 });
         else G.curva([[p[0] - S.eps * I.L, 0.12], [p[0] + S.eps * I.L, 0.12]], { cor: cc, larg: 3 });
         G.ponto([p[0], C.dim > 1 ? p[1] : 0.12], { cor: cc, rot: '$P$', arr: (x, y) => M.definir({ p: [x, C.dim > 1 ? y : 0] }) });
-        if (C.dim === 3) G.texto([-I.L * 0.95, -I.L * 0.9], 'corte $z=P_3$', { cor: cor.n, esq: true });
+        if (C.dim === 3) G.nota('corte $z=P_3$', { cor: cor.n, esq: true });
       });
       M.cena(V, (C3, S) => {
         const I = info(S); if (!I) return;
@@ -313,7 +313,7 @@
       const veredicto = (S) => { const a = alvo(S), r = M.F.resp; if (!r) return null; return CJ.comparar(a, r, L, 12000); };
       M.cena(P, (G, S) => {
         const a = alvo(S), r = M.F.resp;
-        if (a.dim === 3) { plano2(G, a, cor, { lim: P.limites(), zc: 0.3 * L, umaCor: cor.b }); G.texto([-L * 0.95, -L * 0.9], 'corte $z=' + N(0.3 * L, 2) + '$', { cor: cor.n, esq: true }); }
+        if (a.dim === 3) { plano2(G, a, cor, { lim: P.limites(), zc: 0.3 * L, umaCor: cor.b }); G.nota('corte $z=' + N(0.3 * L, 2) + '$', { cor: cor.n, esq: true }); }
         else plano2(G, a, cor, { lim: P.limites(), umaCor: cor.b });
         if (r && r.dim <= 2 && a.dim <= 2) pecas2(r, P.limites()).forEach((p) => { G.segs(p.sim.concat(p.nao), { cor: cor.u, larg: 2.2 }); });
         G.eixos();

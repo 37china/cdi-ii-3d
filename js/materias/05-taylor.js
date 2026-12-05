@@ -97,12 +97,13 @@
           solucao: R`<p>$P_2(x;y)=(${u})-\tfrac12(${u})^2$.</p>` };
       },
       lagrange() {
-        const r = C.ri(1, 3), r2 = 2 * r * r;
-        return { titulo: 'Lagrange numa circunferência', tipo: 'Lagrange', resposta: [String(r * r), String(-r * r)], modelo: 'plano', estado: { f: 'xy', g: `x^2+y^2-${r2}` },
-          enunciado: R`<p>Determine os extremos de $f(x;y)=xy$ na circunferência $x^2+y^2=${r2}$.</p>`,
-          dicas: [R`$y=2\lambda x$ e $x=2\lambda y$ dão $y=\pm x$.`],
-          passos: [R`$y=\pm x$ e $2x^2=${r2}$: pontos $(\pm${r};\pm${r})$.`, R`$f=${r * r}$ quando os sinais são iguais, $f=-${r * r}$ quando são contrários.`, R`Máximo $${r * r}$, mínimo $-${r * r}$ (Weierstrass garante que existem).`],
-          solucao: R`<p>Máximo $${r * r}$ em $(${r};${r})$ e $(-${r};-${r})$; mínimo $-${r * r}$ em $(${r};-${r})$ e $(-${r};${r})$.</p>` };
+        /* a circunferência fica sempre x²+y²=2, dentro da janela do modelo; varia o coeficiente de f */
+        const a = C.ri(2, 5);
+        return { titulo: 'Lagrange numa circunferência', tipo: 'Lagrange', resposta: [String(a), String(-a)], modelo: 'plano', estado: { f: `${a}xy`, g: 'x^2+y^2-2' },
+          enunciado: R`<p>Determine os extremos de $f(x;y)=${a}xy$ na circunferência $x^2+y^2=2$.</p>`,
+          dicas: [R`$${a}y=2\lambda x$ e $${a}x=2\lambda y$ dão $y=\pm x$.`],
+          passos: [R`$y=\pm x$ e $2x^2=2$: pontos $(\pm1;\pm1)$.`, R`$f=${a}$ quando os sinais são iguais, $f=-${a}$ quando são contrários.`, R`Máximo $${a}$, mínimo $-${a}$ (Weierstrass garante que existem).`],
+          solucao: R`<p>Máximo $${a}$ em $(1;1)$ e $(-1;-1)$; mínimo $-${a}$ em $(1;-1)$ e $(-1;1)$.</p>` };
       },
       plano3() {
         const [a, b, c, n] = C.escolher([[1, 2, 2, 3], [2, 3, 6, 7], [1, 4, 8, 9], [2, 6, 9, 11], [4, 4, 7, 9]]), k = C.ri(1, 2), d = k * n * n;

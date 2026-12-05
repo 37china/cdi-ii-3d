@@ -40,7 +40,7 @@
       this.opts = Object.assign({ ext: 1.6, alvo: [0, 0, 0], yaw: 0.7, pitch: 0.42, dica: 'Arrasta para rodar · pinça ou Ctrl + roda para zoom · botão direito para deslocar' }, opts);
       this.el = document.createElement('div');
       this.el.className = 'vista v3';
-      this.el.innerHTML = '<div class="vdica"></div><div class="vbtns"><button type="button" data-z="1" aria-label="Aproximar">+</button><button type="button" data-z="-1" aria-label="Afastar">−</button><button type="button" data-r aria-label="Repor a vista">↺</button></div>';
+      this.el.innerHTML = '<div class="vdica"></div><div class="vsonda" hidden></div><div class="vbtns"><button type="button" data-z="1" aria-label="Aproximar">+</button><button type="button" data-z="-1" aria-label="Afastar">−</button><button type="button" data-r aria-label="Repor a vista">↺</button><button type="button" data-png aria-label="Guardar imagem PNG" title="Guardar imagem PNG"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>';
       this.el.querySelector('.vdica').textContent = this.opts.dica;
       host.appendChild(this.el);
 
@@ -79,6 +79,7 @@
         const b = e.target.closest('button');
         if (!b) return;
         if (b.dataset.r !== undefined) this.repor();
+        else if (b.dataset.png !== undefined) { if (window.vistaPNG) window.vistaPNG(this); }
         else this._zoom(b.dataset.z === '1' ? 1 / 1.2 : 1.2);
       });
       this.repor();
@@ -158,7 +159,23 @@
         cv.style.cursor = 'grabbing';
         e.preventDefault();
       });
+      /* leitura do rato: o ponto da superfície debaixo do cursor (o modelo diz o que mostrar em sonda3) */
+      let pendS = null;
+      const sonda = (e) => {
+        const d = this.el.querySelector('.vsonda');
+        if (!e || !this.sonda3 || e.pointerType === 'touch') { d.hidden = true; return; }
+        setNdc(e);
+        const hits = ray.intersectObjects(this.dyn.children.filter((o) => o.isMesh && !o.userData.semSonda), true);
+        let h = null;
+        for (const x of hits) { try { h = this.sonda3([x.point.x, x.point.y, x.point.z], x.object); } catch (er) { h = null; } if (h) break; }
+        if (!h) { d.hidden = true; return; }
+        if (d._h !== h) { d.innerHTML = h; d._h = h; }
+        d.hidden = false;
+      };
+      cv.addEventListener('pointerleave', () => sonda(null));
       cv.addEventListener('pointermove', (e) => {
+        if (!e.buttons && this.sonda3 && !pendS) { pendS = e; requestAnimationFrame(() => { const ev = pendS; pendS = null; sonda(ev); }); }
+        if (e.buttons) sonda(null);
         if (!alca) {
           if (!this.alcas.length || e.buttons) return;
           setNdc(e);
