@@ -292,7 +292,7 @@
         const ca = hexRgb(cor.b), cb = hexRgb(cor.ouro), cab = hexRgb(cor.v);
         G.mapa((x, y) => { const i = Math.round((x + gr.L) / gr.h), j = Math.round((y + gr.L) / gr.h); if (i < 0 || j < 0 || i > gr.n || j > gr.n) return null; const q = i * (gr.n + 1) + j, a = gr.A[q], b = gr.B[q]; return a && b ? [cab[0], cab[1], cab[2], 85] : a ? [ca[0], ca[1], ca[2], 85] : b ? [cb[0], cb[1], cb[2], 85] : null; }, 2);
         G.eixos();
-        G.texto([-L * 0.95, L * 0.9], S.v2 === 'corte' ? 'corte $z=' + TX.n(S.zc * r.m, 2) + '$' : 'sombra no plano $xy$', { cor: cor.n, esq: true });
+        G.texto([-L * 0.95, -L * 0.9], S.v2 === 'corte' ? 'corte $z=' + TX.n(S.zc * r.m, 2) + '$' : 'sombra no plano $xy$', { cor: cor.n, esq: true });
       });
       M.cena(V, (C, S) => {
         const r = calc(S), sc = r.esc;

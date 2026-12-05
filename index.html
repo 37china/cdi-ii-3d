@@ -13,67 +13,81 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body class="home">
+<button type="button" class="saltar" id="bsaltar">Saltar para o conteúdo</button>
 <div id="veu"></div>
 <aside id="nav" aria-label="Matérias">
   <a class="marca" href="#/"><b>CDI II <i>IST</i></b><span>Cálculo Diferencial e Integral II</span></a>
   <nav id="lista"></nav>
-  <button type="button" id="btema" class="btn fino">Tema: automático</button>
+  <p class="nav-teclas">Tecla <kbd>?</kbd> para os atalhos</p>
 </aside>
 <div id="main">
   <header class="topo">
-    <button type="button" id="bmenu" aria-label="Abrir a lista de matérias">☰</button>
+    <button type="button" id="bmenu" aria-label="Abrir a lista de matérias" aria-controls="nav" aria-expanded="false">☰</button>
     <div class="tt">
       <p id="kicker"></p>
       <h1 id="titulo"></h1>
     </div>
-    <div class="acoes-topo"><button type="button" id="bpart" class="btn fino" title="Copiar o endereço do que estás a ver">Partilhar</button><button type="button" id="bapres" class="btn fino apresb" aria-pressed="false" title="Ecrã inteiro e letra maior, para mostrar a um grupo">Apresentar</button></div>
+    <div class="acoes-topo"><button type="button" id="btema" class="btn fino redondo" aria-label="Tema: automático" title="Tema: automático (clica para mudar)"></button><button type="button" id="bpart" class="btn fino" title="Copiar o endereço do que estás a ver">Partilhar</button><button type="button" id="bapres" class="btn fino apresb" aria-pressed="false" title="Ecrã inteiro e letra maior, para mostrar a um grupo">Apresentar</button></div>
     <div id="modos" class="seg" role="group" aria-label="Modo" hidden></div>
   </header>
   <div id="modelos" class="chips mods"></div>
-  <main id="corpo"></main>
+  <main id="corpo" tabindex="-1"></main>
+</div>
+<div id="atalhos" class="atalhos" role="dialog" aria-modal="true" aria-labelledby="atalhos-t" hidden>
+  <div class="card">
+    <h2 id="atalhos-t">Atalhos de teclado</h2>
+    <dl>
+      <dt><kbd>/</kbd></dt><dd>escrever a função ou procurar</dd>
+      <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Laboratório, Aprender, Exercícios</dd>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>passo ou exercício anterior e seguinte</dd>
+      <dt><kbd>Esc</kbd></dt><dd>fechar menus e sair da caixa de texto</dd>
+      <dt><kbd>?</kbd></dt><dd>esta lista</dd>
+    </dl>
+    <button type="button" class="btn" data-fechar>Fechar</button>
+  </div>
 </div>
 <script src="vendor/t3.min.js"></script>
 <script src="vendor/katex/katex.min.js"></script>
-<script src="js/math.js?v=4"></script>
-<script src="js/expr.js?v=4"></script>
-<script src="js/tex.js?v=4"></script>
-<script src="js/vista3d.js?v=4"></script>
-<script src="js/plano.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
-<script src="js/livre.js?v=4"></script>
-<script src="js/conjuntos.js?v=4"></script>
+<script src="js/math.js?v=5"></script>
+<script src="js/expr.js?v=5"></script>
+<script src="js/tex.js?v=5"></script>
+<script src="js/vista3d.js?v=5"></script>
+<script src="js/plano.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
+<script src="js/livre.js?v=5"></script>
+<script src="js/conjuntos.js?v=5"></script>
 <!--MATERIAS-->
-<script src="js/modelos/01-topologia.js?v=4"></script>
-<script src="js/modelos/02-diferenciabilidade.js?v=4"></script>
-<script src="js/modelos/03-cadeia.js?v=4"></script>
-<script src="js/modelos/04-gradiente.js?v=4"></script>
-<script src="js/modelos/05-hessiana.js?v=4"></script>
-<script src="js/modelos/06-inversa.js?v=4"></script>
-<script src="js/modelos/07-lagrange.js?v=4"></script>
-<script src="js/modelos/08-integrais.js?v=4"></script>
-<script src="js/modelos/09-mudanca.js?v=4"></script>
-<script src="js/modelos/10-coordenadas.js?v=4"></script>
-<script src="js/modelos/11-green.js?v=4"></script>
-<script src="js/modelos/12-superficies.js?v=4"></script>
-<script src="js/modelos/13-novos.js?v=4"></script>
-<script src="js/modelos/14-linha.js?v=4"></script>
-<script src="js/modelos/15-conjuntos.js?v=4"></script>
-<script src="js/materias/00-conjuntos.js?v=4"></script>
-<script src="js/materias/01-topologia.js?v=4"></script>
-<script src="js/materias/02-campos.js?v=4"></script>
-<script src="js/materias/03-tvi.js?v=4"></script>
-<script src="js/materias/04-extremos.js?v=4"></script>
-<script src="js/materias/05-taylor.js?v=4"></script>
-<script src="js/materias/06-inversa.js?v=4"></script>
-<script src="js/materias/07-integrais.js?v=4"></script>
-<script src="js/materias/08-linha.js?v=4"></script>
-<script src="js/materias/09-tfc.js?v=4"></script>
-<script src="js/materias/10-green.js?v=4"></script>
-<script src="js/materias/11-gradientes.js?v=4"></script>
-<script src="js/materias/12-superficies.js?v=4"></script>
+<script src="js/modelos/01-topologia.js?v=5"></script>
+<script src="js/modelos/02-diferenciabilidade.js?v=5"></script>
+<script src="js/modelos/03-cadeia.js?v=5"></script>
+<script src="js/modelos/04-gradiente.js?v=5"></script>
+<script src="js/modelos/05-hessiana.js?v=5"></script>
+<script src="js/modelos/06-inversa.js?v=5"></script>
+<script src="js/modelos/07-lagrange.js?v=5"></script>
+<script src="js/modelos/08-integrais.js?v=5"></script>
+<script src="js/modelos/09-mudanca.js?v=5"></script>
+<script src="js/modelos/10-coordenadas.js?v=5"></script>
+<script src="js/modelos/11-green.js?v=5"></script>
+<script src="js/modelos/12-superficies.js?v=5"></script>
+<script src="js/modelos/13-novos.js?v=5"></script>
+<script src="js/modelos/14-linha.js?v=5"></script>
+<script src="js/modelos/15-conjuntos.js?v=5"></script>
+<script src="js/materias/00-conjuntos.js?v=5"></script>
+<script src="js/materias/01-topologia.js?v=5"></script>
+<script src="js/materias/02-campos.js?v=5"></script>
+<script src="js/materias/03-tvi.js?v=5"></script>
+<script src="js/materias/04-extremos.js?v=5"></script>
+<script src="js/materias/05-taylor.js?v=5"></script>
+<script src="js/materias/06-inversa.js?v=5"></script>
+<script src="js/materias/07-integrais.js?v=5"></script>
+<script src="js/materias/08-linha.js?v=5"></script>
+<script src="js/materias/09-tfc.js?v=5"></script>
+<script src="js/materias/10-green.js?v=5"></script>
+<script src="js/materias/11-gradientes.js?v=5"></script>
+<script src="js/materias/12-superficies.js?v=5"></script>
 <!--/MATERIAS-->
 </body>
 </html>

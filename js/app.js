@@ -37,6 +37,13 @@
   prog.vistos = prog.vistos || {}; prog.ex = prog.ex || {};
   const gravar = () => { try { localStorage.setItem(GUARDA, JSON.stringify(prog)); } catch (e) { /* sem armazenamento */ } };
   CDI.progresso = prog;
+  /* onde o aluno ficou, para «Continuar onde ficaste» no início */
+  const lembrar = (id, modo, arg) => { const u = prog.ultimo; if (u && u.id === id && u.modo === modo && u.arg === arg) return; prog.ultimo = { id, modo, arg }; gravar(); };
+  const progressoDe = (m) => {
+    const ap = (m.aprender || []).length, ex = (m.exercicios || []).length;
+    const vs = new Set(prog.vistos[m.id] || []).size, ok = Object.values(prog.ex[m.id] || {}).filter((v) => v === 'certo').length;
+    return { ap, vs: Math.min(vs, ap), ex, ok };
+  };
 
   /* ---------------- funções escritas pelo aluno ---------------- */
   /* valor: texto, ou {r: [[expr, cond], …], z: expr} para funções por ramos */
@@ -339,14 +346,14 @@
       if (!ms.length && g !== 'Ferramentas') return;
       nav.appendChild(el('p', 'gtit', esc(g)));
       if (g === 'Ferramentas') {
-        const a = el('a', 'item ferr');
+        const a = el('a', 'item fer');
         a.href = '#/laboratorio';
         a.dataset.id = 'laboratorio';
         a.innerHTML = '<span class="num">◈</span><span>Laboratório (todos os modelos)</span>';
         nav.appendChild(a);
       }
       ms.forEach((m) => {
-        const a = el('a', 'item' + (m.icone ? ' ferr' : ''));
+        const a = el('a', 'item' + (m.icone ? ' fer' : ''));
         a.href = '#/' + m.id;
         a.dataset.id = m.id;
         a.innerHTML = `<span class="num">${m.icone || (m.extra ? '+' : m.ordem)}</span><span>${esc(m.curto || m.titulo)}</span>`;
@@ -370,7 +377,13 @@
     const d = document.querySelector(`#lista .subnav[data-id="${m.id}"]`);
     if (!d) return;
     const vistos = new Set(prog.vistos[m.id] || []);
-    d.innerHTML = capitulos(m).map((c) => `<p class="scap">${esc(c.nome)} <span>${c.passos.filter((i) => vistos.has(i)).length}/${c.passos.length}</span></p>` + c.passos.map((i) => { const p = m.aprender[i]; return `<a class="spasso${i === k ? ' on' : ''}${vistos.has(i) ? ' visto' : ''}" href="#/${m.id}/aprender/${i + 1}"><span class="stp t-${p.tipo}">${CURTO[p.tipo] || ''}</span><span>${tex(p.titulo)}</span></a>`; }).join('')).join('');
+    /* só o capítulo do passo aberto mostra os passos; os outros ficam fechados com a contagem */
+    d.innerHTML = capitulos(m).map((c) => {
+      const aberto = c.passos.includes(k), n = c.passos.filter((i) => vistos.has(i)).length;
+      const cab = `<a class="scap${aberto ? ' on' : ''}" href="#/${m.id}/aprender/${c.ini + 1}"${aberto ? ' aria-current="true"' : ''}><b>${aberto ? '▾' : '▸'} ${esc(c.nome)}</b><span>${n}/${c.passos.length}</span></a>`;
+      if (!aberto) return cab;
+      return cab + c.passos.map((i) => { const p = m.aprender[i]; return `<a class="spasso${i === k ? ' on' : ''}${vistos.has(i) ? ' visto' : ''}" href="#/${m.id}/aprender/${i + 1}"${i === k ? ' aria-current="page"' : ''}><span class="stp t-${p.tipo}">${CURTO[p.tipo] || ''}</span><span>${tex(p.titulo)}</span></a>`; }).join('');
+    }).join('');
     const on = d.querySelector('.on');
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   }
@@ -392,7 +405,7 @@
     atual = null;
     document.body.classList.add('home');
     document.body.dataset.modo = '';
-    document.querySelectorAll('#lista .item').forEach((a) => a.classList.toggle('on', a.classList.contains('ini')));
+    marcarNav('ini');
     $('#kicker').textContent = 'Cálculo Diferencial e Integral II · IST';
     $('#titulo').textContent = 'Aprender a partir das definições';
     $('#modos').hidden = true;
@@ -400,7 +413,17 @@
     const corpo = $('#corpo');
     corpo.innerHTML = '';
     const w = el('div', 'home-w');
-    w.innerHTML = `<p class="lead">Cada matéria segue uma linha do programa e tem três partes: o <b>Laboratório</b>, onde escreves as tuas funções e conjuntos e mexes nos modelos à vontade; <b>Aprender</b>, que parte das definições e avança para os teoremas, exemplos e contraexemplos; e os <b>Exercícios</b>, com aquecimento e exercícios do tipo dos testes, com dicas, resolução passo a passo ou só a solução.</p>`;
+    const u = prog.ultimo, mu = u && CDI.materias.find((x) => x.id === u.id);
+    let cont = '';
+    if (mu) {
+      let onde = '', h = '#/' + mu.id + '/' + u.modo;
+      if (u.modo === 'aprender') { const p = (mu.aprender || [])[+u.arg - 1]; if (p) { onde = `Aprender · passo ${u.arg}: ${tex(p.titulo)}`; h += '/' + u.arg; } }
+      else if (u.modo === 'lab') { const md = mu.modelos.find((x) => x.id === u.arg); if (md) { onde = 'Laboratório · ' + tex(md.nome); h += '/' + u.arg; } }
+      else if (u.modo === 'exercicios') { onde = u.arg === 'aquecimento' ? 'Exercícios · aquecimento' : 'Exercícios · exercício ' + u.arg; if (u.arg) h += '/' + u.arg; }
+      else if (u.modo === 'revisao') onde = 'Folha de revisão';
+      if (onde) cont = `<a class="continuar" href="${h}"><span>Continuar onde ficaste</span><b>${tex(mu.curto || mu.titulo)}</b><small>${onde}</small><i aria-hidden="true">→</i></a>`;
+    }
+    w.innerHTML = cont + `<p class="lead">Cada matéria segue uma linha do programa e tem três partes: o <b>Laboratório</b>, onde escreves as tuas funções e conjuntos e mexes nos modelos à vontade; <b>Aprender</b>, que parte das definições e avança para os teoremas, exemplos e contraexemplos; e os <b>Exercícios</b>, com aquecimento e exercícios do tipo dos testes, com dicas, resolução passo a passo ou só a solução.</p>`;
     GRUPOS.forEach((g) => {
       const ms = CDI.materias.filter((m) => m.grupo === g);
       if (!ms.length) return;
@@ -415,12 +438,41 @@
       ms.forEach((m) => {
         const a = el('a', 'mcard');
         a.href = '#/' + m.id;
-        a.innerHTML = `<span class="num">${m.icone || (m.extra ? '+' : m.ordem)}</span><b>${tex(m.titulo)}</b><span>${tex(m.resumo)}</span>`;
+        const pg = progressoDe(m);
+        const barra = pg.vs || pg.ok ? `<span class="mprog" aria-label="Progresso"><i style="--p:${pg.ap ? (100 * pg.vs) / pg.ap : 0}%"></i><small>${pg.ap ? `${pg.vs}/${pg.ap} passos` : ''}${pg.ex ? ` · ${pg.ok}/${pg.ex} exercícios` : ''}</small></span>` : '';
+        a.innerHTML = `<span class="num">${m.icone || (m.extra ? '+' : m.ordem)}</span><b>${tex(m.titulo)}</b><span>${tex(m.resumo)}</span>${barra}`;
         grid.appendChild(a);
       });
       w.appendChild(grid);
     });
-    w.appendChild(el('p', 'priv', '<b>Sem contas nem servidor.</b> A app só guarda neste dispositivo os passos que já viste e o estado dos teus exercícios. Para partilhar o que estás a ver, usa «Partilhar»: o endereço leva a matéria, o passo e as funções que escreveste.'));
+    w.appendChild(el('p', 'priv', '<b>Sem contas nem servidor.</b> A app só guarda neste dispositivo os passos que já viste e o estado dos teus exercícios. Para partilhar o que estás a ver, usa «Partilhar»: o endereço leva a matéria, o passo e as funções que escreveste. Para levar o progresso para outro computador, exporta-o aqui e importa-o lá.'));
+    const dados = el('div', 'dados');
+    dados.innerHTML = '<button type="button" class="btn fino" data-exp>Exportar progresso</button><label class="btn fino"><input type="file" accept="application/json,.json" hidden>Importar progresso</label><span class="dmsg" role="status"></span>';
+    dados.querySelector('[data-exp]').onclick = () => {
+      const blob = new Blob([JSON.stringify({ app: 'cdi-ii-ist', versao: 5, vistos: prog.vistos, ex: prog.ex, ultimo: prog.ultimo || null }, null, 1)], { type: 'application/json' });
+      const a = el('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'cdi-ii-ist-progresso.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    dados.querySelector('input').onchange = (e) => {
+      const f = e.target.files[0], msg = dados.querySelector('.dmsg');
+      if (!f) return;
+      f.text().then((t) => {
+        const o = JSON.parse(t);
+        if (!o || typeof o.vistos !== 'object' || typeof o.ex !== 'object') throw new Error('formato');
+        /* junta: passos vistos somam-se; nos exercícios fica a marca do ficheiro */
+        for (const id in o.vistos) if (Array.isArray(o.vistos[id])) prog.vistos[id] = [...new Set([...(prog.vistos[id] || []), ...o.vistos[id].filter((x) => Number.isInteger(x))])];
+        for (const id in o.ex) if (o.ex[id] && typeof o.ex[id] === 'object') prog.ex[id] = Object.assign(prog.ex[id] || {}, o.ex[id]);
+        if (o.ultimo && o.ultimo.id) prog.ultimo = o.ultimo;
+        gravar();
+        inicio();
+        const m2 = document.querySelector('.dados .dmsg');
+        if (m2) m2.textContent = 'Progresso importado.';
+      }).catch(() => { msg.textContent = 'Este ficheiro não é um progresso exportado pela app.'; });
+    };
+    w.appendChild(dados);
     corpo.appendChild(w);
     fecharMenu();
     window.scrollTo(0, 0);
@@ -431,7 +483,7 @@
     const m = CDI.materias.find((x) => x.id === r.id);
     if (!m) return inicio();
     document.body.classList.remove('home');
-    document.querySelectorAll('#lista .item').forEach((a) => a.classList.toggle('on', a.dataset.id === m.id));
+    marcarNav(m.id);
     $('#kicker').textContent = m.grupo === 'Ferramentas' ? 'Ferramentas' : (m.extra ? 'Extra' : 'Programa · ' + m.ordem) + (m.paginas ? ' · ' + m.paginas : '');
     $('#titulo').innerHTML = tex(m.titulo);
     let modo = r.modo;
@@ -451,7 +503,7 @@
     });
     fecharMenu();
     subnav(m, null);
-    if (modo === 'revisao') return revisao(m);
+    if (modo === 'revisao') { lembrar(m.id, 'revisao', null); return revisao(m); }
     if (modo === 'exercicios') return abrirExercicios(m, r.arg);
 
     let passo = 0, modeloId;
@@ -467,6 +519,7 @@
     if (modo === 'aprender') { aplicarPasso(m, passo, !!mesmo); subnav(m, passo); }
     if (r.estado) atual.M.definir(r.estado);
     aAplicar = false;
+    lembrar(m.id, modo, modo === 'aprender' ? String(passo + 1) : modeloId);
     escreverRota(r.estado ? estadoCompacto(atual.M.S) : null);
   }
 
@@ -531,21 +584,31 @@
     const M = criarContexto(vistas, leg);
     M.etq = etq;
     const md = m.modelos.find((x) => x.id === modeloId);
-    atual = { m, modelo: modeloId, modo, passo: 0, M, painel, fbar, tab: (atual && atual.m === m && atual.tab) || 'ctl' };
+    atual = { m, modelo: modeloId, modo, passo: 0, M, painel, fbar, ajuda: !!(atual && atual.ajuda) };
     try { md.montar(M); } catch (e) { console.error(e); painel.appendChild(el('p', 'err', 'Erro ao montar o modelo: ' + esc(e.message))); }
     /* vistas: 2D, 3D ou as duas */
+    M.vistas.forEach((v, i) => { const d = vistas.children[i]; if (d) { d.setAttribute('role', 'group'); d.setAttribute('aria-label', nomeVista(v)); } });
+    atual.verVista = () => {};
     if (M.vistas.length > 1) {
       /* as duas lado a lado só quando há largura para ficarem quase quadradas; senão, uma de cada vez e grande */
       const larg = palcoW.getBoundingClientRect().width;
-      vistas.dataset.sel = modo === 'lab' ? (larg >= 860 ? 'ambas' : '0') : matchMedia('(max-width: 640px)').matches ? '0' : 'ambas';
       const ops = M.vistas.map((v, i) => [String(i), nomeVista(v)]).concat([['ambas', 'Ambas']]);
+      troca.setAttribute('role', 'group');
+      troca.setAttribute('aria-label', 'Vistas');
+      atual.verVista = (k) => {
+        if (!ops.find((o) => o[0] === k)) return;
+        vistas.dataset.sel = k;
+        troca.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', ops[j][0] === k));
+        requestAnimationFrame(() => M.vistas.forEach((q) => q.tamanho()));
+      };
       ops.forEach(([k, t]) => {
         const b = el('button', k === 'ambas' ? 'ambas' : null, esc(t));
         b.type = 'button';
-        b.setAttribute('aria-pressed', k === vistas.dataset.sel);
-        b.addEventListener('click', () => { vistas.dataset.sel = k; troca.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', ops[j][0] === k)); requestAnimationFrame(() => M.vistas.forEach((q) => q.tamanho())); });
+        b.addEventListener('click', () => atual.verVista(k));
         troca.appendChild(b);
       });
+      vistas.dataset.sel = modo === 'lab' ? (larg >= 860 ? 'ambas' : '0') : matchMedia('(max-width: 640px)').matches ? '0' : 'ambas';
+      troca.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', ops[j][0] === vistas.dataset.sel));
     }
     /* a função principal sobe para a barra por cima do desenho */
     if (modo === 'lab' && !M.semBarra) {
@@ -574,25 +637,20 @@
     painel.innerHTML = '';
     if (modo === 'lab') {
       const usos = (m.aprender || []).map((p, i) => [p, i]).filter(([p]) => p.modelo === atual.modelo);
-      const ajuda = el('div', 'ajuda');
-      if (usos.length) ajuda.appendChild(el('div', 'card usos', '<h3>No Aprender</h3>' + usos.map(([p, i]) => `<a href="#/${m.id}/aprender/${i + 1}"><span class="stp t-${p.tipo}">${CURTO[p.tipo] || ''}</span>${tex(p.titulo)}</a>`).join('')));
+      const ajuda = el('div', 'card ajuda');
+      ajuda.id = 'ajuda-modelo';
+      ajuda.innerHTML = '<h3>Sobre este modelo</h3>';
       ajuda.appendChild(M.info);
-      const secs = [['ctl', 'Controlos', M.ctl.childElementCount ? (() => { const c = el('div', 'card'); c.appendChild(M.ctl); return c; })() : null], ['leit', 'Leituras', M.out.childElementCount ? M.out : null], ['ajuda', 'Ajuda', ajuda]].filter((x) => x[2]);
-      if (!secs.find((x) => x[0] === atual.tab)) atual.tab = secs[0][0];
-      const tabs = el('div', 'ptabs seg');
-      tabs.setAttribute('role', 'tablist');
-      const corpoT = el('div', 'ptab-corpo');
-      secs.forEach(([k, t, c]) => {
-        const b = el('button', null, t);
-        b.type = 'button';
-        b.setAttribute('role', 'tab');
-        b.setAttribute('aria-selected', k === atual.tab);
-        b.onclick = () => { atual.tab = k; secs.forEach(([kk, , cc], j) => { cc.hidden = kk !== k; tabs.children[j].setAttribute('aria-selected', kk === k); }); };
-        tabs.appendChild(b);
-        c.hidden = k !== atual.tab;
-        corpoT.appendChild(c);
-      });
-      painel.append(tabs, corpoT);
+      if (usos.length) ajuda.appendChild(el('div', 'usos', '<h3>No Aprender</h3>' + usos.map(([p, i]) => `<a href="#/${m.id}/aprender/${i + 1}"><span class="stp t-${p.tipo}">${CURTO[p.tipo] || ''}</span>${tex(p.titulo)}</a>`).join('')));
+      ajuda.appendChild(el('p', 'atalhos-l', 'Teclas: <kbd>/</kbd> escrever a função · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> mudar de separador · <kbd>Esc</kbd> fechar · <kbd>?</kbd> todas as teclas'));
+      ajuda.hidden = !atual.ajuda;
+      const cab = el('div', 'pcab');
+      cab.innerHTML = `<span>Controlos</span><button type="button" class="btn fino" data-repor title="Voltar ao estado inicial do modelo">↺ Repor</button><button type="button" class="btn fino redondo" data-ajuda aria-controls="ajuda-modelo" aria-expanded="${!ajuda.hidden}" aria-label="Ajuda sobre este modelo">?</button>`;
+      cab.querySelector('[data-ajuda]').onclick = (e) => { atual.ajuda = ajuda.hidden; ajuda.hidden = !ajuda.hidden; e.currentTarget.setAttribute('aria-expanded', !ajuda.hidden); };
+      cab.querySelector('[data-repor]').onclick = repor;
+      painel.append(cab, ajuda);
+      if (M.ctl.childElementCount) { const c = el('div', 'card'); c.appendChild(M.ctl); painel.appendChild(c); }
+      if (M.out.childElementCount) { painel.appendChild(el('p', 'psec', 'Leituras')); painel.appendChild(M.out); }
     } else {
       const topo = el('div', 'card passos');
       painel.appendChild(topo);
@@ -600,10 +658,20 @@
       const d = el('details', 'card mexer');
       d.open = !matchMedia('(max-width: 640px)').matches;
       d.innerHTML = '<summary>Mexer no modelo</summary>';
-      d.appendChild(M.ctl);
+      const rp = el('button', 'btn fino repor', '↺ Repor este passo');
+      rp.type = 'button';
+      rp.onclick = repor;
+      d.append(rp, M.ctl);
       if (M.ctl.childElementCount) painel.appendChild(d);
       painel.appendChild(M.out);
     }
+  }
+
+  /* volta a montar o modelo no estado inicial (no Aprender: o do passo) */
+  function repor() {
+    if (!atual || !atual.M) return;
+    atual.forcar = true;
+    abrir({ id: atual.m.id, modo: atual.modo, arg: atual.modo === 'aprender' ? String(atual.passo + 1) : atual.modelo });
   }
 
   /* ---------------- Aprender ---------------- */
@@ -611,13 +679,14 @@
     const ps = m.aprender, p = ps[k];
     const { M, topo } = atual;
     M.parar();
+    if (p.ver != null) atual.verVista(String(p.ver));
     if (p.vista && M.vistas[0] && M.vistas[0].vistaDe) M.vistas[0].vistaDe(p.vista[0], p.vista[1]);
     M.definir(Object.assign({}, p.estado || {}));
     const vs = new Set(prog.vistos[m.id] || []);
     if (!vs.has(k)) { vs.add(k); prog.vistos[m.id] = [...vs]; gravar(); }
     const caps = capitulos(m), cap = caps.find((c) => c.passos.includes(k));
     const tipo = TIPOS[p.tipo] || '';
-    topo.innerHTML = `<div class="ptopo"><span>${esc(cap.nome)} · passo ${k + 1} de ${ps.length}</span><a class="frev" href="#/${m.id}/revisao">Folha de revisão</a></div>
+    topo.innerHTML = `<div class="ptopo"><span>${esc(cap.nome)} · passo ${k + 1} de ${ps.length}</span><span class="plinks"><a class="frev" href="#/${m.id}/lab/${atual.modelo}" data-lab title="Abrir este modelo no Laboratório, como está agora">Abrir no Laboratório</a><a class="frev" href="#/${m.id}/revisao">Folha de revisão</a></span></div>
       <div class="caps">${caps.map((c) => `<button type="button" class="cap${c === cap ? ' on' : ''}" data-i="${c.ini}" title="${esc(c.nome)}"><span>${esc(c.nome)}</span><i style="--p:${(100 * c.passos.filter((i) => vs.has(i)).length) / c.passos.length}%"></i></button>`).join('')}</div>
       ${tipo ? `<span class="tipo t-${p.tipo}">${tipo}</span>` : ''}
       <h2 class="ptit">${tex(p.titulo)}</h2>
@@ -628,6 +697,8 @@
       <details class="indice"><summary>Todos os passos</summary>${caps.map((c) => `<p class="scap">${esc(c.nome)}</p><ol start="${c.ini + 1}">${c.passos.map((i) => `<li class="${i === k ? 'on' : ''}${vs.has(i) ? ' visto' : ''}"><button type="button" data-i="${i}"><span class="stp t-${ps[i].tipo}">${CURTO[ps[i].tipo] || ''}</span> ${tex(ps[i].titulo)}</button></li>`).join('')}</ol>`).join('')}</details>`;
     const ir = (i) => { if (i >= 0 && i < ps.length) { abrir({ id: m.id, modo: 'aprender', arg: String(i + 1) }); if (matchMedia('(max-width: 900px)').matches) topo.scrollIntoView({ block: 'start' }); } };
     topo.onclick = (e) => {
+      const l = e.target.closest('[data-lab]');
+      if (l) { e.preventDefault(); location.hash = `#/${m.id}/lab/${atual.modelo}?s=${encodeURIComponent(JSON.stringify(estadoCompacto(atual.M.S)))}`; return; }
       const b = e.target.closest('button');
       if (!b) return;
       ir(b.dataset.i != null ? +b.dataset.i : k + +b.dataset.d);
@@ -648,10 +719,24 @@
     corpo.innerHTML = '';
     corpo.className = 'rev';
     const ESSENCIAL = ['def', 'teo', 'prop', 'lema', 'cor'];
-    const w = el('article', 'folha');
-    w.innerHTML = `<div class="folha-topo"><a class="btn" href="#/${m.id}/aprender">← Voltar ao Aprender</a><button type="button" class="btn" data-imp>Imprimir ou guardar em PDF</button></div><h2>Folha de revisão</h2><p class="priv">Só as definições, teoremas, proposições e corolários desta matéria, pela ordem do Aprender.</p>` +
-      capitulos(m).map((c) => { const it = c.passos.filter((i) => ESSENCIAL.includes(m.aprender[i].tipo)); if (!it.length) return ''; return `<h3 class="fcap">${esc(c.nome)}</h3>` + it.map((i) => { const p = m.aprender[i]; return `<section class="fitem"><span class="tipo t-${p.tipo}">${TIPOS[p.tipo]}</span> <a href="#/${m.id}/aprender/${i + 1}"><b>${tex(p.titulo)}</b></a><div>${tex(p.texto)}</div></section>`; }).join(''); }).join('');
+    const w = el('article', 'folha' + (prog.compacta ? ' compacta' : ''));
+    const caps = capitulos(m).map((c) => Object.assign({}, c, { it: c.passos.filter((i) => ESSENCIAL.includes(m.aprender[i].tipo)) })).filter((c) => c.it.length);
+    w.innerHTML = `<div class="folha-topo"><a class="btn" href="#/${m.id}/aprender">← Voltar ao Aprender</a><button type="button" class="btn" data-compacta aria-pressed="${!!prog.compacta}">Versão compacta</button><button type="button" class="btn" data-imp>Imprimir ou guardar em PDF</button></div><h2>Folha de revisão</h2><p class="priv">Só as definições, teoremas, proposições e corolários desta matéria, pela ordem do Aprender. Escolhe os capítulos que queres rever; a impressão sai só com esses.</p>
+      <div class="fcaps chips" role="group" aria-label="Capítulos"><button type="button" class="chip" data-c="todos" aria-pressed="true">Todos</button>${caps.map((c, j) => `<button type="button" class="chip" data-c="${j}" aria-pressed="false">${esc(c.nome)} <small>${c.it.length}</small></button>`).join('')}</div>` +
+      caps.map((c, j) => `<div class="fbloco" data-c="${j}"><h3 class="fcap">${esc(c.nome)}</h3>` + c.it.map((i) => { const p = m.aprender[i]; return `<section class="fitem"><span class="tipo t-${p.tipo}">${TIPOS[p.tipo]}</span> <a href="#/${m.id}/aprender/${i + 1}"><b>${tex(p.titulo)}</b></a><div>${tex(p.texto)}</div></section>`; }).join('') + '</div>').join('');
     w.querySelector('[data-imp]').onclick = () => window.print();
+    w.querySelector('[data-compacta]').onclick = (e) => { prog.compacta = !prog.compacta; gravar(); w.classList.toggle('compacta', prog.compacta); e.currentTarget.setAttribute('aria-pressed', prog.compacta); };
+    /* filtro por capítulos: «Todos» ou uma escolha de vários */
+    const fc = w.querySelector('.fcaps');
+    fc.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const bs = [...fc.querySelectorAll('button')];
+      if (b.dataset.c === 'todos') bs.forEach((x) => x.setAttribute('aria-pressed', x === b));
+      else { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); bs[0].setAttribute('aria-pressed', !bs.slice(1).some((x) => x.getAttribute('aria-pressed') === 'true')); }
+      const todos = bs[0].getAttribute('aria-pressed') === 'true';
+      w.querySelectorAll('.fbloco').forEach((d) => (d.hidden = !todos && fc.querySelector(`[data-c="${d.dataset.c}"]`).getAttribute('aria-pressed') !== 'true'));
+    };
     corpo.appendChild(w);
     window.scrollTo(0, 0);
   }
@@ -662,7 +747,7 @@
     atual = null;
     document.body.classList.remove('home');
     document.body.dataset.modo = 'geral';
-    document.querySelectorAll('#lista .item').forEach((a) => a.classList.toggle('on', a.dataset.id === 'laboratorio'));
+    marcarNav('laboratorio');
     document.querySelectorAll('#lista .subnav').forEach((d) => (d.innerHTML = ''));
     $('#kicker').textContent = 'Ferramentas';
     $('#titulo').textContent = 'Laboratório';
@@ -711,6 +796,17 @@
     return A.every((a) => { const k = B.findIndex((b, j) => !usado.has(j) && igual(a, b)); if (k < 0) return false; usado.add(k); return true; });
   }
 
+  /* como escrever a resposta: o campo «formato» do exercício, ou uma regra tirada da resposta certa (sem revelar quantos valores são) */
+  function formatoDe(ex) {
+    if (ex.formato) return tex(ex.formato);
+    let vs;
+    try { vs = [].concat(ex.resposta).flatMap((c) => lerValores(c)); } catch (e) { return ''; }
+    if (!vs.length) return '';
+    const n = vs[0].length;
+    if (n > 1) return `Pontos escrevem-se <code>${n === 2 ? '(x;y)' : n === 3 ? '(x;y;z)' : '(a;b;…)'}</code>, por exemplo <code>${n === 2 ? '(1;-2)' : '(0;1;pi)'}</code>. Se houver vários, separa-os com <code>;</code>; a ordem não conta.`;
+    return 'Números: podes escrever <code>3/4</code>, <code>2pi</code>, <code>sqrt(2)</code>, <code>e^2</code>, <code>ln(3)</code>. Se houver vários, separa-os com <code>;</code>; a ordem não conta.';
+  }
+
   function abrirExercicios(m, arg) {
     if (atual && atual.M) atual.M.destruir();
     const lista = m.exercicios || [], temAq = (m.aquecimento || []).length;
@@ -737,13 +833,25 @@
     let exM = null;
     const fecharModelo = () => { if (exM) exM.destruir(); exM = null; mod.hidden = true; mod.innerHTML = ''; grid.classList.remove('commod'); };
     const ICON = { certo: '✓', errado: '✗', rever: '↻' };
+    const NOMES = { certo: 'resolvido', errado: 'errado', rever: 'a rever' };
     const desenharLista = () => {
-      nav.innerHTML = lista.map((ex, i) => `<button type="button" class="exli${i === atual.exSel ? ' on' : ''} m-${marcas[i] || 'nada'}" data-i="${i}"><span class="exn">${i + 1}</span><span class="exlt">${tex(ex.titulo)}<small>${esc(ex.tipo || '')}</small></span><span class="exst" aria-label="${marcas[i] || ''}">${ICON[marcas[i]] || ''}</span></button>`).join('');
+      const c = { certo: 0, errado: 0, rever: 0 };
+      lista.forEach((_, i) => { if (c[marcas[i]] != null) c[marcas[i]]++; });
+      const maus = c.errado + c.rever, filtro = !!est.filtro && maus > 0;
+      const itens = lista.map((ex, i) => [ex, i]).filter(([, i]) => !filtro || marcas[i] === 'errado' || marcas[i] === 'rever' || i === atual.exSel);
+      nav.innerHTML = `<div class="exresumo"><span class="exconta" title="Resolvidos"><b>${c.certo}</b>/${lista.length} resolvidos</span>${c.errado ? `<span class="m-errado" title="Errados">✗ ${c.errado}</span>` : ''}${c.rever ? `<span class="m-rever" title="A rever">↻ ${c.rever}</span>` : ''}${maus ? `<button type="button" class="exfiltro" aria-pressed="${filtro}">Só os que errei ou estão a rever</button>` : ''}</div>` +
+        itens.map(([ex, i]) => `<button type="button" class="exli${i === atual.exSel ? ' on' : ''} m-${marcas[i] || 'nada'}" data-i="${i}"${i === atual.exSel ? ' aria-current="true"' : ''} title="${esc(ex.titulo.replace(/\$/g, ''))}"><span class="exn">${i + 1}</span><span class="exlt">${tex(ex.titulo)}<small>${esc(ex.tipo || '')}</small></span><span class="exst" aria-label="${NOMES[marcas[i]] || ''}">${ICON[marcas[i]] || ''}</span></button>`).join('');
     };
-    nav.onclick = (e) => { const b = e.target.closest('button'); if (b) irPara(+b.dataset.i); };
+    nav.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.classList.contains('exfiltro')) { est.filtro = !est.filtro; return desenharLista(); }
+      irPara(+b.dataset.i);
+    };
     function irPara(k) {
       fecharModelo();
       atual.exSel = k;
+      lembrar(m.id, 'exercicios', k === 'aq' ? 'aquecimento' : String(k + 1));
       sub.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', (k === 'aq') === (lista.length ? j === 1 : true)));
       grid.classList.toggle('aq', k === 'aq');
       escreverRota(null);
@@ -792,7 +900,7 @@
       cx.innerHTML = `<article class="card exc">
         <div class="exh"><span class="exn">${i + 1}</span><div><h3 class="ext">${tex(ex.titulo)}</h3>${ex.tipo ? `<span class="extp">${esc(ex.tipo)}${s.gerado ? ' · gerado' : ''}</span>` : ''}</div></div>
         <div class="exe">${tex(ex.enunciado)}</div>
-        ${ex.resposta ? `<div class="exresp"><input type="text" class="finp" spellcheck="false" autocomplete="off" placeholder="A tua resposta: 8pi, -5, (1;2)…" aria-label="A tua resposta" value="${esc(s.resp)}"><button type="button" class="btn" data-a="ver">Verificar</button>${fb}</div>` : ''}
+        ${ex.resposta ? `<div class="exresp"><input type="text" class="finp" spellcheck="false" autocomplete="off" placeholder="A tua resposta" aria-label="A tua resposta" aria-describedby="exfmt-${i}" value="${esc(s.resp)}"><button type="button" class="btn" data-a="ver">Verificar</button><p class="exfmt" id="exfmt-${i}">${formatoDe(ex)}</p><div class="fbw" role="status">${fb}</div></div>` : ''}
         <div class="exb"><div class="seg3" role="group" aria-label="Ajuda"><button type="button" data-a="dicas" aria-pressed="${s.modo === 'dicas'}">Dicas</button><button type="button" data-a="passos" aria-pressed="${s.modo === 'passos'}">Passo a passo</button><button type="button" data-a="sol" aria-pressed="${s.modo === 'sol'}">Solução</button></div>
           <div class="exb2">${ex.modelo ? '<button type="button" class="btn fino" data-a="modelo">Abrir no modelo</button>' : ''}${gerador ? '<button type="button" class="btn fino" data-a="gerar">Gerar outro</button>' : ''}${s.hist.length ? '<button type="button" class="btn fino" data-a="voltar">← Anterior</button>' : ''}</div></div>
         ${res}
@@ -802,6 +910,7 @@
       const inp = cx.querySelector('.exresp input');
       if (inp) { inp.oninput = () => (s.resp = inp.value); inp.onkeydown = (e) => { if (e.key === 'Enter') verificar(); }; }
       function verificar() {
+        if (inp) s.resp = inp.value;
         if (!inp || !inp.value.trim()) { s.fb = 'Escreve primeiro a tua resposta.'; return desenharEx(i); }
         try { s.fb = confere(inp.value, ex.resposta) ? 'certo' : 'errado'; } catch (e) { s.fb = 'Não percebi a resposta: ' + (e.message || ''); }
         if (s.fb === 'certo') { marcas[i] = 'certo'; gravar(); desenharLista(); }
@@ -849,7 +958,8 @@
   }
 
   /* ---------------- menu, tema e modo apresentação ---------------- */
-  function fecharMenu() { document.body.classList.remove('menu'); }
+  function fecharMenu() { document.body.classList.remove('menu'); const b = $('#bmenu'); if (b) b.setAttribute('aria-expanded', 'false'); }
+  function marcarNav(id) { document.querySelectorAll('#lista .item').forEach((a) => { const on = id === 'ini' ? a.classList.contains('ini') : a.dataset.id === id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
   /* as cores dos modelos vêm do tema: ao mudar de tema volta-se a montar o modelo */
   function corMeta() {
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -859,22 +969,79 @@
     corMeta();
     if (atual && atual.M && (atual.modo === 'lab' || atual.modo === 'aprender')) { atual.forcar = true; abrir(rota()); }
   }
+  /* ---------------- teclado ---------------- */
+  function atalhos() {
+    const dlg = $('#atalhos');
+    const fecharDlg = () => { dlg.hidden = true; if (dlg._antes) dlg._antes.focus(); };
+    dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-fechar]')) fecharDlg(); });
+    const clicar = (sel) => { const b = document.querySelector(sel); if (b && !b.disabled) { b.click(); return true; } return false; };
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      const alvo = e.target, escrever = alvo.closest && alvo.closest('input, textarea, select, [contenteditable="true"]');
+      if (e.key === 'Escape') {
+        if (!dlg.hidden) return fecharDlg();
+        if (escrever) { alvo.blur(); return; }
+        const cat = document.querySelector('.cat.aberto');
+        if (cat) { cat.classList.remove('aberto'); cat.querySelector('.cat-sel').setAttribute('aria-expanded', 'false'); return; }
+        const aj = document.querySelector('.pcab [data-ajuda][aria-expanded="true"]');
+        if (aj) { aj.click(); return; }
+        const fb = document.querySelector('.na-barra.aberta .ftog');
+        if (fb) { fb.click(); return; }
+        if (document.body.classList.contains('menu')) fecharMenu();
+        return;
+      }
+      if (escrever || !dlg.hidden && e.key !== '?') return;
+      if (e.key === '?') { e.preventDefault(); if (dlg.hidden) { dlg._antes = document.activeElement; dlg.hidden = false; dlg.querySelector('[data-fechar]').focus(); } else fecharDlg(); return; }
+      if (e.key === '/') {
+        const i = document.querySelector('.fbar .finp') || document.querySelector('.geral-w .cat-proc') || document.querySelector('.painel .finp') || document.querySelector('.exresp .finp');
+        if (i) { e.preventDefault(); i.focus(); i.select && i.select(); }
+        return;
+      }
+      if ('123'.includes(e.key) && e.key.length === 1) {
+        const bs = document.querySelectorAll('#modos:not([hidden]) button');
+        const b = [...bs].find((x) => x.textContent === MODOS[+e.key - 1][1]);
+        if (b) { e.preventDefault(); b.click(); }
+        return;
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (alvo.closest && alvo.closest('.vista, canvas')) return;
+        const d = e.key === 'ArrowRight' ? 1 : -1, modo = atual && atual.modo;
+        let ok = false;
+        if (modo === 'aprender') ok = clicar(`.passos .pnav [data-d="${d}"]`);
+        else if (modo === 'exercicios') ok = clicar(`.exatual .pnav [data-a="${d > 0 ? 'seg' : 'ant'}"]`) || clicar(`.exatual .pnav [data-d="${d}"]`);
+        if (ok) e.preventDefault();
+      }
+    });
+  }
+
   function iniciar() {
     CDI.materias.sort((a, b) => (a.extra ? 1 : 0) - (b.extra ? 1 : 0) || (a.ordem || 0) - (b.ordem || 0));
     CDI.materias.forEach(resolverModelos);
     montarNav();
-    $('#bmenu').addEventListener('click', () => document.body.classList.toggle('menu'));
+    $('#bmenu').addEventListener('click', () => { const on = document.body.classList.toggle('menu'); $('#bmenu').setAttribute('aria-expanded', on); });
     $('#veu').addEventListener('click', fecharMenu);
-    const temas = ['auto', 'claro', 'escuro'];
-    let t = 0;
-    $('#btema').addEventListener('click', () => {
-      t = (t + 1) % 3;
+    $('#bsaltar').addEventListener('click', () => { const c = $('#corpo'); c.focus(); c.scrollIntoView({ block: 'start' }); });
+    /* tema: automático, claro ou escuro; fica guardado neste dispositivo */
+    const temas = ['auto', 'claro', 'escuro'], ICT = { auto: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>', claro: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>', escuro: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>' }, NT = { auto: 'automático', claro: 'claro', escuro: 'escuro' };
+    let t = Math.max(0, temas.indexOf(prog.tema || 'auto'));
+    const porTema = () => {
       const v = temas[t];
       if (v === 'auto') document.documentElement.removeAttribute('data-theme');
       else document.documentElement.setAttribute('data-theme', v === 'claro' ? 'light' : 'dark');
-      $('#btema').textContent = 'Tema: ' + (v === 'auto' ? 'automático' : v);
-      remontar();
-    });
+      const b = $('#btema');
+      b.innerHTML = ICT[v];
+      b.setAttribute('aria-label', 'Tema: ' + NT[v]);
+      b.title = 'Tema: ' + NT[v] + ' (clica para mudar)';
+    };
+    porTema();
+    $('#btema').addEventListener('click', () => { t = (t + 1) % 3; prog.tema = temas[t]; gravar(); porTema(); remontar(); });
+    atalhos();
+    /* cabeçalho preso em cima: mais baixo depois de rolar; a altura vai para --topo-h */
+    const topo = $('.topo');
+    const altura = () => document.documentElement.style.setProperty('--topo-h', topo.getBoundingClientRect().height + 'px');
+    if (window.ResizeObserver) new ResizeObserver(altura).observe(topo);
+    /* com folga para não piscar: encolhe depois de 60 px, volta a crescer só no topo */
+    window.addEventListener('scroll', () => { const y = window.scrollY, b = document.body; if (y > 60) b.classList.add('rolado'); else if (y < 4) b.classList.remove('rolado'); }, { passive: true });
     $('#bapres').addEventListener('click', () => {
       const on = !document.body.classList.contains('apres');
       document.body.classList.toggle('apres', on);
