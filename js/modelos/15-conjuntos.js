@@ -65,19 +65,26 @@
 
   /* ---------- tudo o que depende só do conjunto e da janela (com cache) ---------- */
   function conjunto(M, id, zoom = 'zoom') {
-    let ck = null, cv = null;
+    let ck = null, cv = null, ke = null, ev = null;
     return (S) => {
       const k = JSON.stringify([S[id], S[zoom]]);
       if (k === ck && cv) return cv;
       const C = M.F[id];
       if (!C) return null;
-      const ext = CJ.extensao(C), L = ext.L * (S[zoom] || 1);
+      /* a extensão só depende do conjunto: mudar o zoom não a volta a calcular */
+      const kE = JSON.stringify(S[id]);
+      if (kE !== ke || !ev) { ev = CJ.extensao(C); ke = kE; }
+      const ext = ev, L = ext.L * (S[zoom] || 1);
       cv = { C, ext, L, s: 1.5 / L, p3: null, int3: null, comp: null };
       ck = k;
       return cv;
     };
   }
-  const superficies = (I) => { if (!I.p3) { I.p3 = CJ.fronteira3(I.C, I.L, 32); I.int3 = CJ.intersecoes(I.C, I.p3); } return I.p3; };
+  const superficies = (I) => {
+    const n = CDI.aMexer && CDI.aMexer() ? 16 : 32;
+    if (!I.p3 || (I.p3n || 32) < n) { I.p3 = CJ.fronteira3(I.C, I.L, n); I.p3n = n; I.int3 = CJ.intersecoes(I.C, I.p3); }
+    return I.p3;
+  };
   function vista3(C3, I, S, cor, o = {}) {
     const { C, L, s } = I, pal = PAL(cor);
     C3.eixos({ x: [-1.7, 1.7], y: [-1.7, 1.7], z: [-1.6, 1.7], esc: [s, s, s] });
@@ -267,7 +274,7 @@
         if (k !== ck) { ck = k; try { R = CJ.ler(OPS[S.op][1](M.F.A.txt, M.F.B.txt)); } catch (e) { R = null; } }
         return R;
       };
-      const info = (() => { let kk = null, v = null; return (S) => { const C = res(S); if (!C) return null; const k = JSON.stringify([S.A, S.B, S.op, S.zoom]); if (k !== kk) { kk = k; const e1 = CJ.extensao(M.F.A), e2 = CJ.extensao(M.F.B), L = Math.max(e1.L, e2.L) * S.zoom; v = { C, ext: CJ.extensao(C), L, s: 1.5 / L, p3: null, int3: null, comp: null }; P.janela([-L, L, -L, L]); } return v; }; })();
+      const info = (() => { let kk = null, v = null, kkE = null, eL = 1, eC = null; return (S) => { const C = res(S); if (!C) return null; const k = JSON.stringify([S.A, S.B, S.op, S.zoom]); if (k !== kk) { kk = k; const kE = JSON.stringify([S.A, S.B, S.op]); if (kE !== kkE) { kkE = kE; const e1 = CJ.extensao(M.F.A), e2 = CJ.extensao(M.F.B); eL = Math.max(e1.L, e2.L); eC = CJ.extensao(C); } const L = eL * S.zoom; v = { C, ext: eC, L, s: 1.5 / L, p3: null, int3: null, comp: null }; P.janela([-L, L, -L, L]); } return v; }; })();
       M.cena(P, (G, S) => {
         const I = info(S); if (!I) return;
         const A = M.F.A, B = M.F.B, zc = 0, ca = hexRgb(cor.b), cb = hexRgb(cor.u), cab = hexRgb(cor.n);
@@ -310,7 +317,34 @@
       M.botoes([['Gerar outro', () => M.definir(novo())], ['Mostrar a resposta', () => M.definir({ _viu: true })]]);
       let ck = null, A = null, L = 2;
       const alvo = (S) => { if (S.alvo !== ck) { ck = S.alvo; A = CJ.ler(S.alvo); L = CJ.extensao(A).L * 1.15; P.janela([-L, L, -L, L]); } return A; };
-      const veredicto = (S) => { const a = alvo(S), r = M.F.resp; if (!r) return null; return CJ.comparar(a, r, L, 12000); };
+      /* a fronteira: em cada ponto da fronteira do alvo, pertence ou não, e a resposta diz o mesmo? (só em ℝ²) */
+      const fronteira = (a, r) => {
+        if (a.dim !== 2 || r.dim > 2) return null;
+        const lim = [-L, L, -L, L], n = 110, tol = (3 * L) / n;
+        const pts = (C) => pecas2(C, lim, 0, n).flatMap((p) => p.sim.map((sg) => [sg, true]).concat(p.nao.map((sg) => [sg, false]))).map(([[u, v], f]) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2, f]);
+        const pa = pts(a), pb = pts(r);
+        if (!pa.length || !pb.length) return null;
+        let n0 = 0, mal = 0;
+        for (const q of pa) {
+          let best = null, dm = tol;
+          for (const w of pb) { const d = Math.abs(w[0] - q[0]) + Math.abs(w[1] - q[1]); if (d < dm) { dm = d; best = w; } }
+          if (!best) continue;
+          n0++;
+          if (best[2] !== q[2]) mal++;
+        }
+        return n0 ? { mal: mal / n0, faltaEntrar: pa.some((q) => q[2]) } : null;
+      };
+      let cvd = null, kvd = null;
+      const veredicto = (S) => {
+        const a = alvo(S), r = M.F.resp;
+        if (!r) return null;
+        const k = JSON.stringify([S.alvo, S.resp]);
+        if (k === kvd) return cvd;
+        kvd = k;
+        cvd = CJ.comparar(a, r, L, 12000);
+        if (cvd.dif < 0.02) { try { cvd.fr = fronteira(a, r); } catch (e) { cvd.fr = null; } }
+        return cvd;
+      };
       M.cena(P, (G, S) => {
         const a = alvo(S), r = M.F.resp;
         if (a.dim === 3) { plano2(G, a, cor, { lim: P.limites(), zc: 0.3 * L, umaCor: cor.b }); G.nota('corte $z=' + N(0.3 * L, 2) + '$', { cor: cor.n, esq: true }); }
@@ -324,7 +358,13 @@
         const r = [['o conjunto é', S.nomeAlvo]];
         if (!v) r.push('Escreve desigualdades que descrevam o conjunto azul. A tua resposta aparece a laranja (em $\\mathbb R^2$).');
         else if (v.vazioB) r.push('O teu conjunto está vazio.');
-        else { r.push(['pontos só num dos dois', '$' + N(100 * v.dif, 1) + '\\,\\%$', v.dif < 0.02 ? 'forte' : 'mau']); r.push(v.dif < 0.02 ? '<b>Certo.</b> A fronteira não entra nesta comparação: confirma tu se é $\\le$ ou $<$.' : '<b>Ainda não.</b> Compara a linha laranja com a região azul.'); }
+        else {
+          r.push(['pontos só num dos dois', '$' + N(100 * v.dif, 1) + '\\,\\%$', v.dif < 0.02 ? 'forte' : 'mau']);
+          if (v.dif >= 0.02) r.push('<b>Ainda não.</b> Compara a linha laranja com a região azul.');
+          else if (!v.fr) r.push('<b>A região está certa.</b> Em $\\mathbb R^3$ a app não compara a fronteira: confirma tu se é $\\le$ ou $<$.');
+          else if (v.fr.mal < 0.05) { r.push(['fronteira', 'certa', 'forte']); r.push('<b>Certo.</b> A região e a fronteira coincidem: cada pedaço da fronteira entra ou não entra como no conjunto azul.'); }
+          else { r.push(['fronteira', N(100 * v.fr.mal, 0) + ' % ao contrário', 'mau']); r.push('<b>Quase.</b> A região está certa, mas há pedaços da fronteira que entram no conjunto azul e não no teu, ou ao contrário. Revê onde usaste $\\le$ e onde usaste $<$: a linha cheia entra, a tracejada não.'); }
+        }
         if (S._viu) r.push(M.F.resp ? 'Uma resposta possível: $' + a.tex + '$' : 'Escreve primeiro uma tentativa; depois a app mostra uma resposta.');
         return r;
       });

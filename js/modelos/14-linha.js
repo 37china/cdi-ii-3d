@@ -226,6 +226,46 @@
         we.querySelector('.frot').innerHTML = tex('$' + s.w[0] + '$ de $e(' + s.w[1] + ')=$');
         wh.querySelector('.frot').innerHTML = tex('até $h(' + s.w[1] + ')=$');
       });
+      /* editor do integral: os limites escrevem-se no próprio ∫; as caixas de baixo continuam a compilar e a dar os erros */
+      const ie = document.createElement('div');
+      ie.className = 'fbox intedit';
+      ie.innerHTML = '<p class="frot">Escreve os limites no próprio integral</p><div class="ie">' + [['ub', 'ua'], ['ld', 'lc'], ['lh', 'le']].map(([su, in_]) => `<span class="ie-s"><input class="finp ie-in" data-k="${su}" spellcheck="false" autocomplete="off"><span class="ie-sinal" aria-hidden="true">∫</span><input class="finp ie-in" data-k="${in_}" spellcheck="false" autocomplete="off"></span>`).join('') + '<span class="ie-f"></span></div><p class="ferr ie-err" role="status" hidden></p><p class="ie-aj">Os limites de dentro podem depender das variáveis de fora. Escreve como no caderno: <code>sqrt(1-r^2)</code>, <code>pi/2</code>, <code>2pi</code>.</p>';
+      const [iua, iub] = wu.querySelectorAll('input');
+      const fonte = { ua: iua, ub: iub, lc: wc.querySelector('.finp'), ld: wd.querySelector('.finp'), le: we.querySelector('.finp'), lh: wh.querySelector('.finp') };
+      const caixa = { ua: linhaU, ub: linhaU, lc: wc, ld: wd, le: we, lh: wh };
+      ie.querySelectorAll('.ie-in').forEach((inp) => {
+        inp.addEventListener('input', () => { const k = inp.dataset.k; M.S._editou = true; fonte[k].value = inp.value; fonte[k].dispatchEvent(new Event('input', { bubbles: true })); clearTimeout(ie._t); ie._t = setTimeout(erros, 420); });
+      });
+      M.topo = { el: ie, esconder: [wu, wc, wd, we, wh] };
+      const varTx = (t) => t.replace(/\\theta/g, 'θ').replace(/\\rho/g, 'ρ').replace(/\\varphi/g, 'φ');
+      M.sync.push(() => {
+        const s = SIS[M.S.sis], u = varTx(s.u), v = varTx(s.v[0]), w = varTx(s.w[0]), dv = varTx(s.v[1]), dw = varTx(s.w[1]).replace(';', ', ');
+        const nomes = { ua: [u + ' de', 'limite inferior de ' + u], ub: [u + ' até', 'limite superior de ' + u], lc: [`c(${dv})`, `limite inferior de ${v}, função de ${dv}`], ld: [`d(${dv})`, `limite superior de ${v}, função de ${dv}`], le: [`e(${dw})`, `limite inferior de ${w}, função de ${dw}`], lh: [`h(${dw})`, `limite superior de ${w}, função de ${dw}`] };
+        const fx = '$' + (M.S.f === '1' ? '' : '(' + M.F.f.tex + ')\\,') + s.jtx + s.dif + '$';
+        const ef = ie.querySelector('.ie-f');
+        if (ef._h !== fx) { ef.innerHTML = tex(fx); ef._h = fx; }
+        ie._nomes = nomes;
+        ie.querySelectorAll('.ie-in').forEach((inp) => {
+          const k = inp.dataset.k, src = fonte[k];
+          if (document.activeElement !== inp && inp.value !== src.value) inp.value = src.value;
+          inp.placeholder = nomes[k][0];
+          inp.setAttribute('aria-label', nomes[k][1]);
+        });
+        erros();
+      });
+      /* os erros vêm das caixas escondidas (também quando a expressão ainda não compila e o modelo não se atualiza) */
+      function erros() {
+        const nomes = ie._nomes;
+        if (!nomes) return;
+        let erro = '';
+        ie.querySelectorAll('.ie-in').forEach((inp) => {
+          const k = inp.dataset.k, mal = caixa[k].classList.contains('mal');
+          inp.classList.toggle('mal', mal);
+          if (mal && !erro) { const e = caixa[k].querySelector('.ferr'); erro = nomes[k][1] + ': ' + ((e && !e.hidden && e.textContent) || (k === 'ua' || k === 'ub' ? 'têm de ser dois números, o primeiro menor.' : 'não percebi.')); }
+        });
+        const pe = ie.querySelector('.ie-err');
+        pe.textContent = erro; pe.hidden = !erro;
+      }
       let ck = null, R = null, refAnt = null;
       M.sync.push(() => { if (M.S.ref !== refAnt) { if (refAnt !== null) Object.assign(M.S, { _ver: false }); refAnt = M.S.ref; } });
       const calc = (S) => {

@@ -104,6 +104,10 @@
     }, 'image/png');
   };
 
+  /* enquanto se arrasta uma barra, os modelos pesados podem desenhar mais grosso; no fim, volta a resolução toda */
+  let ultMexe = 0;
+  CDI.aMexer = () => performance.now() - ultMexe < 300;
+
   /* ---------------- contexto de um modelo ---------------- */
   function criarContexto(palco, legenda) {
     const ctl = el('div', 'ctl'), out = el('div', 'out'), info = el('div', 'info');
@@ -125,6 +129,9 @@
       guardarEstado();
     };
     M.definir = (o) => { Object.assign(M.S, o); M.atualizar(); };
+    /* barras: no máximo uma atualização por fotograma, para não encravar nos modelos pesados */
+    let pendA = false;
+    M.pedirAtualizar = () => { if (pendA) return; pendA = true; requestAnimationFrame(() => { pendA = false; if (!M._morto) M.atualizar(); }); };
 
     M.grupo = (titulo) => { const g = el('div', 'grp'); if (titulo) g.appendChild(el('h3', null, tex(titulo))); ctl.appendChild(g); return g; };
     const alvo = (o) => (o && o.em) || ctl;
@@ -167,7 +174,7 @@
         r.appendChild(b);
         r.classList.add('com-play');
       }
-      inp.addEventListener('input', () => { if (anim) anim.parar(); M.S[id] = parseFloat(inp.value); if (o.aoMudar) o.aoMudar(M.S[id]); M.atualizar(); });
+      inp.addEventListener('input', () => { if (anim) anim.parar(); M.S[id] = parseFloat(inp.value); if (o.aoMudar) o.aoMudar(M.S[id]); sai.textContent = fmt(M.S[id]); ultMexe = performance.now(); M.pedirAtualizar(); clearTimeout(M._tFim); M._tFim = setTimeout(() => { if (!M._morto) M.atualizar(); }, 330); });
       M.sync.push(() => { const v = M.S[id]; if (parseFloat(inp.value) !== v) inp.value = v; sai.textContent = fmt(v); });
       alvo(o).appendChild(r);
       if (o.dica) alvo(o).appendChild(el('p', 'dica', tex(o.dica)));
@@ -350,7 +357,7 @@
     };
     /* pára as animações das barras (os laços fixos, como o fluido, continuam) */
     M.parar = () => { M.loops.filter((l) => !l.fixo).forEach((l) => l.parar()); M.loops = M.loops.filter((l) => l.fixo); };
-    M.destruir = () => { M.loops.forEach((l) => l.parar()); M.loops = []; M.vistas.forEach((v) => v.destruir()); };
+    M.destruir = () => { M._morto = true; M.loops.forEach((l) => l.parar()); M.loops = []; M.vistas.forEach((v) => v.destruir()); };
     M.cores = () => {
       const g = (n, f) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || f;
       return { u: g('--c1', '#FF9548'), v: g('--c2', '#34D399'), n: g('--c3', '#A78BFA'), b: g('--c4', '#60A5FA'), r: g('--st-bad', '#F87171'), a: g('--st-acc', '#F472B6'), m: g('--st-muted', '#8A97AD'), i: g('--st-ink', '#E8EDF5'), sup: g('--sup', '#4F8CF0'), sup2: g('--sup2', '#8B7CF6'), ouro: g('--ouro', '#F5C542'), ok: g('--st-ok', '#4ADE80') };
@@ -664,6 +671,8 @@
       vistas.dataset.sel = modo === 'lab' ? (larg >= 860 ? 'ambas' : '0') : matchMedia('(max-width: 640px)').matches ? '0' : 'ambas';
       troca.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', ops[j][0] === vistas.dataset.sel));
     }
+    /* um modelo pode pôr o seu próprio editor por cima do desenho (ex.: os limites no próprio integral) */
+    if (M.topo) { fbar.appendChild(M.topo.el); M.topo.esconder.forEach((w) => (w.hidden = true)); }
     /* a função principal sobe para a barra por cima do desenho */
     if (modo === 'lab' && !M.semBarra) {
       const f = [...M.ctl.children].find((x) => x.classList.contains('fbox') && x.querySelector('.finp'));
@@ -1023,14 +1032,80 @@
     corMeta();
     if (atual && atual.M && (atual.modo === 'lab' || atual.modo === 'aprender')) { atual.forcar = true; abrir(rota()); }
   }
+  /* ---------------- procura global (Ctrl K) ---------------- */
+  const semAc = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const limpo = (t) => String(t).replace(/\$|\\[a-zA-Z]+|[{}^_]/g, ' ').replace(/\s+/g, ' ').trim();
+  let indice = null;
+  function indexar() {
+    const L = [{ t: 'Início', s: 'página inicial', h: '#/' }, { t: 'Laboratório', s: 'todos os modelos', h: '#/laboratorio' }];
+    CDI.materias.forEach((m) => {
+      const mt = m.curto || m.titulo;
+      L.push({ t: m.titulo, s: (m.extra ? 'Extra' : m.grupo === 'Ferramentas' ? 'Ferramentas' : 'Matéria ' + m.ordem), h: '#/' + m.id, k: 'mat' });
+      m.modelos.forEach((md) => L.push({ t: md.nome, s: 'Laboratório · ' + mt, h: `#/${m.id}/lab/${md.id}`, k: 'lab' }));
+      const caps = capitulos(m);
+      (m.aprender || []).forEach((p, i) => { const c = caps.find((x) => x.passos.includes(i)); L.push({ t: p.titulo, s: (TIPOS[p.tipo] || 'Passo') + ' · ' + mt + (c ? ' · ' + c.nome : ''), h: `#/${m.id}/aprender/${i + 1}`, k: p.tipo, extra: limpo(p.texto || '').slice(0, 400) }); });
+      (m.exercicios || []).forEach((e, i) => L.push({ t: e.titulo, s: 'Exercício ' + (i + 1) + ' · ' + mt, h: `#/${m.id}/exercicios/${i + 1}`, k: 'exe', extra: (e.tipo || '') }));
+      if ((m.aprender || []).length) L.push({ t: 'Folha de revisão', s: mt, h: `#/${m.id}/revisao`, k: 'rev' });
+    });
+    L.forEach((x) => { x.a = semAc(limpo(x.t)); x.b = semAc(limpo(x.s + ' ' + (x.extra || ''))); });
+    return L;
+  }
+  function procurar(q) {
+    indice = indice || indexar();
+    const ts = semAc(q).split(/\s+/).filter(Boolean);
+    if (!ts.length) return indice.filter((x) => x.k === 'mat' || x.h === '#/laboratorio').slice(0, 20);
+    const res = [];
+    for (const x of indice) {
+      let p = 0, ok = true;
+      for (const t of ts) {
+        if (x.a.startsWith(t)) p += 6; else if (new RegExp('(^|[^a-z0-9])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(x.a)) p += 4; else if (x.a.includes(t)) p += 3; else if (x.b.includes(t)) p += 1; else if (t.length >= 6 && (x.a.includes(t.slice(0, -2)) || x.b.includes(t.slice(0, -2)))) p += 0.5; else { ok = false; break; }
+      }
+      if (ok) res.push([p + (x.k === 'mat' ? 1 : 0) + (x.k === 'def' || x.k === 'teo' ? 0.5 : 0), x]);
+    }
+    return res.sort((a, b) => b[0] - a[0]).slice(0, 30).map((r) => r[1]);
+  }
+  function abrirProcura() {
+    const d = $('#procura'), inp = $('#proc-in'), ul = $('#proc-lista');
+    let sel = 0, itens = [];
+    const ICK = { mat: '§', lab: '◈', exe: '✎', rev: '≡' };
+    const desenhar = () => {
+      itens = procurar(inp.value);
+      ul.innerHTML = itens.length ? itens.map((x, i) => `<li role="option" id="proc-${i}" aria-selected="${i === sel}" data-i="${i}"><span class="pk ${CURTO[x.k] ? 'stp t-' + x.k : ''}">${CURTO[x.k] || ICK[x.k] || '→'}</span><span class="pt"><b>${tex(x.t)}</b><small>${esc(x.s)}</small></span></li>`).join('') : '<li class="vazio">Nada encontrado. Experimenta outra palavra.</li>';
+      inp.setAttribute('aria-activedescendant', itens.length ? 'proc-' + sel : '');
+      const on = ul.querySelector('[aria-selected="true"]');
+      if (on) on.scrollIntoView({ block: 'nearest' });
+    };
+    const ir = (i) => { const x = itens[i]; if (!x) return; fechar(); if (location.hash === x.h) abrir(rota()); else location.hash = x.h; };
+    const fechar = () => { d.hidden = true; if (d._antes && d._antes.focus) d._antes.focus(); };
+    d._antes = document.activeElement;
+    d.hidden = false;
+    inp.value = '';
+    sel = 0;
+    desenhar();
+    inp.focus();
+    inp.oninput = () => { sel = 0; desenhar(); };
+    inp.onkeydown = (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, itens.length - 1); desenhar(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); desenhar(); }
+      else if (e.key === 'Enter') { e.preventDefault(); ir(sel); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); }
+    };
+    ul.onclick = (e) => { const li = e.target.closest('li[data-i]'); if (li) ir(+li.dataset.i); };
+    d.onclick = (e) => { if (e.target === d) fechar(); };
+  }
+  CDI.procurar = procurar;
+
   /* ---------------- teclado ---------------- */
   function atalhos() {
     const dlg = $('#atalhos');
     const fecharDlg = () => { dlg.hidden = true; if (dlg._antes) dlg._antes.focus(); };
     dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-fechar]')) fecharDlg(); });
     const clicar = (sel) => { const b = document.querySelector(sel); if (b && !b.disabled) { b.click(); return true; } return false; };
+    $('#bproc').addEventListener('click', abrirProcura);
     document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if ($('#procura').hidden) abrirProcura(); else $('#procura').hidden = true; return; }
       if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (!$('#procura').hidden) return;
       const alvo = e.target, escrever = alvo.closest && alvo.closest('input, textarea, select, [contenteditable="true"]');
       if (e.key === 'Escape') {
         if (!dlg.hidden) return fecharDlg();

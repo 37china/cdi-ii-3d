@@ -25,13 +25,15 @@ Em **Ferramentas** há ainda o **Laboratório** com todos os modelos (com pesqui
 
 ## Três modos
 
-- **Laboratório:** catálogo de modelos da matéria, a função escrita numa barra por cima do desenho, vistas 2D, 3D ou as duas, as leituras principais em etiquetas sobre o desenho e um painel com Controlos, Leituras e Ajuda.
-- **Aprender:** os passos da matéria por capítulos, partindo das definições, com o modelo ao lado. O índice está no menu lateral, com os passos já vistos marcados. Os teoremas centrais têm um esboço da demonstração. A «Folha de revisão» junta as definições e os teoremas numa página que se imprime.
-- **Exercícios:** exercícios originais do tipo dos testes, um de cada vez, com caixa de resposta (a app verifica), dicas uma a uma, resolução passo a passo ou só a solução, o modelo ao lado do enunciado, «Gerar outro» (com volta atrás) e «Resolvi / Errei / A rever». O aquecimento de escolha múltipla está à parte.
+- **Laboratório:** catálogo de modelos da matéria, a função escrita numa barra por cima do desenho, vistas 2D, 3D ou as duas, as leituras principais em etiquetas sobre o desenho e um painel com os Controlos e as Leituras à vista (a Ajuda está no «?», «↺ Repor» volta ao início). Nos desenhos: pontos notáveis (pontos críticos classificados, zeros, extremos), leitura do rato em 2D e 3D, menu «Janela» (automática ou fixa, com ou sem a mesma escala) e «Guardar PNG».
+- **Aprender:** os passos da matéria por capítulos, partindo das definições, com o modelo ao lado e «Abrir no Laboratório» para continuar a mexer. O índice está no menu lateral (só o capítulo aberto), com os passos já vistos marcados. Os teoremas centrais têm um esboço da demonstração. A «Folha de revisão» junta as definições e os teoremas numa página que se imprime, por capítulos e numa versão compacta.
+- **Exercícios:** exercícios originais do tipo dos testes, um de cada vez, com caixa de resposta (a app verifica), dicas uma a uma, resolução passo a passo ou só a solução, o modelo ao lado do enunciado, «Gerar outro» (com volta atrás) e «Resolvi / Errei / A rever», com o resumo do progresso e o filtro «só os que errei». A caixa de resposta diz como escrever (pontos `(x;y)`, vários valores separados por `;`). O aquecimento de escolha múltipla está à parte.
 
-Em todos os modelos podes escrever as funções como no caderno: `2x`, `xy`, `x^2` ou `x²`, `sen`/`sin`, `√` ou `sqrt`, `|x|`, `pi`, `e`, decimais com vírgula ou ponto, coordenadas separadas por `;`, funções por ramos e condições com `≤`, `≥`, `≠`, `e`, `ou`.
+Em todos os modelos podes escrever as funções como no caderno: `2x`, `xy`, `x^2` ou `x²`, `sen`/`sin`, `√` ou `sqrt`, `|x|`, `pi`, `e`, decimais com vírgula ou ponto, coordenadas separadas por `;`, funções por ramos (também numa linha: `x^2 se x>0; -x senão`) e condições com `≤`, `≥`, `≠`, `e`, `ou`, `não`.
 
-O endereço guarda a matéria, o passo e as funções que escreveste: «Partilhar» copia-o. A app não tem contas nem servidor; guarda só neste dispositivo os passos já vistos e o estado dos exercícios. O tema claro e o escuro aplicam-se também aos desenhos.
+O endereço guarda a matéria, o passo e as funções que escreveste: «Partilhar» copia-o. A app não tem contas nem servidor; guarda só neste dispositivo os passos já vistos, o estado dos exercícios, onde ficaste e o tema; o progresso exporta-se e importa-se num ficheiro. O tema claro e o escuro aplicam-se também aos desenhos.
+
+Teclado: `Ctrl K` procura em toda a app, `/` escreve a função, `1` `2` `3` mudam de modo, `←` `→` passo ou exercício, `Esc` fecha, `?` mostra os atalhos.
 
 ## Estrutura
 
@@ -43,5 +45,6 @@ O endereço guarda a matéria, o passo e as funções que escreveste: «Partilha
 - `js/materias/`: uma matéria por linha do programa (Aprender, aquecimento, exercícios e geradores)
 - `testes/`: `node testes/contas.js`, `node testes/expr.js`, `node testes/estrutura.js`
 - `antiga/`: a versão anterior
+- `docs/ESTADO.md`: em que ponto está a app e o que falta fazer
 
 Bibliotecas: three.js e KaTeX (em `vendor/`); tipos de letra Newsreader e IBM Plex (OFL), guardados localmente.
