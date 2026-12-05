@@ -324,6 +324,14 @@
           }
         },
         /* superfície paramétrica g(u, v); o.mapa = 'altura' pinta por z; o.corF(u, v, p) → cor */
+        /* malha de triângulos já calculados (pos: x,y,z de 3 em 3 vértices) */
+        tri(pos, o = {}) {
+          if (!pos || !pos.length) return;
+          const geo = new T.BufferGeometry();
+          geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+          geo.computeVertexNormals();
+          G.add(new T.Mesh(geo, mat(Object.assign({ alfa: 0.85 }, o), { roughness: 0.55, wireframe: !!o.arame })));
+        },
         sup(g, u0, u1, v0, v1, nu, nv, o = {}) {
           const P = [];
           for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) P.push(g(u0 + ((u1 - u0) * i) / nu, v0 + ((v1 - v0) * j) / nv));

@@ -52,6 +52,7 @@
     if (lw === 'e' && !vars.includes('e')) return [{ k: 'const', v: 'e' }];
     if (lw === 'and') return [{ k: 'e' }];
     if (lw === 'ou' || lw === 'or') return [{ k: 'ou' }];
+    if (lw === 'não' || lw === 'nao' || lw === 'not') return [{ k: 'nao' }];
     if (FN[lw]) return [{ k: 'fn', v: FN[lw] }];
     if (lw === 'pi' || w === 'π') return [{ k: 'const', v: 'pi' }];
     if (GREGO[lw] && vars.includes(GREGO[lw])) return [{ k: 'var', v: GREGO[lw] }];
@@ -87,7 +88,13 @@
     const comer = (kk) => { if (k() !== kk) throw new Erro(kk === ')' ? 'Falta fechar um parêntesis.' : `Esperava «${kk}».`); return T[p++]; };
     const comecaPrimario = () => ['num', 'var', 'const', 'fn', '(', '|'].includes(k());
     function ou() { let a = e(); while (k() === 'ou') { p++; a = { t: 'ou', a, b: e() }; } return a; }
-    function e() { let a = cmp(); while (k() === 'e') { p++; a = { t: 'e', a, b: cmp() }; } return a; }
+    function e() { let a = neg(); while (k() === 'e') { p++; a = { t: 'e', a, b: neg() }; } return a; }
+    function neg() {
+      if (k() !== 'nao') return cmp();
+      p++;
+      if (k() === '(') { p++; const a = ou(); comer(')'); return { t: 'nao', a }; }
+      return { t: 'nao', a: neg() };
+    }
     function cmp() {
       let a = soma();
       if (k() !== 'cmp') return a;
@@ -245,6 +252,7 @@
       case 'cmp': s = tex(n.a, 2.5) + { '<': '<', '>': '>', '<=': '\\le ', '>=': '\\ge ', '=': '=', '!=': '\\neq ' }[n.o] + tex(n.b, 2.5); break;
       case 'e': s = tex(n.a, 1) + ',\\ ' + tex(n.b, 1); break;
       case 'ou': s = tex(n.a, 0) + '\\ \\text{ou}\\ ' + tex(n.b, 0); break;
+      case 'nao': s = '\\text{não}\\,\\big(' + tex(n.a, 0) + '\\big)'; break;
       case 'tup': s = '(' + n.it.map((x) => tex(x)).join(';\\,') + ')'; break;
       default: s = '?';
     }
@@ -403,8 +411,8 @@ const argTex = (a) => (['var', 'num', 'const'].includes(a.t) || (a.t === 'mul' &
   /* ler(src, vars) → {ast, f, tex, n (componentes)} ou lança Erro com mensagem em português */
   function ler(src, vars, o = {}) {
     const ast = analisar(src, vars);
-    if (o.condicao) { if (!['cmp', 'e', 'ou'].includes(ast.t)) throw new Erro('Uma condição precisa de <, >, ≤, ≥, = ou ≠.'); }
-    else if (['cmp', 'e', 'ou'].includes(ast.t)) throw new Erro('Aqui é uma expressão, não uma condição.');
+    if (o.condicao) { if (!['cmp', 'e', 'ou', 'nao'].includes(ast.t)) throw new Erro('Uma condição precisa de <, >, ≤, ≥, = ou ≠.'); }
+    else if (['cmp', 'e', 'ou', 'nao'].includes(ast.t)) throw new Erro('Aqui é uma expressão, não uma condição.');
     const n = ast.t === 'tup' ? ast.it.length : 1;
     if (o.componentes && n !== o.componentes) throw new Erro(o.componentes === 1 ? 'Aqui é uma só expressão.' : `Precisa de ${o.componentes} componentes, separadas por ; (ex.: (x+y; x−y)).`);
     const f = compilar(ast, vars);

@@ -183,6 +183,7 @@
     cil: { ua: '0', ub: '2pi', lc: '0', ld: '1', le: 'rho^2', lh: '1' },
     esf: { ua: '0', ub: '2pi', lc: '0', ld: 'pi/4', le: '0', lh: '1' },
   };
+  /* biblioteca: [nome, sólido de referência, limites certos (só se mostram depois de o aluno tentar)] */
   const SOLIDOS = [
     ['cone com tampa esférica', 'x^2+y^2 ≤ z^2 e x^2+y^2+z^2 ≤ 1 e z ≥ 0', Object.assign({ sis: 'esf' }, PADRAO.esf)],
     ['parabolóide até $z=1$', 'x^2+y^2 ≤ z e z ≤ 1', Object.assign({ sis: 'cil' }, PADRAO.cil)],
@@ -190,12 +191,18 @@
     ['bola furada por um cilindro', 'x^2+y^2+z^2 ≤ 1 e x^2+y^2 ≥ 0,25', { sis: 'cil', ua: '0', ub: '2pi', lc: '1/2', ld: '1', le: '-sqrt(1-rho^2)', lh: 'sqrt(1-rho^2)' }],
     ['cilindro cortado por um plano', 'x^2+y^2 ≤ 1 e z ≥ 0 e z ≤ 2-x', { sis: 'cil', ua: '0', ub: '2pi', lc: '0', ld: '1', le: '0', lh: '2 - rho cos(theta)' }],
     ['meia bola ($y\\ge0$)', 'x^2+y^2+z^2 ≤ 1 e y ≥ 0', { sis: 'esf', ua: '0', ub: 'pi', lc: '0', ld: 'pi', le: '0', lh: '1' }],
+    ['entre dois parabolóides', 'x^2+y^2 ≤ z e z ≤ 2-x^2-y^2', { sis: 'cil', ua: '0', ub: '2pi', lc: '0', ld: '1', le: 'rho^2', lh: '2-rho^2' }],
+    ['prisma sob um plano', 'x ≥ 0 e y ≥ 0 e x+y ≤ 1 e 0 ≤ z ≤ 2-x', { sis: 'cart', ua: '0', ub: '1', lc: '0', ld: '1-x', le: '0', lh: '2-x' }],
   ];
+  /* um sistema de coordenadas «vazio» para o aluno preencher */
+  const INICIO = { cart: { ua: '0', ub: '1', lc: '0', ld: '1', le: '0', lh: '1' }, cil: { ua: '0', ub: '2pi', lc: '0', ld: '1', le: '0', lh: '1' }, esf: { ua: '0', ub: '2pi', lc: '0', ld: 'pi', le: '0', lh: '1' } };
   const limites = {
     id: 'limites', nome: 'Sólido pelos limites',
     montar(M) {
       const cor = M.cores();
-      const V = M.vista3d({ ext: 1.9, alvo: [0, 0, 0.2], yaw: -0.75, pitch: 0.45, dica: 'Arrasta para rodar' });
+      const P = M.plano({ janela: [-1.6, 1.6, -1.6, 1.6], nomeVista: 'Sombra e corte' });
+      const V = M.vista3d({ ext: 1.9, alvo: [0, 0, 0.2], yaw: -0.75, pitch: 0.45, dica: 'Arrasta para rodar', nomeVista: 'Sólido' });
+      M.semBarra = true;
       M.escolha('sis', { rot: 'Coordenadas', opcoes: [['cart', 'Cartesianas'], ['cil', 'Cilíndricas'], ['esf', 'Esféricas']], valor: 'cil', aoMudar: (k) => Object.assign(M.S, PADRAO[k]) });
       Object.assign(M.S, PADRAO.cil);
       const wu = document.createElement('div'); wu.className = 'fbox'; M.ctl.appendChild(wu);
@@ -205,7 +212,11 @@
       const we = M.funcao('le', { rot: '·', vars: VW, valor: PADRAO.cil.le, ajuda: false });
       const wh = M.funcao('lh', { rot: '·', vars: VW, valor: PADRAO.cil.lh });
       M.funcao('f', { rot: 'Integranda $f(x;y;z)=$', vars: ['x', 'y', 'z'], valor: '1', exemplos: [['$1$ (volume)', '1'], ['$z$', 'z'], ['$x^2+y^2$', 'x^2+y^2']] });
-      M.funcao('ref', { rot: 'Sólido de referência (opcional): desigualdades em $x,y,z$', vars: ['x', 'y', 'z'], valor: SOLIDOS[1][1], condicao: true, opcional: true, ajuda: false, exemplos: SOLIDOS, exemplo: 'ex.: x^2+y^2 ≤ z e z ≤ 1' });
+      M.funcao('ref', { rot: 'Sólido de referência (opcional): desigualdades em $x,y,z$', vars: ['x', 'y', 'z'], valor: SOLIDOS[1][1], condicao: true, opcional: true, ajuda: false, exemplos: SOLIDOS.map(([n, r, l]) => [n, r, Object.assign({ sis: l.sis, _editou: false, _ver: false }, INICIO[l.sis])]), exemplo: 'ex.: x^2+y^2 ≤ z e z ≤ 1' });
+      M.escolha('v2', { rot: 'Vista 2D', opcoes: [['sombra', 'sombra no plano $xy$'], ['corte', 'corte $z=c$']], valor: 'sombra' });
+      M.barra('zc', { rot: '$c$', cor: cor.n, min: -1, max: 1, valor: 0.4, nome: 'altura do corte', fmt: (t) => { const r = calc(M.S); return CM.fmtC(t * r.m, 2); } });
+      M.botoes([['Mostrar os limites da app', () => M.definir({ _ver: true })]]);
+      [wu, wc, wd, we, wh].forEach((w) => w.addEventListener('input', () => { M.S._editou = true; }));
       M.caixa('dif', { rot: 'Mostrar onde os dois sólidos diferem', valor: true });
       M.sync.push(() => {
         const s = SIS[M.S.sis];
@@ -215,7 +226,8 @@
         we.querySelector('.frot').innerHTML = tex('$' + s.w[0] + '$ de $e(' + s.w[1] + ')=$');
         wh.querySelector('.frot').innerHTML = tex('até $h(' + s.w[1] + ')=$');
       });
-      let ck = null, R = null;
+      let ck = null, R = null, refAnt = null;
+      M.sync.push(() => { if (M.S.ref !== refAnt) { if (refAnt !== null) Object.assign(M.S, { _ver: false }); refAnt = M.S.ref; } });
       const calc = (S) => {
         const k = JSON.stringify([S.sis, S.ua, S.ub, S.lc, S.ld, S.le, S.lh, S.f, S.ref]);
         if (k === ck) return R;
@@ -239,10 +251,10 @@
         for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) for (let l = 0; l <= 2; l++) { const p = pt(i / 12, j / 12, l / 2); if (p.every(fin)) p.forEach((x, q) => { lo[q] = Math.min(lo[q], x); hi[q] = Math.max(hi[q], x); }); }
         if (!fin(lo[0])) { lo = [-1, -1, -1]; hi = [1, 1, 1]; }
         /* comparação com o sólido de referência (Monte Carlo com pontos de Halton) */
+        const dentro = (x, y, z) => s.inv(x, y, z).some(([u, v, w]) => { if (u < a - 1e-9 || u > b + 1e-9) return false; const v0 = C_(u), v1 = D_(u); if (v < v0 - 1e-9 || v > v1 + 1e-9) return false; const w0 = E_(u, v), w1 = H_(u, v); return w >= w0 - 1e-9 && w <= w1 + 1e-9; });
         let cmp = null;
         if (M.F.ref) {
           const Rf = M.F.ref.f;
-          const dentro = (x, y, z) => s.inv(x, y, z).some(([u, v, w]) => { if (u < a - 1e-9 || u > b + 1e-9) return false; const v0 = C_(u), v1 = D_(u); if (v < v0 - 1e-9 || v > v1 + 1e-9) return false; const w0 = E_(u, v), w1 = H_(u, v); return w >= w0 - 1e-9 && w <= w1 + 1e-9; });
           let rlo = lo.slice(), rhi = hi.slice();
           for (let i = 1; i <= 6000; i++) { const p = [halton(i, 2), halton(i, 3), halton(i, 5)].map((x) => -3 + 6 * x); if (Rf(...p)) p.forEach((x, q) => { rlo[q] = Math.min(rlo[q], x - 0.1); rhi[q] = Math.max(rhi[q], x + 0.1); }); }
           const B0 = rlo.map((x, q) => Math.max(-3.2, x - 0.05)), B1 = rhi.map((x, q) => Math.min(3.2, x + 0.05)), volB = (B1[0] - B0[0]) * (B1[1] - B0[1]) * (B1[2] - B0[2]);
@@ -254,14 +266,34 @@
             if (A && !Bq && so.length < 900) so.push(p); if (Bq && !A && sr.length < 900) sr.push(p);
           }
           const uni = nA + nB - nAB;
-          cmp = { volA: (nA / NP) * volB, volB: (nB / NP) * volB, dif: uni ? (uni - nAB) / uni : 0, so, sr, vazioRef: nB === 0 };
+          cmp = { volA: (nA / NP) * volB, volB: (nB / NP) * volB, dif: uni ? (uni - nAB) / uni : 0, so, sr, vazioRef: nB === 0, caixa: [rlo.map((x) => x + 0.1), rhi.map((x) => x - 0.1)] };
           [B0, B1].forEach((q) => q.forEach((x, j) => { lo[j] = Math.min(lo[j], x); hi[j] = Math.max(hi[j], x); }));
           if (cmp.vazioRef) { lo = lo.map((x) => Math.max(x, -2)); hi = hi.map((x) => Math.min(x, 2)); }
         }
         const m = Math.max(...lo.map(Math.abs), ...hi.map(Math.abs), 0.3);
-        ck = k; R = { s, a, b, pt, I, Vol, troca, fora, cmp, esc: 1.5 / m };
+        ck = k; R = { s, a, b, pt, I, Vol, troca, fora, cmp, esc: 1.5 / m, m, dentro };
         return R;
       };
+      let kc = null, gr = null;
+      M.cena(P, (G, S) => {
+        const r = calc(S), L = r.m * 1.05, n = 90;
+        const k2 = JSON.stringify([ck, S.v2, S.zc]);
+        if (k2 !== kc) {
+          kc = k2;
+          P.janela([-L, L, -L, L]);
+          const Rf = M.F.ref ? M.F.ref.f : null, A = new Uint8Array((n + 1) * (n + 1)), B = new Uint8Array((n + 1) * (n + 1)), h = (2 * L) / n;
+          const zs = S.v2 === 'corte' ? [S.zc * r.m] : Array.from({ length: 33 }, (_, l) => -L + (2 * L * l) / 32);
+          for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) {
+            const x = -L + i * h, y = -L + j * h, q = i * (n + 1) + j;
+            for (const z of zs) { if (!A[q] && r.dentro(x, y, z)) A[q] = 1; if (Rf && !B[q] && Rf(x, y, z)) B[q] = 1; if (A[q] && (B[q] || !Rf)) break; }
+          }
+          gr = { A, B, n, L, h };
+        }
+        const ca = hexRgb(cor.b), cb = hexRgb(cor.ouro), cab = hexRgb(cor.v);
+        G.mapa((x, y) => { const i = Math.round((x + gr.L) / gr.h), j = Math.round((y + gr.L) / gr.h); if (i < 0 || j < 0 || i > gr.n || j > gr.n) return null; const q = i * (gr.n + 1) + j, a = gr.A[q], b = gr.B[q]; return a && b ? [cab[0], cab[1], cab[2], 85] : a ? [ca[0], ca[1], ca[2], 85] : b ? [cb[0], cb[1], cb[2], 85] : null; }, 2);
+        G.eixos();
+        G.texto([-L * 0.95, L * 0.9], S.v2 === 'corte' ? 'corte $z=' + TX.n(S.zc * r.m, 2) + '$' : 'sombra no plano $xy$', { cor: cor.n, esq: true });
+      });
       M.cena(V, (C, S) => {
         const r = calc(S), sc = r.esc;
         C.eixos({ x: [-1.7, 1.7], y: [-1.7, 1.7], z: [-1.6, 1.7], esc: [sc, sc, sc] });
@@ -291,10 +323,19 @@
             rows.push(r.cmp.dif < 0.02 ? '<b>Certo:</b> os teus limites descrevem o sólido de referência.' : '<b>Ainda não coincidem.</b> Cruzes vermelhas: estão no teu sólido e não na referência. Douradas: estão na referência e faltam no teu.');
           }
         }
+        if (S._ver) {
+          if (!S._editou) rows.push('—', 'Escreve primeiro os teus limites (muda pelo menos um); depois a app mostra os dela.');
+          else {
+            const lib = SOLIDOS.find((x) => x[1] === S.ref);
+            if (lib) { const l = lib[2], q = SIS[l.sis], tx = (v, vars) => { try { return EX.ler(String(v), vars).tex; } catch (e) { return '?'; } }; rows.push('—', '<b>Limites da app</b> (' + { cart: 'cartesianas', cil: 'cilíndricas', esf: 'esféricas' }[l.sis] + '):', '$$\\int_{' + tx(l.ua, []) + '}^{' + tx(l.ub, []) + '}\\int_{' + tx(l.lc, VV) + '}^{' + tx(l.ld, VV) + '}\\int_{' + tx(l.le, VW) + '}^{' + tx(l.lh, VW) + '}' + q.jtx + q.dif + '$$'); }
+            else if (r.cmp && r.cmp.caixa) { const [lo, hi] = r.cmp.caixa, f = (x) => TX.n(x, 2); rows.push('—', 'Não há fórmula guardada para este sólido. Pistas (numéricas): $x\\in[' + f(lo[0]) + ';' + f(hi[0]) + ']$, $y\\in[' + f(lo[1]) + ';' + f(hi[1]) + ']$, $z\\in[' + f(lo[2]) + ';' + f(hi[2]) + ']$. A vista 2D mostra a sombra: é a região dos dois integrais de fora.'); }
+            else rows.push('—', 'Escreve um sólido de referência para a app poder ajudar.');
+          }
+        }
         return rows;
       });
       M.texto('<b class="t">Como ler os limites</b><p>O integral de fora percorre um intervalo fixo. O do meio, para cada valor de fora, vai de $c$ a $d$. O de dentro, para cada par já fixo, vai de $e$ a $h$: são as superfícies de baixo (azul) e de cima (laranja) do sólido.</p>', 'nota');
-      M.legenda([[cor.b, 'limite de dentro: baixo'], [cor.u, 'limite de dentro: cima'], [cor.sup2, 'limites do meio'], [cor.v, 'limites de fora']]);
+      M.legenda([[cor.b, 'o teu sólido (baixo) e a sua sombra'], [cor.u, 'limite de dentro: cima'], [cor.ouro, 'referência (sombra e pontos em falta)'], [cor.v, 'sombras sobrepostas']]);
       function tex0(s) { try { return EX.ler(String(s), []).tex; } catch (e) { return '?'; } }
     },
   };

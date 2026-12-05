@@ -11,6 +11,7 @@ ler('js/math.js');
 ler('js/expr.js');
 ctx.CDI = { materias: [], modelos: {}, antigos: {}, materia(m) { this.materias.push(m); }, modelosDe(g, o) { o.modelos.forEach((md) => (this.modelos[g + '.' + md.id] = md)); this.antigos[g] = o; } };
 ler('js/livre.js');
+ler('js/conjuntos.js');
 const lista = (d) => fs.readdirSync(path.join(__dirname, '..', d)).filter((f) => f.endsWith('.js')).sort().map((f) => d + '/' + f);
 lista('js/modelos').forEach(ler);
 lista('js/materias').forEach(ler);
@@ -27,6 +28,7 @@ const verEx = (m, ex, tag, mods) => {
   if (ex.modelo && !mods.has(ex.modelo)) err(`${tag}: modelo inexistente ${ex.modelo}`);
   const txt = [ex.enunciado, ex.solucao].concat(ex.passos || [], ex.dicas || []).join(' ');
   if ((txt.match(/\$/g) || []).length % 2) err(`${tag}: número ímpar de $`);
+  if (ex.resposta != null) [].concat(ex.resposta).forEach((r) => { try { const v = ctx.EX.ler(String(r).replace(/^\((.*)\)$/, '$1').split(';')[0], []).f(); if (!isFinite(v)) throw new Error('não é finito'); } catch (e) { err(`${tag}: resposta «${r}» não se lê (${e.message})`); } });
   if (/undefined|NaN/.test(txt)) err(`${tag}: texto com undefined/NaN`);
 };
 for (const m of C.materias) {
@@ -56,10 +58,11 @@ for (const m of C.materias) {
     }
   });
   const ne = (m.exercicios || []).length;
+  (m.grupos || []).forEach(([g, ids]) => ids.forEach((id) => { if (!mods.has(id)) err(`${m.id}: grupo ${g} refere o modelo inexistente ${id}`); }));
   if (!m.extra && (ne < 5 || ne > 8)) err(`${m.id}: ${ne} exercícios (devem ser 5 a 8)`);
   console.log(`ok    ${m.id}: ${m.modelos.length} modelos, ${(m.aprender || []).length} passos, ${(m.aquecimento || []).length} de aquecimento, ${ne} exercícios`);
 }
-const prog = C.materias.filter((m) => !m.extra).sort((a, b) => a.ordem - b.ordem).map((m) => m.id);
+const prog = C.materias.filter((m) => !m.extra && m.grupo !== 'Ferramentas').sort((a, b) => a.ordem - b.ordem).map((m) => m.id);
 if (prog.join() !== ORDEM.join()) err('as matérias não seguem as 11 linhas do programa: ' + prog.join(', '));
 console.log(erros ? `\n${erros} erros` : '\nestrutura certa');
 process.exit(erros ? 1 : 0);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CDI II IST — aprender a partir das definições</title>
 <meta name="description" content="Cálculo Diferencial e Integral II (IST): definições, teoremas, modelos interativos em 2D e 3D onde escreves as tuas funções, e exercícios do tipo dos testes.">
-<meta name="theme-color" content="#0E1420">
+<meta name="theme-color" content="#F6F4EE">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CDI II IST">
@@ -13,7 +13,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
-<link rel="stylesheet" href="css/app.css?v=3">
+<link rel="stylesheet" href="css/app.css?v=4">
 </head>
 <body class="home">
 <div id="veu"></div>
@@ -29,7 +29,7 @@
       <p id="kicker"></p>
       <h1 id="titulo"></h1>
     </div>
-    <button type="button" id="bapres" class="btn fino apresb" aria-pressed="false" title="Ecrã inteiro e letra maior, para mostrar a um grupo">Apresentar</button>
+    <div class="acoes-topo"><button type="button" id="bpart" class="btn fino" title="Copiar o endereço do que estás a ver">Partilhar</button><button type="button" id="bapres" class="btn fino apresb" aria-pressed="false" title="Ecrã inteiro e letra maior, para mostrar a um grupo">Apresentar</button></div>
     <div id="modos" class="seg" role="group" aria-label="Modo" hidden></div>
   </header>
   <div id="modelos" class="chips mods"></div>
@@ -37,40 +37,43 @@
 </div>
 <script src="vendor/t3.min.js"></script>
 <script src="vendor/katex/katex.min.js"></script>
-<script src="js/math.js?v=3"></script>
-<script src="js/expr.js?v=3"></script>
-<script src="js/tex.js?v=3"></script>
-<script src="js/vista3d.js?v=3"></script>
-<script src="js/plano.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
-<script src="js/livre.js?v=3"></script>
+<script src="js/math.js?v=4"></script>
+<script src="js/expr.js?v=4"></script>
+<script src="js/tex.js?v=4"></script>
+<script src="js/vista3d.js?v=4"></script>
+<script src="js/plano.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
+<script src="js/livre.js?v=4"></script>
+<script src="js/conjuntos.js?v=4"></script>
 <!--MATERIAS-->
-<script src="js/modelos/01-topologia.js?v=3"></script>
-<script src="js/modelos/02-diferenciabilidade.js?v=3"></script>
-<script src="js/modelos/03-cadeia.js?v=3"></script>
-<script src="js/modelos/04-gradiente.js?v=3"></script>
-<script src="js/modelos/05-hessiana.js?v=3"></script>
-<script src="js/modelos/06-inversa.js?v=3"></script>
-<script src="js/modelos/07-lagrange.js?v=3"></script>
-<script src="js/modelos/08-integrais.js?v=3"></script>
-<script src="js/modelos/09-mudanca.js?v=3"></script>
-<script src="js/modelos/10-coordenadas.js?v=3"></script>
-<script src="js/modelos/11-green.js?v=3"></script>
-<script src="js/modelos/12-superficies.js?v=3"></script>
-<script src="js/modelos/13-novos.js?v=3"></script>
-<script src="js/modelos/14-linha.js?v=3"></script>
-<script src="js/materias/01-topologia.js?v=3"></script>
-<script src="js/materias/02-campos.js?v=3"></script>
-<script src="js/materias/03-tvi.js?v=3"></script>
-<script src="js/materias/04-extremos.js?v=3"></script>
-<script src="js/materias/05-taylor.js?v=3"></script>
-<script src="js/materias/06-inversa.js?v=3"></script>
-<script src="js/materias/07-integrais.js?v=3"></script>
-<script src="js/materias/08-linha.js?v=3"></script>
-<script src="js/materias/09-tfc.js?v=3"></script>
-<script src="js/materias/10-green.js?v=3"></script>
-<script src="js/materias/11-gradientes.js?v=3"></script>
-<script src="js/materias/12-superficies.js?v=3"></script>
+<script src="js/modelos/01-topologia.js?v=4"></script>
+<script src="js/modelos/02-diferenciabilidade.js?v=4"></script>
+<script src="js/modelos/03-cadeia.js?v=4"></script>
+<script src="js/modelos/04-gradiente.js?v=4"></script>
+<script src="js/modelos/05-hessiana.js?v=4"></script>
+<script src="js/modelos/06-inversa.js?v=4"></script>
+<script src="js/modelos/07-lagrange.js?v=4"></script>
+<script src="js/modelos/08-integrais.js?v=4"></script>
+<script src="js/modelos/09-mudanca.js?v=4"></script>
+<script src="js/modelos/10-coordenadas.js?v=4"></script>
+<script src="js/modelos/11-green.js?v=4"></script>
+<script src="js/modelos/12-superficies.js?v=4"></script>
+<script src="js/modelos/13-novos.js?v=4"></script>
+<script src="js/modelos/14-linha.js?v=4"></script>
+<script src="js/modelos/15-conjuntos.js?v=4"></script>
+<script src="js/materias/00-conjuntos.js?v=4"></script>
+<script src="js/materias/01-topologia.js?v=4"></script>
+<script src="js/materias/02-campos.js?v=4"></script>
+<script src="js/materias/03-tvi.js?v=4"></script>
+<script src="js/materias/04-extremos.js?v=4"></script>
+<script src="js/materias/05-taylor.js?v=4"></script>
+<script src="js/materias/06-inversa.js?v=4"></script>
+<script src="js/materias/07-integrais.js?v=4"></script>
+<script src="js/materias/08-linha.js?v=4"></script>
+<script src="js/materias/09-tfc.js?v=4"></script>
+<script src="js/materias/10-green.js?v=4"></script>
+<script src="js/materias/11-gradientes.js?v=4"></script>
+<script src="js/materias/12-superficies.js?v=4"></script>
 <!--/MATERIAS-->
 </body>
 </html>

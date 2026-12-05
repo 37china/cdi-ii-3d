@@ -7,7 +7,7 @@
     titulo: 'Superfícies em ℝ³',
     resumo: R`Parametrizações, vetores tangentes, normal, plano tangente e área como soma de paralelogramos.`,
     modelos: ['superficies.esfera', 'superficies.grafico', 'superficies.area'],
-    aprender: (A.explicar || []).map((p, i) => Object.assign({ tipo: TIPOS[i] || 'obs' }, p)),
+    aprender: (A.explicar || []).map((p, i) => Object.assign({ tipo: TIPOS[i] || 'obs' }, i === 0 ? { cap: 'Superfícies' } : {}, p)),
     aquecimento: A.testa || [],
     exercicios: [
       { titulo: 'Área de uma esfera', tipo: 'área de superfície', modelo: 'esfera',

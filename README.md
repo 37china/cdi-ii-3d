@@ -21,20 +21,23 @@ App de Cálculo Diferencial e Integral II (IST) que parte das definições: em c
 | 11 | Campos vetoriais gradientes de campos escalares | campos fechados, potencial, vórtice |
 | + | Superfícies em ℝ³ (extra) | esfera parametrizada, gráfico, área |
 
+Em **Ferramentas** há ainda o **Laboratório** com todos os modelos (com pesquisa) e **Conjuntos**: escreves um conjunto de ℝ, ℝ² ou ℝ³ como no caderno e a app desenha-o (fronteira incluída a cheio, não incluída a tracejado, uma cor por condição), com cortes, sombra no plano xy, interior, fronteira e fecho, união, interseção e complementar, limites de integração verificados (a app só mostra os dela depois de tentares) e desafios.
+
 ## Três modos
 
-- **Aprender:** os passos da matéria, partindo das definições, com o modelo ao lado sempre disponível. Os teoremas centrais têm um esboço da demonstração.
-- **Laboratório:** os modelos, livres.
-- **Exercícios:** aquecimento de escolha múltipla e exercícios originais do tipo dos testes, cada um com dicas, resolução passo a passo ou só a solução, «Abrir no modelo» e «Gerar outro».
+- **Laboratório:** catálogo de modelos da matéria, a função escrita numa barra por cima do desenho, vistas 2D, 3D ou as duas, as leituras principais em etiquetas sobre o desenho e um painel com Controlos, Leituras e Ajuda.
+- **Aprender:** os passos da matéria por capítulos, partindo das definições, com o modelo ao lado. O índice está no menu lateral, com os passos já vistos marcados. Os teoremas centrais têm um esboço da demonstração. A «Folha de revisão» junta as definições e os teoremas numa página que se imprime.
+- **Exercícios:** exercícios originais do tipo dos testes, um de cada vez, com caixa de resposta (a app verifica), dicas uma a uma, resolução passo a passo ou só a solução, o modelo ao lado do enunciado, «Gerar outro» (com volta atrás) e «Resolvi / Errei / A rever». O aquecimento de escolha múltipla está à parte.
 
 Em todos os modelos podes escrever as funções como no caderno: `2x`, `xy`, `x^2` ou `x²`, `sen`/`sin`, `√` ou `sqrt`, `|x|`, `pi`, `e`, decimais com vírgula ou ponto, coordenadas separadas por `;`, funções por ramos e condições com `≤`, `≥`, `≠`, `e`, `ou`.
 
-O endereço guarda a matéria, o passo e as funções que escreveste: copia-o para partilhar exatamente o que estás a ver. A app não tem contas nem servidor e não guarda nada no dispositivo.
+O endereço guarda a matéria, o passo e as funções que escreveste: «Partilhar» copia-o. A app não tem contas nem servidor; guarda só neste dispositivo os passos já vistos e o estado dos exercícios. O tema claro e o escuro aplicam-se também aos desenhos.
 
 ## Estrutura
 
 - `index.html`, `css/app.css`, `sw.js` (funciona sem internet depois da primeira visita)
 - `js/expr.js`: leitor de expressões (texto → função e TeX, conversão de coordenadas)
+- `js/conjuntos.js`: conjuntos escritos pelo aluno (notação, pertença, fronteira, superfícies em ℝ³, topologia numérica)
 - `js/math.js`, `js/tex.js`, `js/vista3d.js`, `js/plano.js`, `js/app.js`, `js/livre.js`
 - `js/modelos/`: os modelos interativos
 - `js/materias/`: uma matéria por linha do programa (Aprender, aquecimento, exercícios e geradores)
