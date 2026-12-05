@@ -16,7 +16,8 @@
   /* mapa de cores de f (azul = baixo, laranja = alto) e linhas de nível */
   function pintar(G, f, faixa, cor, alfa = 85) {
     const [lo, hi] = faixa;
-    G.mapa((x, y) => { const v = f(x, y); if (!fin(v)) return null; return mistura(cor.b, cor.u, CM.clamp((v - lo) / (hi - lo || 1), 0, 1), alfa); }, 3);
+    /* azul abaixo do meio, laranja acima; mais forte quanto mais longe do meio */
+    G.mapa((x, y) => { const v = f(x, y); if (!fin(v)) return null; const t = CM.clamp((v - lo) / (hi - lo || 1), 0, 1), c = hexRgb(t < 0.5 ? cor.b : cor.u); return [c[0], c[1], c[2], Math.round(alfa * 0.25 + alfa * 1.1 * Math.abs(2 * t - 1))]; }, 3);
   }
   function niveis(G, f, faixa, cor, n = 9) { for (let i = 1; i < n; i++) G.nivel(f, faixa[0] + ((faixa[1] - faixa[0]) * i) / n, { cor: cor.m, larg: 1, alfa: 0.5 }); }
   const N = (x, d = 3) => (fin(x) ? TX.n(x, d) : '\\text{—}');

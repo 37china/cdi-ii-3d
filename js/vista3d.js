@@ -127,6 +127,8 @@
       this.renderer.setSize(this.W, this.H, false);
       this.lab.setSize(this.W, this.H);
       this.camera.aspect = this.W / this.H;
+      /* numa vista mais alta do que larga, abre-se o campo de visão para nada ficar cortado dos lados */
+      this.camera.fov = this.camera.aspect < 1 ? (2 * Math.atan(Math.tan((15 * Math.PI) / 180) / this.camera.aspect) * 180) / Math.PI : 30;
       this.camera.updateProjectionMatrix();
       this.linhas.forEach((m) => m.resolution.set(this.W, this.H));
       this.sujo = true;

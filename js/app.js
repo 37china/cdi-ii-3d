@@ -535,8 +535,9 @@
     try { md.montar(M); } catch (e) { console.error(e); painel.appendChild(el('p', 'err', 'Erro ao montar o modelo: ' + esc(e.message))); }
     /* vistas: 2D, 3D ou as duas */
     if (M.vistas.length > 1) {
-      const tel = matchMedia('(max-width: 640px)').matches;
-      vistas.dataset.sel = tel ? '0' : 'ambas';
+      /* as duas lado a lado só quando há largura para ficarem quase quadradas; senão, uma de cada vez e grande */
+      const larg = palcoW.getBoundingClientRect().width;
+      vistas.dataset.sel = modo === 'lab' ? (larg >= 860 ? 'ambas' : '0') : matchMedia('(max-width: 640px)').matches ? '0' : 'ambas';
       const ops = M.vistas.map((v, i) => [String(i), nomeVista(v)]).concat([['ambas', 'Ambas']]);
       ops.forEach(([k, t]) => {
         const b = el('button', k === 'ambas' ? 'ambas' : null, esc(t));
