@@ -107,6 +107,7 @@ const CHK = {
     const q = [p.c1 + p.u, p.c2 + p.v]; return [[minAmostra((t) => Math.hypot(p.c1 + p.r * Math.cos(t) - q[0], p.c2 + p.r * Math.sin(t) - q[1]), 0, 2 * Math.PI)]];
   },
   'topologia.bw': ({ _p: p }) => { const xk = (k) => (p.v === 1 ? [p.al * (-1) ** k + 1 / k, p.be * Math.sin((k * Math.PI) / 2)] : [p.al * Math.cos((k * Math.PI) / 2), p.be * (-1) ** k + 2 / k]); return unicos([1, 2, 3, 4].map((r) => xk(4e6 + r).map((x) => Math.round(x * 1e4) / 1e4))); },
+  'topologia.sucessao': ({ _p: p }) => { const k = 1e7; return [[(p.b * k + 1) / k, Math.exp(k * Math.log1p((p.s * p.a) / k))]]; },
   /* 2. Campos */
   'campos.reta': (ex) => { const f = fn(ex.estado.f, ['x', 'y']), [p1, p2] = ex.estado.p, [gx, gy] = gradN(f, [p1, p2]); return C.confereExpr(ex.resposta, `(${gx})*(x-(${p1}))+(${gy})*(y-(${p2}))=0`, 'eq'); },
   'campos.limex': (ex) => { const f = fn(ex._f, ['x', 'y']), r = ex._p.v === 1 ? 1e-7 : 1e-4, vs = [0.3, 1.1, 2.5, 4].map((t) => f(r * Math.cos(t), r * Math.sin(t))); if (Math.max(...vs) - Math.min(...vs) > 1e-4) return [[NaN]]; return [[vs[0]]]; },
@@ -191,7 +192,26 @@ const CHK = {
   'gradientes.dois': ({ _p: p }) => { const F = (a, b) => (x, y, z) => [a * x * y + p.m * z * z, p.k * x * x + p.n * z, 2 * p.m * x * z + b * y]; const L1 = (t) => [1 + Math.cos(t), 2 + Math.sin(t), 0.7], L2 = (t) => [0.4, 1 + Math.cos(t), -1 + Math.sin(t)]; const a0 = circula3(F(0, 0), L1), a1 = circula3(F(1, 0), L1), b0 = circula3(F(0, 0), L2), b1 = circula3(F(0, 1), L2); return [[-a0 / (a1 - a0), -b0 / (b1 - b0)]]; },
   'gradientes.buracos': ({ _p: p }) => { const V = (cx) => (x, y) => [-y / ((x - cx) ** 2 + y * y), (x - cx) / ((x - cx) ** 2 + y * y)], F = (x, y) => { const u = V(1)(x, y), w = V(-1)(x, y); return [u[0] + p.k * w[0], u[1] + p.k * w[1]]; }; const c1 = circula(F, (t) => [2 * Math.cos(t), 2 * Math.sin(t)], 0, 2 * Math.PI), c2 = circula(F, (t) => [1 + 0.5 * Math.cos(t), 0.5 * Math.sin(t)], 0, 2 * Math.PI); return [[Math.abs(c1) < 1e-9 ? 0 : c1], [c2]]; },
   'gradientes.angulo': ({ _p: p }) => { const L = [[1, 0], [1, 1], [0, 2], [-1, 1], [-1, -1], [0, -1], [2, -2], [3, 0], [0, 3]], P = L[p.i], Q = L[p.j], F = (x, y) => [-y / (x * x + y * y), x / (x * x + y * y)], seg = (A, B) => circula(F, (t) => [A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1])], 0, 1); return [[seg(P, [2, 0]) + seg([2, 0], Q)]]; },
+  /* 0. Conjuntos */
+  'conjuntos.sombra': ({ _p: p }) => { const R = zeros((r) => p.a * r * r - p.h, 0, 10)[0]; return [[int2(() => 1, -R, R, (x) => -Math.sqrt(Math.max(0, R * R - x * x)), (x) => Math.sqrt(Math.max(0, R * R - x * x)), 16)]]; },
+  'conjuntos.cone': ({ _p: p }) => [[zeros((z) => 2 * z * z - 2 * p.c * p.c, 0, 10)[0]]],
+  'conjuntos.lente': ({ _p: p }) => { const L = [[1, 1], [2, 2], [5, 4], [5, 2], [10, 2], [4, 2], [10, 6]], [r2, d] = L[p.i], G = (x, y) => [x * x + y * y - r2, (x - d) ** 2 + y * y - r2]; return [raiz2(G, d / 2 + 0.3, 2), raiz2(G, d / 2 - 0.2, -2)]; },
+  'conjuntos.sector': ({ _p: p }) => { const L = [[0, 2], [0, 4], [2, 4], [0, 1], [1, 2], [-2, 2]], [a4, b4] = L[p.i], r2 = p.r1 + p.d; const ok = (x, y) => { const r = Math.hypot(x, y); let t = Math.atan2(y, x); if (t < (a4 * Math.PI) / 4 - 1e-12) t += 2 * Math.PI; return r >= p.r1 && r <= r2 && t <= (b4 * Math.PI) / 4 + 1e-12; }; const N = 1200; let n = 0; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (ok(-r2 + ((i + 0.5) * 2 * r2) / N, -r2 + ((j + 0.5) * 2 * r2) / N)) n++; const v = (n * 4 * r2 * r2) / N / N; return [[(Math.round((v * 8) / Math.PI) / 8) * Math.PI]]; },
+  'conjuntos.limsol': ({ _p: p }) => { const R = Math.sqrt(p.h / p.a); return [[int2((x, y) => p.h - p.a * (x * x + y * y), -R, R, (x) => -Math.sqrt(Math.max(0, R * R - x * x)), (x) => Math.sqrt(Math.max(0, R * R - x * x)), 16)]]; },
+  'conjuntos.sombraxz': ({ _p: p }) => { const h = p.k * p.k; return [[int1((x) => h - x * x, -p.k, p.k)]]; },
+  'conjuntos.parareta': ({ _p: p }) => { const s = p.n - p.m, c = p.m * p.n, [x1, x2] = zeros((x) => s * x + c - x * x, -10, 10.003); return [[int1((x) => s * x + c - x * x, x1, x2)]]; },
+  /* 12. Superfícies (área pela parametrização, com derivadas numéricas) */
+  'superficies.grafico': (ex) => { const { a, b } = ex._p, g = gradN((x, y) => x * x + y * y, [a, b]); return C.confereExpr(ex.resposta, `z=${a * a + b * b}+(${g[0]})*(x-(${a}))+(${g[1]})*(y-(${b}))`, 'eq'); },
+  'superficies.normalp': (ex) => { const p = ex._p, g = (u, v) => [u + v, u - v, u * v + p.c], h = 1e-6, gu = g(p.u + h, p.v).map((x, i) => (x - g(p.u - h, p.v)[i]) / 2 / h), gv = g(p.u, p.v + h).map((x, i) => (x - g(p.u, p.v - h)[i]) / 2 / h), n = [gu[1] * gv[2] - gu[2] * gv[1], gu[2] * gv[0] - gu[0] * gv[2], gu[0] * gv[1] - gu[1] * gv[0]], P = g(p.u, p.v); return C.confereExpr(ex.resposta, `(${n[0]})*(x-(${P[0]}))+(${n[1]})*(y-(${P[1]}))+(${n[2]})*(z-(${P[2]}))=0`, 'eq'); },
+  'superficies.esfera': ({ _p: p }) => [[areaSup((t, f) => [p.R * Math.sin(f) * Math.cos(t), p.R * Math.sin(f) * Math.sin(t), p.R * Math.cos(f)], 0, 2 * Math.PI, 0, Math.PI)]],
+  'superficies.paraboloide': ({ _p: p }) => { const R = Math.sqrt((p.k * p.k - 1) / 4); return [[areaSup((r, t) => [r * Math.cos(t), r * Math.sin(t), r * r], 0, R, 0, 2 * Math.PI)]]; },
+  'superficies.plano': ({ _p: p }) => [[areaSup((r, t) => [r * Math.cos(t), r * Math.sin(t), p.a * r * Math.cos(t) + p.b * r * Math.sin(t) + p.c], 0, p.R, 0, 2 * Math.PI)]],
+  'superficies.cone': ({ _p: p }) => { const k = p.kp / p.kq; return [[areaSup((r, t) => [r * Math.cos(t), r * Math.sin(t), k * r], 0, p.h / k, 0, 2 * Math.PI)]]; },
+  'superficies.toro': ({ _p: p }) => [[areaSup((t, f) => [(p.R + p.r * Math.cos(f)) * Math.cos(t), (p.R + p.r * Math.cos(f)) * Math.sin(t), p.r * Math.sin(f)], 0, 2 * Math.PI, 0, 2 * Math.PI)]],
+  'superficies.zona': ({ _p: p }) => [[areaSup((t, f) => [p.R * Math.sin(f) * Math.cos(t), p.R * Math.sin(f) * Math.sin(t), p.R * Math.cos(f)], 0, 2 * Math.PI, Math.acos(p.b / p.R), Math.acos(p.a / p.R))]],
 };
+/* área de uma superfície g(u;v), u ∈ [a;b], v ∈ [c;d], com ‖g_u × g_v‖ por diferenças */
+function areaSup(g, a, b, c, d) { const h = 1e-6; return int2((u, v) => { const gu = g(u + h, v).map((x, i) => (x - g(u - h, v)[i]) / 2 / h), gv = g(u, v + h).map((x, i) => (x - g(u, v - h)[i]) / 2 / h); return Math.hypot(gu[1] * gv[2] - gu[2] * gv[1], gu[2] * gv[0] - gu[0] * gv[2], gu[0] * gv[1] - gu[1] * gv[0]); }, a, b, () => c, () => d, 12); }
 /* ∮ F·dr em ℝ³ numa curva fechada g(t), t ∈ [0;2π] */
 function circula3(F, g) { return int1((t) => { const q = g(t), d = [0, 1, 2].map((i) => dd((s) => g(s)[i], t, 1e-6)), v = F(...q); return v[0] * d[0] + v[1] * d[1] + v[2] * d[2]; }, 0, 2 * Math.PI, 64); }
 /* ∮ F·dr numa curva g(t), t de a a b, com derivada numérica */

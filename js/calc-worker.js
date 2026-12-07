@@ -1,6 +1,6 @@
 /* Contas pesadas fora da página: superfícies da fronteira de conjuntos em ℝ³ (para não travar enquanto se escreve). */
 self.window = self;
-importScripts('math.js?v=5', 'expr.js?v=5', 'conjuntos.js?v=5');
+importScripts('math.js?v=6', 'expr.js?v=6', 'conjuntos.js?v=6');
 self.onmessage = (e) => {
   const { id, src, L, n } = e.data;
   try {

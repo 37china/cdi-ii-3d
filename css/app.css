@@ -841,3 +841,6 @@ a.scap.on{color:var(--ink)}
   body.teclado #corpo .vistas[data-n="2"] .vista{height:auto!important}
   body.teclado .topo{display:none}
 }
+
+/* As raízes do KaTeX têm uma caixa alta e invisível por cima da fórmula: não devem tapar botões. */
+.katex .svg-align, .katex .pstrut { pointer-events: none; }

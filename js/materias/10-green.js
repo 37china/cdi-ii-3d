@@ -50,7 +50,7 @@
       return { titulo: 'Área de um polígono com Green', tipo: 'área com Green', resposta: fr(A2, 2), _p: p,
         enunciado: R`<p>Use $\operatorname{área}(D)=\frac12\oint_{\partial D}x\,dy-y\,dx$ para calcular a área do polígono de vértices ${V.map((q) => '$(' + q.join(';') + ')$').join(', ')} (por esta ordem, no sentido direto).</p>`,
         dicas: [R`Num lado de $(x_1;y_1)$ a $(x_2;y_2)$, parametriza $g(t)=(x_1;y_1)+t(x_2-x_1;y_2-y_1)$ e mostra que $\int x\,dy-y\,dx=x_1y_2-x_2y_1$.`],
-        passos: [R`$\int_0^1\big[(x_1+t\Delta x)\Delta y-(y_1+t\Delta y)\Delta x\big]dt=x_1\Delta y-y_1\Delta x=x_1y_2-x_2y_1$.`, R`Lados: $${lados.join(R`;\quad `)}$.`, R`Soma: $${A2}$; área $=\frac{${A2}}{2}=${C.frac(A2, 2)}$.`],
+        passos: [R`$\int_0^1\big[(x_1+t\Delta x)\Delta y-(y_1+t\Delta y)\Delta x\big]dt=x_1\Delta y-y_1\Delta x=x_1y_2-x_2y_1$.`, R`Lados: $${lados.join(R`;\quad `)}$.`, R`Soma: $${A2}$; área $=\frac{${A2}}{2}${A2 % 2 ? '' : '=' + C.frac(A2, 2)}$.`],
         solucao: R`<p>$\operatorname{área}=${C.frac(A2, 2)}$.</p>` };
     },
     coroa(p) {
@@ -68,7 +68,7 @@
       const Pt = R`-${C.frac(c, 2) === '1' ? '' : C.frac(c, 2)}y+${C.frac(1, 3 * b * b)}y^3`, Qt = R`${C.frac(c, 2) === '1' ? '' : C.frac(c, 2)}x-${C.frac(1, 3 * a * a)}x^3`;
       const el = R`\frac{x^2}{${a * a}}+\frac{y^2}{${b * b}}`.replace('\\frac{x^2}{1}', 'x^2').replace('\\frac{y^2}{1}', 'y^2');
       return { titulo: 'A curva que maximiza a circulação', tipo: 'Green', resposta: `${fr(...v)}*pi`, _p: p,
-        enunciado: R`<p>Seja $F=\big(${Pt};\ ${Qt}\big)$. Entre todas as curvas fechadas simples percorridas no sentido direto, qual dá a maior circulação $\oint F\cdot dr$? Qual é esse valor máximo?</p>`,
+        enunciado: R`<p>Seja $F=\big(${Pt};\ ${Qt}\big)$. Entre todas as curvas fechadas simples percorridas no sentido direto, qual dá a maior circulação $\oint F\cdot dr$? Qual é esse valor máximo? Na caixa, escreva o valor máximo.</p>`,
         dicas: [R`Por Green, $\oint_{\partial D}F\cdot dr=\iint_D\Big(\frac{\partial Q}{\partial x}-\frac{\partial P}{\partial y}\Big)$. Que região $D$ torna este integral o maior possível?`, R`Para o valor, usa $x=${a === 1 ? '' : a}r\cos\theta$, $y=${b === 1 ? '' : b}r\operatorname{sen}\theta$ (jacobiano $${a * b === 1 ? '' : a * b}r$).`],
         passos: [R`$\frac{\partial Q}{\partial x}-\frac{\partial P}{\partial y}=${c}-${el}$.`, R`O integral é máximo quando $D$ apanha todos os pontos onde esta função é positiva e nenhum onde é negativa: $D=\{${el}\le${c}\}$. A curva é a elipse $${el}=${c}$.`, R`Com $x=${a === 1 ? '' : a}r\cos\theta$, $y=${b === 1 ? '' : b}r\operatorname{sen}\theta$: $\displaystyle\int_0^{2\pi}\int_0^{${c === 1 ? '1' : '\\sqrt{' + c + '}'}}(${c}-r^2)\,${a * b === 1 ? '' : a * b}r\,dr\,d\theta=2\pi\cdot${a * b}\cdot\Big(\frac{${c * c}}{2}-\frac{${c * c}}{4}\Big)$.`, R`$=${piT(...v)}$.`],
         solucao: R`<p>A elipse $${el}=${c}$; circulação máxima $${piT(...v)}$.</p>` };

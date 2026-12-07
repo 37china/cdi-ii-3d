@@ -58,7 +58,7 @@ Exercícios
 28. ✓ Lista encolhe para números com o modelo aberto.
 29. ✓ Progresso no topo e filtro «só os que errei».
 30. ✓ Respostas que são equações, funções ou retas (`tipoResp`: `eq`, `fn`, `fnc`, `reta`), verificadas em pontos ao acaso (`CDI.confereExpr`, teste em `testes/respostas.js`). Já usadas em 6 exercícios: planos tangentes, reta tangente, Taylor e potenciais.
-31. ✗ 8 exercícios por matéria, com geradores em todos.
+31. ✓ 8 exercícios em cada uma das 14 matérias com exercícios (112), todos com «Gerar outro»; 102 têm resposta que a app corrige (os outros são demonstrações e classificações). Cada gerador devolve os parâmetros em `_p`, e `testes/geradores.js` refaz a resposta por contas numéricas independentes (quadratura, diferenças finitas, limites com k grande, amostragem). `testes/tex.js` compõe no KaTeX todas as fórmulas de muitas versões geradas. O Teste-relâmpago só tira exercícios com resposta.
 32. ✓ Teste-relâmpago (`#/teste`): matérias à escolha, 5/8/12 perguntas, 10/20/30 min ou sem tempo, com ou sem escolha múltipla; corrige no fim e mostra as resoluções; histórico neste dispositivo.
 
 Início e geral
@@ -79,10 +79,12 @@ Telemóvel e iPad
 43. ✓ No telemóvel e no iPad (até 900 px), o painel do Laboratório é uma gaveta que sobe de baixo (toque ou deslizar na pega).
 44. ✓ Com o teclado aberto (ecrã tátil e uma caixa de texto ativa), o desenho encolhe, deixa de estar preso e o cabeçalho esconde-se.
 
-Falta: 31 (8 exercícios por matéria, com geradores) e a revisão das soluções por uma pessoa (41). Ao separar a mudança de variáveis, cada uma das duas matérias ficou com 5 exercícios (4 novos: integral entre curvas, volume de um tetraedro, integral em polares, coroa circular).
+Falta só a revisão das soluções por uma pessoa (41). Os exercícios novos são originais (nenhum é enunciado de teste ou exame); os testes de 22-23 a 24-25 só serviram para acertar o estilo e a dificuldade.
+
+Como se escreve um exercício com gerador (desde o ponto 31): no topo da matéria, `const G = { nome(p) { p = p || {…ao acaso…}; …; return { titulo, tipo, enunciado, dicas, passos, solucao, resposta, _p: p } } }` e `const X = (k, p) => Object.assign({ gerar: k }, G[k](p))`; na lista, `X('nome', {…parâmetros fixos…})` dá o exercício base, e `geradores: G` (ou `Object.assign(G, {…})`) dá o «Gerar outro». Para cada gerador novo, junta uma conferência em `testes/geradores.js`.
 
 ## Como verificar
 
-- `node testes/estrutura.js`, `node testes/expr.js`, `node testes/contas.js`, `node testes/respostas.js`
+- `node testes/estrutura.js` (agora exige 8 exercícios por matéria, todos com gerador), `node testes/expr.js`, `node testes/contas.js`, `node testes/respostas.js`, `node testes/geradores.js` (respostas geradas certas; `SO=green` só uma matéria, `TEMPO=1` mostra os tempos) e `node testes/tex.js` (fórmulas)
 - Percorrer a app toda num browser sem ecrã (Playwright com Chrome): todos os modelos, passos do Aprender, exercícios (dicas, passos, solução, gerar, modelo) e aquecimento, sem erros na consola.
 - Capturas a 1707 e 1440 de largura, tema claro e escuro.

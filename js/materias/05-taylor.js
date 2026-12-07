@@ -84,7 +84,7 @@
         dicas: [R`$\nabla f=(3x^2-3;\,2y-2)$.`, R`$Hf=\operatorname{diag}(6x;\,2)$.`],
         passos: [R`Críticos: $x=\pm1$, $y=1$.`, R`Em $(1;1)$: $H=\operatorname{diag}(6;2)$, definida positiva: mínimo local, $f=-3$.`, R`Em $(-1;1)$: $H=\operatorname{diag}(-6;2)$, indefinida: sela.`],
         solucao: R`<p>$(1;1)$ mínimo local; $(-1;1)$ ponto de sela.</p>` },
-      { titulo: 'Polinómio de Taylor de 2.ª ordem', tipo: 'Taylor', gerar: 'taylor', modelo: 'taylor', estado: { f: 'ln(1+x+2y)', a: [0, 0], ord: '2' },
+      { titulo: 'Polinómio de Taylor de 2.ª ordem', tipo: 'Taylor', gerar: 'taylor', resposta: '(x+2y)-(1/2)(x+2y)^2', tipoResp: 'fn', modelo: 'taylor', estado: { f: 'ln(1+x+2y)', a: [0, 0], ord: '2' },
         enunciado: R`<p>Escreva o polinómio de Taylor de 2.ª ordem de $f(x;y)=\ln(1+x+2y)$ em $(0;0)$.</p>`,
         dicas: [R`$f$ só depende de $u=x+2y$: $\ln(1+u)\approx u-\frac{u^2}2$.`],
         passos: [R`$f(0;0)=0$, $\nabla f=\frac{(1;2)}{1+x+2y}$, logo $\nabla f(0;0)=(1;2)$.`, R`$Hf=-\frac1{(1+x+2y)^2}\begin{bmatrix}1&2\\2&4\end{bmatrix}$, logo $Hf(0;0)=-\begin{bmatrix}1&2\\2&4\end{bmatrix}$.`, R`$P_2=x+2y-\frac12(x^2+4xy+4y^2)=(x+2y)-\frac{(x+2y)^2}2$.`],

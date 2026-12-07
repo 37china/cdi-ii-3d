@@ -40,7 +40,7 @@
       const J = [[2 * p1 * p2 + a, p1 * p1], [p2 * p2, 2 * p1 * p2 + b]], r = J.map((L) => L[0] * v1 + L[1] * v2);
       const F1 = C.soma([[1, 'x^2y'], [a, 'x']]), F2 = C.soma([[1, 'xy^2'], [b, 'y']]);
       return { titulo: 'A derivada de um campo vetorial', tipo: 'jacobiana', resposta: `(${r[0]};${r[1]})`, _p: p,
-        enunciado: R`<p>Seja $F(x;y)=\big(${F1};\ ${F2}\big)$. Calcule a matriz jacobiana $DF(${p1};${p2})$ e a derivada de $F$ em $(${p1};${p2})$ segundo o vetor $v=(${v1};${v2})$.</p>`,
+        enunciado: R`<p>Seja $F(x;y)=\big(${F1};\ ${F2}\big)$. Calcule a matriz jacobiana $DF(${p1};${p2})$ e a derivada de $F$ em $(${p1};${p2})$ segundo o vetor $v=(${v1};${v2})$. Na caixa, escreva esta derivada.</p>`,
         dicas: [R`$F$ é de classe $C^1$, logo é diferenciável e $\frac{\partial F}{\partial v}(p)=DF(p)\,v$.`, R`A linha $i$ da jacobiana é o gradiente de $F_i$.`],
         passos: [R`$DF(x;y)=\begin{bmatrix}${C.soma([[2, 'xy'], [a, '']])}&x^2\\y^2&${C.soma([[2, 'xy'], [b, '']])}\end{bmatrix}$.`, R`$DF(${p1};${p2})=\begin{bmatrix}${J[0][0]}&${J[0][1]}\\${J[1][0]}&${J[1][1]}\end{bmatrix}$.`, R`$DF(${p1};${p2})\,v=\big(${J[0][0]}\cdot${C.par(v1)}+${J[0][1]}\cdot${C.par(v2)};\ ${J[1][0]}\cdot${C.par(v1)}+${J[1][1]}\cdot${C.par(v2)}\big)=(${r[0]};${r[1]})$.`],
         solucao: R`<p>$\frac{\partial F}{\partial v}(${p1};${p2})=(${r[0]};\,${r[1]})$.</p>` };

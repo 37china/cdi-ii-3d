@@ -62,8 +62,8 @@
       const { ai, k } = p, a = [0.5, 1, 2][ai], E = [R`e^{-(x^2+y^2)/2}`, R`e^{-(x^2+y^2)}`, R`e^{-2(x^2+y^2)}`][ai];
       const sT = ['1', R`\tfrac{\sqrt2}2`, R`\tfrac12`][ai], vmax = [k === 1 ? R`\frac1e` : R`\frac{${k}}e`, R`\frac{${k}}{2e}`, R`\frac{${k}}{4e}`][ai].replace('\\frac{2}{2e}', '\\frac1e').replace('\\frac{4}{4e}', '\\frac1e').replace('\\frac{4}{2e}', '\\frac2e').replace('\\frac{2}{4e}', '\\frac1{2e}');
       const kk = k === 1 ? '' : k, a2 = [R`1`, R`2`, R`4`][ai];
-      return { titulo: 'O máximo de x·y·e^(−r²)', tipo: 'extremos', resposta: `${k}/(${2 * a}*e)`, _p: p,
-        enunciado: R`<p>Seja $f(x;y)=${kk}xy\,${E}$. Determine os pontos críticos, mostre que $(0;0)$ é ponto de sela e calcule o valor máximo de $f$ em $\mathbb R^2$.</p>`,
+      return { titulo: 'O máximo de um produto com exponencial', tipo: 'extremos', resposta: `${k}/(${2 * a}*e)`, _p: p,
+        enunciado: R`<p>Seja $f(x;y)=${kk}xy\,${E}$. Determine os pontos críticos, mostre que $(0;0)$ é ponto de sela e calcule o valor máximo de $f$ em $\mathbb R^2$. Na caixa, escreva o valor máximo.</p>`,
         dicas: [R`$\nabla f=${kk}${E}\big(y(1-${a2}x^2);\ x(1-${a2}y^2)\big)$.`, R`Para o máximo: $|xy|\le\frac{x^2+y^2}2$; estuda $u\,${['e^{-u/2}', 'e^{-u}', 'e^{-2u}'][ai]}$ para $u\ge0$.`],
         passos: [R`$\nabla f=0$: $(0;0)$, ou $x^2=y^2=\frac1{${a2}}$, isto é, $(\pm${sT};\pm${sT})$ (com $x\ne0$ e $y=0$, a 2.ª equação dá $x=0$: impossível).`, R`$(0;0)$ é sela: $f(t;t)>0>f(t;-t)$ para $t\ne0$.`, R`Com $u=x^2+y^2$: $f\le\frac{${k}}{2}\,u\,${['e^{-u/2}', 'e^{-u}', 'e^{-2u}'][ai]}\le\frac{${k}}{2}\cdot${['\\frac2e', '\\frac1e', '\\frac1{2e}'][ai]}=${vmax}$ (o máximo de $u\,${['e^{-u/2}', 'e^{-u}', 'e^{-2u}'][ai]}$ é em $u=${[2, 1, '\\tfrac12'][ai]}$).`, R`A igualdade dá-se com $x=y$ e $u=${[2, 1, R`\tfrac12`][ai]}$: em $(${sT};${sT})$ e $(-${sT};-${sT})$. Máximo: $${vmax}$ (e mínimo $-${vmax}$ em $(${sT};-${sT})$ e $(-${sT};${sT})$).`],
         solucao: R`<p>Críticos: $(0;0)$ (sela) e $(\pm${sT};\pm${sT})$. Máximo de $f$: $${vmax}$.</p>` };

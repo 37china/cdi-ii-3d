@@ -144,7 +144,7 @@
       },
       sucessao() {
         const a = C.ri(1, 4), b = C.ri(2, 5), s = C.escolher([1, -1]);
-        return { titulo: 'Limite de uma sucessão em ℝ²', tipo: 'sucessões', resposta: `(${b}; e^(${s > 0 ? '' : '-'}${a}))`,
+        return { titulo: 'Limite de uma sucessão em ℝ²', tipo: 'sucessões', _p: { a, b, s }, resposta: `(${b}; e^(${s > 0 ? '' : '-'}${a}))`,
           enunciado: R`<p>Estude a convergência de $x_k=\Big(\dfrac{${b}k+(-1)^k}{k}\,;\ \Big(1${s > 0 ? '+' : '-'}\dfrac{${a}}{k}\Big)^{k}\Big)$.</p>`,
           dicas: [R`Converge em $\mathbb R^2$ se e só se cada coordenada converge.`, R`$\big(1+\tfrac ck\big)^k\to e^c$.`],
           passos: [R`1.ª coordenada: $${b}+\tfrac{(-1)^k}{k}\to${b}$.`, R`2.ª coordenada: $\big(1${s > 0 ? '+' : '-'}\tfrac{${a}}{k}\big)^k\to e^{${s > 0 ? '' : '-'}${a}}$.`, R`Logo $x_k\to(${b};\,e^{${s > 0 ? '' : '-'}${a}})$.`],

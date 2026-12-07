@@ -38,7 +38,7 @@
       const { a, b, P, Q } = p, phi = (x, y, z) => x * x * y + a * x * z + b * y * z, v = phi(...Q) - phi(...P);
       const F = [C.soma([[2, 'xy'], [a, 'z']]), C.soma([[1, 'x^2'], [b, 'z']]), C.soma([[a, 'x'], [b, 'y']])], ph = C.soma([[1, 'x^2y'], [a, 'xz'], [b, 'yz']]);
       return { titulo: 'Um potencial em ℝ³', tipo: 'TFC', resposta: String(v), modelo: 'trabalho', estado: { F: `(${F[0]}; ${F[1]}; ${F[2]})`, g: `(${P[0]}+${Q[0] - P[0]}t; ${P[1]}+${Q[1] - P[1]}t; ${P[2]}+${Q[2] - P[2]}t)`.replace(/\+-/g, '-'), ga: '0', gb: '1', phi: ph }, _p: p,
-        enunciado: R`<p>Seja $F=(${F[0]};\,${F[1]};\,${F[2]})$. Determine um potencial de $F$ em $\mathbb R^3$ e calcule o trabalho de $F$ ao longo de qualquer caminho de $(${P.join(';')})$ a $(${Q.join(';')})$.</p>`,
+        enunciado: R`<p>Seja $F=(${F[0]};\,${F[1]};\,${F[2]})$. Determine um potencial de $F$ em $\mathbb R^3$ e calcule o trabalho de $F$ ao longo de qualquer caminho de $(${P.join(';')})$ a $(${Q.join(';')})$. Na caixa, escreva o trabalho.</p>`,
         dicas: [R`Integra $F_1$ em ordem a $x$; depois acerta as funções de $y$ e $z$ com $F_2$ e $F_3$.`],
         passos: [R`$\varphi=\int(${F[0]})\,dx=${C.soma([[1, 'x^2y'], [a, 'xz']])}+c(y;z)$.`, R`$\frac{\partial\varphi}{\partial y}=x^2+c_y=${F[1]}$ dá $c=${C.soma([[b, 'yz']])}+d(z)$; e $\frac{\partial\varphi}{\partial z}=${C.soma([[a, 'x'], [b, 'y']])}+d'(z)=F_3$ dá $d'=0$.`, R`$\varphi=${ph}$. Trabalho $=\varphi(${Q.join(';')})-\varphi(${P.join(';')})=${phi(...Q)}-${C.par(phi(...P))}=${v}$.`],
         solucao: R`<p>$\varphi=${ph}$; trabalho $${v}$.</p>` };
@@ -50,7 +50,7 @@
       const V = { 0: [R`(x;y;z)`, R`\tfrac12(x^2+y^2+z^2)`, [n2 * n2 - n1 * n1, 2], (q, n) => R`\tfrac{${n * n}}{2}`], 2: [R`\frac{(x;y;z)}{x^2+y^2+z^2}`, R`\ln\sqrt{x^2+y^2+z^2}`, null, (q, n) => R`\ln ${n}`], 3: [R`\frac{(x;y;z)}{(x^2+y^2+z^2)^{3/2}}`, R`-\frac{1}{\sqrt{x^2+y^2+z^2}}`, [n2 - n1, n1 * n2], (q, n) => R`-\tfrac1{${n}}`] }[m];
       const resp = m === 2 ? `ln(${n2})-ln(${n1})` : fr(...V[2]), resT = m === 2 ? R`\ln\frac{${n2}}{${n1}}` : C.frac(...V[2]);
       return { titulo: 'Um campo central', tipo: 'TFC', resposta: resp, _p: p,
-        enunciado: R`<p>Seja $F=${V[0]}$${m ? R` em $\mathbb R^3\setminus\{0\}$` : ''}. Mostre que $F=\nabla\varphi$ com $\varphi=${V[1]}$ e calcule o trabalho de $F$ ao longo de qualquer caminho${m ? ' que não passe pela origem' : ''}, de $P=(${P.join(';')})$ a $Q=(${Q.join(';')})$.</p>`,
+        enunciado: R`<p>Seja $F=${V[0]}$${m ? R` em $\mathbb R^3\setminus\{0\}$` : ''}. Mostre que $F=\nabla\varphi$ com $\varphi=${V[1]}$ e calcule o trabalho de $F$ ao longo de qualquer caminho${m ? ' que não passe pela origem' : ''}, de $P=(${P.join(';')})$ a $Q=(${Q.join(';')})$. Na caixa, escreva o trabalho.</p>`,
         dicas: [R`$\varphi$ só depende de $r=\|(x;y;z)\|$, e $\nabla r=\frac{(x;y;z)}{r}$.`],
         passos: [R`$\nabla\varphi=\varphi'(r)\,\frac{(x;y;z)}{r}=F$ (confirma derivando).`, R`$\|P\|=${n1}$ e $\|Q\|=${n2}$.`, R`Trabalho $=\varphi(Q)-\varphi(P)=${V[3](Q, n2)}-\big(${V[3](P, n1)}\big)=${resT}$.`],
         solucao: R`<p>Trabalho $=${resT}$.</p>` };

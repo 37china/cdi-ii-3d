@@ -60,7 +60,12 @@ for (const m of C.materias) {
   });
   const ne = (m.exercicios || []).length;
   (m.grupos || []).forEach(([g, ids]) => ids.forEach((id) => { if (!mods.has(id)) err(`${m.id}: grupo ${g} refere o modelo inexistente ${id}`); }));
-  if (!m.extra && !(m.grupo === 'Ferramentas' && !(m.aprender || []).length) && (ne < 5 || ne > 8)) err(`${m.id}: ${ne} exercícios (devem ser 5 a 8)`);
+  /* ponto 31: 8 exercícios por matéria (as ferramentas sem exercícios ficam de fora), todos com gerador */
+  if (ne && ne !== 8) err(`${m.id}: ${ne} exercícios (devem ser 8)`);
+  if (!ne && !(m.grupo === 'Ferramentas')) err(`${m.id}: sem exercícios`);
+  (m.exercicios || []).forEach((ex, i) => { if (!ex.gerar) err(`${m.id}: exercício ${i + 1} sem gerador`); });
+  /* um exercício e o seu gerador têm (ou não têm) resposta da mesma maneira, para o Teste-relâmpago */
+  (m.exercicios || []).forEach((ex, i) => { const g = ex.gerar && m.geradores && m.geradores[ex.gerar]; if (g && (g().resposta != null) !== (ex.resposta != null)) err(`${m.id}: exercício ${i + 1} e o gerador não concordam sobre ter resposta`); });
   console.log(`ok    ${m.id}: ${m.modelos.length} modelos, ${(m.aprender || []).length} passos, ${(m.aquecimento || []).length} de aquecimento, ${ne} exercícios`);
 }
 const prog = C.materias.filter((m) => !m.extra && m.grupo !== 'Ferramentas').sort((a, b) => a.ordem - b.ordem).map((m) => m.id);

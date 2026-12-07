@@ -48,7 +48,7 @@
       return { titulo: 'O trabalho depende do caminho', tipo: 'campo vetorial', resposta: [fr(...P1), fr(...P2)], modelo: 'trabalho', estado: { F: `(${a}y+x^2; ${b}x)`, g: `(${c}t; ${d}t)`, ga: '0', gb: '1', phi: '' }, _p: p,
         enunciado: R`<p>Seja $F(x;y)=(${F1};\,${F2})$. Calcule o trabalho de $F$ de $(0;0)$ a $(${c};${d})$: a) pela poligonal $(0;0)\to(${c};0)\to(${c};${d})$; b) pelo segmento de reta. Na caixa, escreva os dois valores.</p>`,
         dicas: [R`Em cada troço, parametriza e calcula $\int F(g(t))\cdot g'(t)\,dt$.`, R`No segmento: $g(t)=(${c}t;${d}t)$, $t\in[0;1]$.`],
-        passos: [R`a) $(t;0)$, $t\in[0;${c}]$: $F\cdot(1;0)=t^2$, dá $${C.frac(c ** 3, 3)}$. Depois $(${c};t)$, $t\in[0;${d}]$: $F\cdot(0;1)=${b * c}$, dá $${b * c * d}$. Total: $${C.frac(...P1)}$.`, R`b) $F(g(t))\cdot(${c};${d})=(${a * d}t+${c * c}t^2)\cdot${c}+${b * c}t\cdot${d}=${(a + b) * c * d}t+${c ** 3}t^2$, e $\int_0^1=${C.frac(...P2)}$.`, R`Os valores são diferentes: $F$ não é um gradiente (de facto $\frac{\partial F_1}{\partial y}=${a}\ne${b}=\frac{\partial F_2}{\partial x}$).`],
+        passos: [R`a) $(t;0)$, $t\in[0;${c}]$: $F\cdot(1;0)=t^2$, dá $${C.frac(c ** 3, 3)}$. Depois $(${c};t)$, $t\in[0;${d}]$: $F\cdot(0;1)=${b * c}$, dá $${b * c * d}$. Total: $${C.frac(...P1)}$.`, R`b) $F(g(t))\cdot(${c};${d})=(${C.soma([[a * d, 't'], [c * c, 't^2']])})\cdot${c}+${b * c}t\cdot${d}=${(a + b) * c * d}t+${c ** 3}t^2$, e $\int_0^1=${C.frac(...P2)}$.`, R`Os valores são diferentes: $F$ não é um gradiente (de facto $\frac{\partial F_1}{\partial y}=${a}\ne${b}=\frac{\partial F_2}{\partial x}$).`],
         solucao: R`<p>a) $${C.frac(...P1)}$; b) $${C.frac(...P2)}$.</p>` };
     },
   };

@@ -131,7 +131,7 @@
     const cache = new Map();
     const novo = () => {
       try {
-        w = new Worker('js/calc-worker.js?v=5');
+        w = new Worker('js/calc-worker.js?v=6');
         w.onmessage = (e) => {
           const { id, pecas, int3, erro } = e.data;
           if (!pend || pend.id !== id) return;
@@ -904,7 +904,7 @@
     return ex;
   };
   function piscina(m, comAq) {
-    const ps = (m.exercicios || []).map((ex, k) => [ex, k]).filter(([ex]) => ex.resposta != null || ex.gerar).map(([, k]) => ({ tipo: 'ex', m, k }));
+    const ps = (m.exercicios || []).map((ex, k) => [ex, k]).filter(([ex]) => ex.resposta != null).map(([, k]) => ({ tipo: 'ex', m, k }));
     if (comAq) (m.aquecimento || []).forEach((q, k) => ps.push({ tipo: 'aq', m, k, q }));
     return ps;
   }
