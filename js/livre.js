@@ -344,6 +344,8 @@
   CDI.termo = (c, s = '', primeiro = false) => { if (c === 0) return ''; const a = Math.abs(c); return (c < 0 ? '-' : primeiro ? '' : '+') + (s && a === 1 ? '' : String(a)) + s; };
   /* soma de termos [[c, s], …] com os sinais certos; '0' se todos forem nulos */
   CDI.soma = (ts) => { let o = ''; ts.forEach(([c, s]) => { o += CDI.termo(c, s, !o); }); return o || '0'; };
+  /* (p/q)·π em TeX: π, 3π, \frac{π}{2}, -\frac{3π}{4} */
+  CDI.piT = (p, q = 1) => { if (q < 0) { p = -p; q = -q; } const d = mdc(p, q) || 1; p /= d; q /= d; if (p === 0) return '0'; const s = p < 0 ? '-' : '', a = Math.abs(p), n = (a === 1 ? '' : a) + '\\pi'; return q === 1 ? s + n : s + '\\frac{' + n + '}{' + q + '}'; };
   /* número entre parêntesis quando é negativo (para substituir numa fórmula) */
   CDI.par = (n) => (n < 0 ? '(' + n + ')' : String(n));
   /* x - a, com o sinal certo: CDI.menos('x', -2) = 'x+2', CDI.menos('x', 0) = 'x' */

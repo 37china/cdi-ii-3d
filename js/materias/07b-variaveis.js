@@ -3,7 +3,7 @@
   const R = String.raw, C = window.CDI, A = C.antigos;
   const fr = (p, q = 1) => { const m = (a, b) => (b ? m(b, a % b) : Math.abs(a)), d = m(p, q) * (q < 0 ? -1 : 1); p /= d; q /= d; return q === 1 ? String(p) : `${p}/${q}`; };
   /* c·π com c = p/q, em TeX e em texto */
-  const piT = (p, q = 1) => { const t = C.frac(p, q); return t === '1' ? '\\pi' : t.startsWith('\\frac') ? t.replace(/^\\frac\{(\d+)\}/, '\\frac{$1\\pi}') : t + '\\pi'; };
+  const piT = C.piT;
   const piS = (p, q = 1) => `${fr(p, q)}*pi`;
   const G = {
     linear(p) {
@@ -39,7 +39,7 @@
       const { v, a, b } = p, q = R`\frac{x^2}{${a * a}}+\frac{y^2}{${b * b}}`.replace('\\frac{x^2}{1}', 'x^2').replace('\\frac{y^2}{1}', 'y^2');
       const V = { 1: ['1', '1', piS(a * b), piT(a * b), R`\frac{1}{2}`], 2: [q, 'r^2', piS(a * b, 2), piT(a * b, 2), R`\frac{1}{4}`], 3: [R`e^{-(${q})}`, R`e^{-r^2}`, `${a * b}pi*(1-e^(-1))`, R`${a * b === 1 ? '' : a * b}\pi\big(1-e^{-1}\big)`, R`\frac{1-e^{-1}}{2}`] }[v];
       return { titulo: 'Um integral numa elipse', tipo: 'mudança de variáveis', resposta: V[2], _p: p,
-        enunciado: R`<p>Calcule $\displaystyle\iint_E${V[0] === '1' ? '1' : V[0]}\,dx\,dy$, com $E=\{${q}\le1\}$.</p>`,
+        enunciado: R`<p>Calcule $\displaystyle\iint_E${V[0] === '1' ? '' : V[0] + '\\,'}dx\,dy$, com $E=\{${q}\le1\}$.</p>`,
         dicas: [R`Usa $x=${a === 1 ? '' : a}r\cos\theta$, $y=${b === 1 ? '' : b}r\operatorname{sen}\theta$ (polares «esticadas»).`, R`Calcula o jacobiano desta mudança.`],
         passos: [R`$\frac{\partial(x;y)}{\partial(r;\theta)}=\begin{bmatrix}${a === 1 ? '' : a}\cos\theta&-${a === 1 ? '' : a}r\operatorname{sen}\theta\\${b === 1 ? '' : b}\operatorname{sen}\theta&${b === 1 ? '' : b}r\cos\theta\end{bmatrix}$, $\det=${a * b}r$.`, R`$E$ passa a $\{0\le r\le1,\ 0\le\theta\le2\pi\}$ e $${q}=r^2$.`, R`$\displaystyle\int_0^{2\pi}\int_0^1 ${V[1] === '1' ? '' : V[1]}\cdot${a * b}r\,dr\,d\theta=2\pi\cdot${a * b}\cdot${V[4]}=${V[3]}$.`],
         solucao: R`<p>$${V[3]}$.</p>` };
