@@ -14,7 +14,8 @@ App de Cálculo Diferencial e Integral II (IST) que parte das definições: em c
 | 4 | Funções Cᵏ, lema de Schwarz. Extremos e pontos de sela | derivadas de 2.ª ordem, pontos críticos |
 | 5 | Weierstrass, Taylor, Hessiana, multiplicadores de Lagrange | extremos num compacto, polinómio de Taylor, Hessiana, Lagrange em ℝ² e ℝ³ |
 | 6 | Inversa e implícita | inversa em ℝ e em ℝ², função implícita |
-| 7 | Integrais múltiplos e aplicações | volume e somas de Riemann, cortes e ordens, integrais triplos, sólido pelos limites (o aluno propõe, a app verifica), polares, células, mudar de coordenadas passo a passo, cilíndricas, esféricas |
+| 7 | Integrais múltiplos e aplicações | volume e somas de Riemann, cortes e ordens, integrais triplos, sólido pelos limites (o aluno propõe, a app verifica, nas 6 ordens e nos três sistemas) |
+| 7′ | Mudança de variáveis (parte da linha 7, numa matéria à parte) | polares, células e jacobiano, mudar de coordenadas passo a passo, cilíndricas, esféricas, os sólidos das aulas |
 | 8 | Curvas, caminhos e integrais de linha | vetor tangente, comprimento e ∫f ds (massa, centro de massa, inércia), trabalho ∫F·dr |
 | 9 | TFC para integrais de linha | trabalho com potencial proposto pelo aluno, potencial e caminhos |
 | 10 | Green | teorema de Green (fluido e roda de pás), área com Green |

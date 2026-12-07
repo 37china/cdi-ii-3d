@@ -26,7 +26,7 @@
   const CURTO = { def: 'DEF', teo: 'TEO', prop: 'PROP', ex: 'EX', contra: 'CONTRA', obs: 'OBS', met: 'MÉT', lema: 'LEMA', cor: 'COR' };
   const TIPOS = { def: 'Definição', teo: 'Teorema', prop: 'Proposição', ex: 'Exemplo', contra: 'Contraexemplo', obs: 'Observação', met: 'Método', lema: 'Lema', cor: 'Corolário' };
   /* endereços da versão anterior */
-  const ANTIGOS = { diferenciabilidade: 'campos', cadeia: 'campos', gradiente: 'campos', hessiana: 'taylor', lagrange: 'taylor', mudanca: 'integrais', coordenadas: 'integrais' };
+  const ANTIGOS = { diferenciabilidade: 'campos', cadeia: 'campos', gradiente: 'campos', hessiana: 'taylor', lagrange: 'taylor', mudanca: 'variaveis', coordenadas: 'variaveis' };
 
   let atual = null; // { m, modo, modelo, passo, M, painel }
   const pont = {}; // respostas do aquecimento nesta sessão
@@ -37,6 +37,26 @@
   prog.vistos = prog.vistos || {}; prog.ex = prog.ex || {};
   const gravar = () => { try { localStorage.setItem(GUARDA, JSON.stringify(prog)); } catch (e) { /* sem armazenamento */ } };
   CDI.progresso = prog;
+  /* número que se mostra (7′ para a mudança de variáveis, que vem logo a seguir aos integrais) */
+  const numDe = (m) => m.num || m.ordem;
+  /* v6: a mudança de variáveis saiu dos integrais; o progresso antigo muda de sítio */
+  if ((prog.v || 0) < 6) {
+    const vi = prog.vistos.integrais;
+    if (Array.isArray(vi)) {
+      const V = { 6: 1, 7: 2, 8: 3, 9: 4, 11: 5 }, I = new Set(), Vv = new Set(prog.vistos.variaveis || []);
+      vi.forEach((k) => { if (k <= 5) I.add(k); else if (k === 10) I.add(6); else if (V[k] != null) Vv.add(V[k]); });
+      prog.vistos.integrais = [...I]; prog.vistos.variaveis = [...Vv];
+    }
+    const ei = prog.ex.integrais;
+    if (ei && typeof ei === 'object') {
+      const I = {}, Vv = Object.assign({}, prog.ex.variaveis || {});
+      const mapa = { 0: ['i', 0], 1: ['v', 0], 2: ['v', 1], 3: ['i', 1], 4: ['i', 2], 5: ['v', 2] };
+      for (const k in ei) { const d = mapa[k]; if (!d) continue; if (d[0] === 'i') I[d[1]] = ei[k]; else Vv[d[1]] = ei[k]; }
+      prog.ex.integrais = I; prog.ex.variaveis = Vv;
+    }
+    prog.v = 6;
+    try { localStorage.setItem(GUARDA, JSON.stringify(prog)); } catch (e) { /* sem armazenamento */ }
+  }
   /* onde o aluno ficou, para «Continuar onde ficaste» no início */
   const lembrar = (id, modo, arg) => { const u = prog.ultimo; if (u && u.id === id && u.modo === modo && u.arg === arg) return; prog.ultimo = { id, modo, arg }; gravar(); };
   const progressoDe = (m) => {
@@ -457,7 +477,7 @@
         const a = el('a', 'item' + (m.icone ? ' fer' : ''));
         a.href = '#/' + m.id;
         a.dataset.id = m.id;
-        a.innerHTML = `<span class="num">${m.icone || (m.extra ? '+' : m.ordem)}</span><span>${esc(m.curto || m.titulo)}</span>`;
+        a.innerHTML = `<span class="num">${m.icone || (m.extra ? '+' : numDe(m))}</span><span>${esc(m.curto || m.titulo)}</span>`;
         nav.appendChild(a);
         const sub = el('div', 'subnav');
         sub.dataset.id = m.id;
@@ -545,7 +565,7 @@
         a.href = '#/' + m.id;
         const pg = progressoDe(m);
         const barra = pg.vs || pg.ok ? `<span class="mprog" aria-label="Progresso"><i style="--p:${pg.ap ? (100 * pg.vs) / pg.ap : 0}%"></i><small>${pg.ap ? `${pg.vs}/${pg.ap} passos` : ''}${pg.ex ? ` · ${pg.ok}/${pg.ex} exercícios` : ''}</small></span>` : '';
-        a.innerHTML = `<span class="num">${m.icone || (m.extra ? '+' : m.ordem)}</span><b>${tex(m.titulo)}</b><span>${tex(m.resumo)}</span>${barra}`;
+        a.innerHTML = `<span class="num">${m.icone || (m.extra ? '+' : numDe(m))}</span><b>${tex(m.titulo)}</b><span>${tex(m.resumo)}</span>${barra}`;
         grid.appendChild(a);
       });
       w.appendChild(grid);
@@ -592,7 +612,7 @@
     if (!m) return inicio();
     document.body.classList.remove('home');
     marcarNav(m.id);
-    $('#kicker').textContent = m.grupo === 'Ferramentas' ? 'Ferramentas' : (m.extra ? 'Extra' : 'Programa · ' + m.ordem) + (m.paginas ? ' · ' + m.paginas : '');
+    $('#kicker').textContent = m.grupo === 'Ferramentas' ? 'Ferramentas' : (m.extra ? 'Extra' : 'Programa · ' + numDe(m)) + (m.paginas ? ' · ' + m.paginas : '');
     $('#titulo').innerHTML = tex(m.titulo);
     let modo = r.modo;
     if (modo === 'aprender' && !(m.aprender || []).length) modo = 'lab';
@@ -917,7 +937,7 @@
     const escolhidas = new Set(ult.mats || ms.filter((m) => !m.extra).map((m) => m.id));
     w.innerHTML = `<p class="lead">Perguntas tiradas ao acaso das matérias que escolheres, muitas geradas na hora. A app corrige no fim e mostra as resoluções. Bom para treinar antes de um teste.</p>
       <div class="card tcfg">
-        <h3>Matérias</h3><div class="chips tmats">${ms.map((m) => `<button type="button" class="chip" data-id="${m.id}" aria-pressed="${escolhidas.has(m.id)}">${esc(m.icone ? m.curto : (m.extra ? '+ ' : m.ordem + ' · ') + (m.curto || m.titulo))}</button>`).join('')}</div>
+        <h3>Matérias</h3><div class="chips tmats">${ms.map((m) => `<button type="button" class="chip" data-id="${m.id}" aria-pressed="${escolhidas.has(m.id)}">${esc(m.icone ? m.curto : (m.extra ? '+ ' : numDe(m) + ' · ') + (m.curto || m.titulo))}</button>`).join('')}</div>
         <p class="tlinks"><button type="button" class="lnk" data-t="todas">todas</button> · <button type="button" class="lnk" data-t="nenhuma">nenhuma</button></p>
         <h3>Perguntas</h3><div class="chips tn">${[5, 8, 12].map((n) => `<button type="button" class="chip" data-n="${n}" aria-pressed="${(ult.n || 8) === n}">${n}</button>`).join('')}</div>
         <h3>Tempo</h3><div class="chips tt">${[[10, '10 min'], [20, '20 min'], [30, '30 min'], [0, 'sem tempo']].map(([t, r]) => `<button type="button" class="chip" data-t="${t}" aria-pressed="${(ult.t == null ? 20 : ult.t) === t}">${r}</button>`).join('')}</div>
@@ -1016,7 +1036,7 @@
     const ms = PROGRAMA().filter((m) => (m.exercicios || []).length);
     const w = el('article', 'folha sols');
     w.innerHTML = `<div class="folha-topo"><button type="button" class="btn" data-imp>Imprimir ou guardar em PDF</button></div><p class="priv">Todos os exercícios da app com a resposta que ela aceita, os passos e a solução, para um professor ou um colega forte rever. Os exercícios gerados mostram um exemplo; os números mudam de cada vez, o raciocínio não. Se encontrares um erro, diz a matéria e o número do exercício.</p>
-      <div class="fcaps chips" role="group" aria-label="Matérias"><button type="button" class="chip" data-c="todos" aria-pressed="true">Todas</button>${ms.map((m, j) => `<button type="button" class="chip" data-c="${j}" aria-pressed="false">${esc(m.icone ? m.curto : (m.extra ? '+' : m.ordem) + ' · ' + (m.curto || m.titulo))}</button>`).join('')}</div>` +
+      <div class="fcaps chips" role="group" aria-label="Matérias"><button type="button" class="chip" data-c="todos" aria-pressed="true">Todas</button>${ms.map((m, j) => `<button type="button" class="chip" data-c="${j}" aria-pressed="false">${esc(m.icone ? m.curto : (m.extra ? '+' : numDe(m)) + ' · ' + (m.curto || m.titulo))}</button>`).join('')}</div>` +
       ms.map((m, j) => `<div class="fbloco" data-c="${j}"><h3 class="fcap">${tex(m.titulo)}</h3>` + m.exercicios.map((ex0, k) => { const ex = instancia(m, k); return `<section class="fitem"><b>${k + 1}. ${tex(ex.titulo)}</b>${ex0.gerar ? ' <span class="tipo">gerado</span>' : ''}<div>${tex(ex.enunciado)}</div>${ex.resposta != null ? `<p><b>Resposta aceite:</b> <code>${esc([].concat(ex.resposta).join(' ; '))}</code>${ex.tipoResp ? ' (qualquer forma equivalente)' : ''}</p>` : ''}${(ex.passos || []).length ? '<ol>' + ex.passos.map((p) => '<li>' + tex(p) + '</li>').join('') + '</ol>' : ''}<div><b>Solução.</b> ${tex(ex.solucao || '')}</div></section>`; }).join('') + '</div>').join('');
     corpo.appendChild(w);
     w.querySelector('[data-imp]').onclick = () => window.print();
@@ -1049,7 +1069,7 @@
     w.innerHTML = '<input type="search" class="cat-proc grande" placeholder="Procurar: limite, Taylor, esféricas, trabalho…" aria-label="Procurar modelo">';
     GRUPOS.forEach((g) => CDI.materias.filter((m) => m.grupo === g).forEach((m) => {
       const sec = el('section', 'gsec');
-      sec.innerHTML = `<h2 class="gh"><span class="num">${m.icone || (m.extra ? '+' : m.ordem)}</span> ${esc(m.curto || m.titulo)}</h2>`;
+      sec.innerHTML = `<h2 class="gh"><span class="num">${m.icone || (m.extra ? '+' : numDe(m))}</span> ${esc(m.curto || m.titulo)}</h2>`;
       const grid = el('div', 'gmods');
       m.modelos.forEach((md) => {
         const u = (m.aprender || []).find((p) => p.modelo === md.id);
@@ -1282,7 +1302,7 @@
     const L = [{ t: 'Início', s: 'página inicial', h: '#/' }, { t: 'Laboratório', s: 'todos os modelos', h: '#/laboratorio' }, { t: 'Teste-relâmpago', s: 'perguntas de várias matérias com tempo', h: '#/teste' }, { t: 'Soluções para rever', s: 'todos os exercícios e resoluções numa página', h: '#/solucoes' }];
     CDI.materias.forEach((m) => {
       const mt = m.curto || m.titulo;
-      L.push({ t: m.titulo, s: (m.extra ? 'Extra' : m.grupo === 'Ferramentas' ? 'Ferramentas' : 'Matéria ' + m.ordem), h: '#/' + m.id, k: 'mat' });
+      L.push({ t: m.titulo, s: (m.extra ? 'Extra' : m.grupo === 'Ferramentas' ? 'Ferramentas' : 'Matéria ' + numDe(m)), h: '#/' + m.id, k: 'mat' });
       m.modelos.forEach((md) => L.push({ t: md.nome, s: 'Laboratório · ' + mt, h: `#/${m.id}/lab/${md.id}`, k: 'lab' }));
       const caps = capitulos(m);
       (m.aprender || []).forEach((p, i) => { const c = caps.find((x) => x.passos.includes(i)); L.push({ t: p.titulo, s: (TIPOS[p.tipo] || 'Passo') + ' · ' + mt + (c ? ' · ' + c.nome : ''), h: `#/${m.id}/aprender/${i + 1}`, k: p.tipo, extra: limpo(p.texto || '').slice(0, 400) }); });

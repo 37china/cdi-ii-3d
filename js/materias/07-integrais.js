@@ -1,13 +1,12 @@
 /* Programa · 7. Integrais múltiplos e aplicações. */
 (function () {
   const R = String.raw, C = window.CDI, A = C.antigos;
-  const ESF = (ub, ld, lh) => ({ sis: 'esf', ua: '0', ub, lc: '0', ld, le: '0', lh });
-  C.materia({
-    id: 'integrais', ordem: 7, grupo: 'Cálculo integral', curto: 'Integrais múltiplos', paginas: 'pp. 35–49',
+    C.materia({
+    id: 'integrais', ordem: 7, grupo: 'Cálculo integral', curto: 'Integrais múltiplos', paginas: 'pp. 35–41',
     titulo: 'Integrais múltiplos e aplicações',
-    resumo: R`Somas de Riemann, Fubini, regiões elementares, trocar a ordem, integrais triplos, mudança de variáveis (polares, cilíndricas, esféricas), volumes, massas e centros de massa.`,
-    modelos: ['integrais.volume', 'integrais.duplo', 'integrais.triplo', 'novo2.limites', 'mudanca.polares', 'mudanca.celulas', 'novo.conversao', 'coordenadas.cilindricas', 'coordenadas.esfericas', 'coordenadas.solidos'],
-    grupos: [['Integrais duplos', ['volume', 'duplo']], ['Integrais triplos', ['triplo', 'limites']], ['Mudança de variáveis', ['polares', 'celulas', 'conversao', 'cilindricas', 'esfericas', 'solidos']]],
+    resumo: R`Somas de Riemann, Fubini, regiões elementares, trocar a ordem, integrais triplos, volumes, massas e centros de massa. A mudança de variáveis está na matéria seguinte.`,
+    modelos: ['integrais.volume', 'integrais.duplo', 'integrais.triplo', 'novo2.limites'],
+    grupos: [['Integrais duplos', ['volume', 'duplo']], ['Integrais triplos', ['triplo', 'limites']]],
     aprender: [
       { cap: 'Integrais duplos', tipo: 'def', titulo: 'Integral duplo: somas de Riemann', modelo: 'volume', estado: { f: '2-x^2-y^2', riem: true, fatia: false, n: 8 },
         texto: R`<p>Divide-se o retângulo $R=[a;b]\times[c;d]$ em retângulos $R_{ij}$ e escolhe-se um ponto $p_{ij}$ em cada um. A <b>soma de Riemann</b> é $\sum f(p_{ij})\,|R_{ij}|$: a soma dos volumes dos prismas.</p><p>$f$ é <b>integrável</b> se estas somas têm um limite quando as divisões ficam finas; esse limite é $\iint_R f$. Funções contínuas são integráveis. Numa região $D$ limitada, integra-se $f\cdot\mathbb 1_D$ num retângulo que contenha $D$.</p>`,
@@ -24,37 +23,16 @@
       { tipo: 'met', titulo: 'Descrever um sólido pelos limites', modelo: 'limites', estado: { sis: 'cart', ua: '0', ub: '1', lc: '0', ld: '1-x', le: '0', lh: '1-x-y', f: '1', ref: 'x ≥ 0 e y ≥ 0 e z ≥ 0 e x+y+z ≤ 1' },
         texto: R`<p>Escreve tu os limites. A app desenha o sólido que eles descrevem e compara-o com o sólido de referência (escrito com desigualdades): se coincidirem, os limites estão certos.</p><p>Aqui: o tetraedro $x,y,z\ge0$, $x+y+z\le1$, com volume $\frac16$.</p>`,
         experimenta: R`muda o limite de cima de $z$ para $1-x$ e vê as cruzes vermelhas.` },
-      { cap: 'Mudança de variáveis', tipo: 'teo', titulo: 'Mudança de variáveis', modelo: 'celulas', estado: { s: 'esf', grelha: true },
-        texto: R`<p>Seja $g:U\to g(U)$ de classe $C^1$, injetiva, com $\det Dg\ne0$ (salvo num conjunto de volume nulo). Então</p>$$\iiint_{g(U)}f=\iiint_U f(g(u))\,|\det Dg(u)|\,du.$$<p>$|\det Dg|$ corrige o volume: uma caixinha $du$ no domínio vai para uma célula curva de volume $\approx|\det Dg|\,du$.</p>`,
-        demo: R`<p>Aproxima-se $g(U)$ pelas imagens das caixinhas de $U$. Cada imagem é quase o paralelepípedo $Dg(u)[\text{caixa}]$, de volume $|\det Dg(u)|\cdot\operatorname{vol}(\text{caixa})$. Somando, obtém-se uma soma de Riemann do lado direito.</p>` },
-      { tipo: 'ex', titulo: 'Polares', modelo: 'polares', estado: { reg: 'disco', R: 1.5, n: 8 },
-        texto: R`<p>$x=r\cos\theta$, $y=r\operatorname{sen}\theta$, $|\det Dg|=r$:</p>$$\iint_Df\,dx\,dy=\iint f(r\cos\theta;r\operatorname{sen}\theta)\,r\,dr\,d\theta.$$<p>As células junto à origem são mais pequenas: é o fator $r$.</p>` },
-      { tipo: 'ex', titulo: 'Cilíndricas e esféricas', modelo: 'conversao', estado: { sis: 'esfericas', f: 'z sqrt(x^2+y^2+z^2)' },
-        texto: R`<p>Cilíndricas $(\rho;\theta;z)$: $x=\rho\cos\theta$, $y=\rho\operatorname{sen}\theta$, fator $\rho$.</p><p>Esféricas $(r;\theta;\varphi)$, com $\varphi\in[0;\pi]$ medido a partir do eixo dos $z$: $x=r\operatorname{sen}\varphi\cos\theta$, $y=r\operatorname{sen}\varphi\operatorname{sen}\theta$, $z=r\cos\varphi$, fator $r^2\operatorname{sen}\varphi$.</p><p>Escreve uma função e vê a conversão passo a passo.</p>` },
-      { tipo: 'ex', titulo: 'Um sólido em esféricas', modelo: 'limites', estado: Object.assign(ESF('2pi', 'pi/4', '1'), { f: '1', ref: 'x^2+y^2 ≤ z^2 e x^2+y^2+z^2 ≤ 1 e z ≥ 0' }),
-        texto: R`<p>O «cone de gelado» $\{x^2+y^2\le z^2,\ x^2+y^2+z^2\le1,\ z\ge0\}$ é $\{0\le r\le1,\ 0\le\varphi\le\frac\pi4\}$:</p>$$\operatorname{vol}=\int_0^{2\pi}\int_0^{\pi/4}\int_0^1r^2\operatorname{sen}\varphi\,dr\,d\varphi\,d\theta=\frac{2\pi}3\Big(1-\frac{\sqrt2}2\Big).$$` },
       { cap: 'Aplicações', tipo: 'def', titulo: 'Massa, centro de massa e inércia', modelo: 'limites', estado: { sis: 'cil', ua: '0', ub: '2pi', lc: '0', ld: '1', le: 'rho^2', lh: '1', f: 'x^2+y^2', ref: '' },
         texto: R`<p>Com densidade $\rho(x)$: massa $M=\iiint_V\rho$; centro de massa $\bar x_i=\frac1M\iiint_Vx_i\,\rho$; momento de inércia em relação ao eixo dos $z$: $I_z=\iiint_V(x^2+y^2)\rho$.</p><p>Na integranda da app escreve $(x^2+y^2)$ vezes a densidade para obter $I_z$.</p>` },
-      { tipo: 'ex', titulo: 'Os sólidos das aulas', modelo: 'solidos', estado: {},
-        texto: R`<p>Cilindros, cones, bolas e o cone de gelado: para cada um, escolhe as coordenadas que tornam os limites constantes.</p>` },
     ],
-    aquecimento: [].concat((A.integrais || {}).testa || [], (A.mudanca || {}).testa || [], (A.coordenadas || {}).testa || []),
+    aquecimento: [].concat((A.integrais || {}).testa || []),
     exercicios: [
       { titulo: 'Trocar a ordem de integração', tipo: 'Fubini', gerar: 'ordem', resposta: '1/6', modelo: 'duplo', estado: { r: 'entre', o: 'xy' },
         enunciado: R`<p>Inverta a ordem de integração em $\displaystyle\int_0^1\int_{x^2}^{x}f(x;y)\,dy\,dx$ e calcule a área da região.</p>`,
         dicas: [R`A região é $\{0\le x\le1,\ x^2\le y\le x\}$. Desenha-a.`, R`Para $y$ fixo em $[0;1]$, $x$ vai da reta $x=y$ até à parábola $x=\sqrt y$.`],
         passos: [R`$D=\{0\le x\le1,\ x^2\le y\le x\}$: entre a parábola e a reta.`, R`Para $y\in[0;1]$: $y\le x\le\sqrt y$.`, R`$\displaystyle\int_0^1\int_{y}^{\sqrt y}f\,dx\,dy$.`, R`Área $=\int_0^1(x-x^2)\,dx=\frac12-\frac13=\frac16$.`],
         solucao: R`<p>$\int_0^1\int_y^{\sqrt y}f\,dx\,dy$; área $\frac16$.</p>` },
-      { titulo: 'Volume entre dois parabolóides', tipo: 'cilíndricas', gerar: 'parab', resposta: 'pi', modelo: 'limites', estado: { sis: 'cil', ua: '0', ub: '2pi', lc: '0', ld: '1', le: 'rho^2', lh: '2-rho^2', f: '1', ref: 'x^2+y^2 ≤ z e z ≤ 2-x^2-y^2' },
-        enunciado: R`<p>Calcule o volume do sólido limitado por $z=x^2+y^2$ e $z=2-x^2-y^2$.</p>`,
-        dicas: [R`As superfícies cortam-se onde $x^2+y^2=1$.`, R`Em cilíndricas: $\rho^2\le z\le2-\rho^2$, $0\le\rho\le1$.`],
-        passos: [R`Interseção: $\rho^2=2-\rho^2$, logo $\rho=1$.`, R`$V=\int_0^{2\pi}\int_0^1\int_{\rho^2}^{2-\rho^2}\rho\,dz\,d\rho\,d\theta$.`, R`$=2\pi\int_0^1(2-2\rho^2)\rho\,d\rho=2\pi\big(1-\frac12\big)=\pi$.`],
-        solucao: R`<p>$V=\pi$.</p>` },
-      { titulo: 'Cone de gelado', tipo: 'esféricas', gerar: 'gelado', resposta: '2pi/3*(1-sqrt(2)/2)', modelo: 'limites', estado: Object.assign(ESF('2pi', 'pi/4', '1'), { f: '1', ref: 'x^2+y^2 ≤ z^2 e x^2+y^2+z^2 ≤ 1 e z ≥ 0' }),
-        enunciado: R`<p>Calcule o volume de $V=\{(x;y;z):\ x^2+y^2\le z^2,\ x^2+y^2+z^2\le1,\ z\ge0\}$.</p>`,
-        dicas: [R`O cone $x^2+y^2=z^2$ ($z\ge0$) é $\varphi=\frac\pi4$ em esféricas.`],
-        passos: [R`$V=\{0\le r\le1,\ 0\le\varphi\le\frac\pi4,\ 0\le\theta\le2\pi\}$.`, R`$\operatorname{vol}=\int_0^{2\pi}\int_0^{\pi/4}\int_0^1r^2\operatorname{sen}\varphi\,dr\,d\varphi\,d\theta=2\pi\cdot\big[-\cos\varphi\big]_0^{\pi/4}\cdot\frac13$.`, R`$=\frac{2\pi}3\big(1-\frac{\sqrt2}2\big)$.`],
-        solucao: R`<p>$\frac{2\pi}{3}\big(1-\frac{\sqrt2}{2}\big)$.</p>` },
       { titulo: 'O tetraedro em três coordenadas', tipo: 'limites de integração', resposta: '1/6', modelo: 'limites', estado: { sis: 'esf', ua: '0', ub: 'pi/2', lc: '0', ld: 'pi/2', le: '0', lh: '1/(sen(phi)cos(theta)+sen(phi)sen(theta)+cos(phi))', f: '1', ref: 'x ≥ 0 e y ≥ 0 e z ≥ 0 e x+y+z ≤ 1' },
         enunciado: R`<p>Seja $T=\{x,y,z\ge0,\ x+y+z\le1\}$. Escreva $\operatorname{vol}(T)$ como integral triplo em coordenadas cartesianas e em esféricas, e calcule-o.</p>`,
         dicas: [R`Cartesianas: $0\le x\le1$, $0\le y\le1-x$, $0\le z\le1-x-y$.`, R`Esféricas: substitui no plano $x+y+z=1$ e resolve em ordem a $r$.`],
@@ -65,11 +43,16 @@
         dicas: [R`Por simetria, $\bar x=0$.`, R`Em polares: $\iint_Dy=\int_0^\pi\int_0^Rr\operatorname{sen}\theta\cdot r\,dr\,d\theta$.`],
         passos: [R`Área $=\frac{\pi R^2}2$; $\bar x=0$ por simetria.`, R`$\iint_Dy=\int_0^\pi\operatorname{sen}\theta\,d\theta\int_0^Rr^2dr=2\cdot\frac{R^3}3$.`, R`$\bar y=\frac{2R^3/3}{\pi R^2/2}=\frac{4R}{3\pi}$.`],
         solucao: R`<p>$(\bar x;\bar y)=\big(0;\frac{4R}{3\pi}\big)$.</p>` },
-      { titulo: 'Mudança de variáveis linear', tipo: 'mudança de variáveis', resposta: '(e-1)/4',
-        enunciado: R`<p>Calcule $\displaystyle\iint_D(x+y)\,e^{x-y}\,dx\,dy$ com $D=\{0\le x+y\le1,\ 0\le x-y\le1\}$.</p>`,
-        dicas: [R`$u=x+y$, $v=x-y$. Calcula $\det\frac{\partial(u;v)}{\partial(x;y)}$ e inverte.`],
-        passos: [R`$\frac{\partial(u;v)}{\partial(x;y)}=\begin{bmatrix}1&1\\1&-1\end{bmatrix}$, $\det=-2$, logo $dx\,dy=\frac12\,du\,dv$.`, R`$D$ passa a $[0;1]\times[0;1]$.`, R`$\int_0^1\int_0^1ue^v\cdot\frac12\,du\,dv=\frac12\cdot\frac12\cdot(e-1)$.`],
-        solucao: R`<p>$\frac{e-1}{4}$.</p>` },
+      { titulo: 'Um integral duplo entre duas curvas', tipo: 'Fubini', gerar: 'entre', resposta: '1/24',
+        enunciado: R`<p>Calcule $\displaystyle\iint_D xy\,dx\,dy$, com $D=\{(x;y):\ 0\le x\le1,\ x^2\le y\le x\}$.</p>`,
+        dicas: [R`Para $x$ fixo em $[0;1]$, $y$ vai de $x^2$ até $x$.`],
+        passos: [R`$\displaystyle\iint_D xy=\int_0^1 x\Big(\int_{x^2}^{x}y\,dy\Big)dx$.`, R`$\displaystyle\int_{x^2}^{x}y\,dy=\frac{x^2-x^4}{2}$.`, R`$\displaystyle\int_0^1\frac{x^3-x^5}{2}\,dx=\frac12\Big(\frac14-\frac16\Big)=\frac1{24}$.`],
+        solucao: R`<p>$\frac1{24}$.</p>` },
+      { titulo: 'Volume de um tetraedro', tipo: 'integral triplo', gerar: 'tetra', resposta: '1', modelo: 'limites', estado: { sis: 'cart', ordem: '012', ua: '0', ub: '1', lc: '0', ld: '1', le: '0', lh: '1', f: '1', ref: 'x ≥ 0 e y ≥ 0 e z ≥ 0 e x+y/2+z/3 ≤ 1' },
+        enunciado: R`<p>Calcule o volume de $T=\{(x;y;z):\ x,y,z\ge0,\ x+\frac y2+\frac z3\le1\}$.</p>`,
+        dicas: [R`O plano corta os eixos em $(1;0;0)$, $(0;2;0)$ e $(0;0;3)$.`, R`Para $x$ e $y$ fixos, $z$ vai de $0$ até $3\big(1-x-\frac y2\big)$.`],
+        passos: [R`$0\le x\le1$, $0\le y\le2(1-x)$, $0\le z\le3\big(1-x-\frac y2\big)$.`, R`$\displaystyle\int_0^{2(1-x)}3\Big(1-x-\frac y2\Big)dy=3(1-x)^2$.`, R`$\displaystyle\int_0^1 3(1-x)^2\,dx=1$. Em geral, o tetraedro de arestas $a,b,c$ nos eixos tem volume $\frac{abc}6$.`],
+        solucao: R`<p>$\operatorname{vol}(T)=1$.</p>` },
     ],
     geradores: {
       ordem() {
@@ -80,24 +63,23 @@
           passos: [R`$D=\{0\le x\le1,\ x^{${n}}\le y\le x\}$.`, R`Para $y\in[0;1]$: $y\le x\le${raiz}$.`, R`$\displaystyle\int_0^1\int_{y}^{${raiz}}f\,dx\,dy$.`, R`Área $=\int_0^1(x-x^{${n}})\,dx=\frac12-\frac1{${n + 1}}=${C.frac(n - 1, 2 * (n + 1))}$.`],
           solucao: R`<p>$\int_0^1\int_y^{${raiz}}f\,dx\,dy$; área $${C.frac(n - 1, 2 * (n + 1))}$.</p>` };
       },
-      parab() {
-        const a = C.ri(1, 3), b = 2 * a * C.ri(1, 2); /* b/(2a) inteiro */
-        const R2 = b / (2 * a), V = C.frac(b * b, 4 * a);
-        const ar = a === 1 ? '' : a;
-        return { titulo: 'Volume entre dois parabolóides', tipo: 'cilíndricas', resposta: `${b * b}pi/${4 * a}`, modelo: 'limites', estado: { sis: 'cil', ua: '0', ub: '2pi', lc: '0', ld: `sqrt(${R2})`, le: `${a}rho^2`, lh: `${b}-${a}rho^2`, f: '1', ref: `${a}(x^2+y^2) ≤ z e z ≤ ${b}-${a}(x^2+y^2)` },
-          enunciado: R`<p>Calcule o volume do sólido limitado por $z=${ar}(x^2+y^2)$ e $z=${b}-${ar}(x^2+y^2)$.</p>`,
-          dicas: [R`As superfícies cortam-se onde $\rho^2=${R2}$.`],
-          passos: [R`Interseção: $2\cdot${ar || 1}\rho^2=${b}$, logo $\rho^2=${R2}$.`, R`$V=\int_0^{2\pi}\int_0^{\sqrt{${R2}}}(${b}-${2 * a}\rho^2)\rho\,d\rho\,d\theta$.`, R`$=2\pi\Big(\frac{${b}\cdot${R2}}2-\frac{${2 * a}\cdot${R2 * R2}}4\Big)=${V}\pi$.`],
-          solucao: R`<p>$V=${V}\pi$.</p>` };
+      entre() {
+        const p = C.ri(2, 4), q = 2 * p, r = C.frac(p - 1, 8 * (p + 1));
+        return { titulo: 'Um integral duplo entre duas curvas', tipo: 'Fubini', resposta: `${p - 1}/${8 * (p + 1)}`,
+          enunciado: R`<p>Calcule $\displaystyle\iint_D xy\,dx\,dy$, com $D=\{(x;y):\ 0\le x\le1,\ x^{${p}}\le y\le x\}$.</p>`,
+          dicas: [R`Para $x$ fixo em $[0;1]$, $y$ vai de $x^{${p}}$ até $x$.`],
+          passos: [R`$\displaystyle\iint_D xy=\int_0^1 x\Big(\int_{x^{${p}}}^{x}y\,dy\Big)dx$.`, R`$\displaystyle\int_{x^{${p}}}^{x}y\,dy=\frac{x^2-x^{${q}}}{2}$.`, R`$\displaystyle\int_0^1\frac{x^3-x^{${q + 1}}}{2}\,dx=\frac12\Big(\frac14-\frac1{${q + 2}}\Big)=${r}$.`],
+          solucao: R`<p>$${r}$.</p>` };
       },
-      gelado() {
-        const [al, c, ang] = C.escolher([['\\frac\\pi6', '\\frac{\\sqrt3}2', 'pi/6'], ['\\frac\\pi4', '\\frac{\\sqrt2}2', 'pi/4'], ['\\frac\\pi3', '\\frac12', 'pi/3']]), Rr = C.ri(1, 2);
-        const t2 = { 'pi/6': '\\tfrac13', 'pi/4': '', 'pi/3': '3' }[ang], t2n = { 'pi/6': '1/3', 'pi/4': '1', 'pi/3': '3' }[ang];
-        return { titulo: 'Cone de gelado', tipo: 'esféricas', resposta: `${2 * Rr * Rr * Rr}pi/3*(1-${{ 'pi/6': 'sqrt(3)/2', 'pi/4': 'sqrt(2)/2', 'pi/3': '1/2' }[ang]})`, modelo: 'limites', estado: Object.assign(ESF('2pi', ang, String(Rr)), { f: '1', ref: `x^2+y^2 ≤ ${t2n}z^2 e x^2+y^2+z^2 ≤ ${Rr * Rr} e z ≥ 0` }),
-          enunciado: R`<p>Calcule o volume de $V=\{x^2+y^2\le ${t2}z^2,\ x^2+y^2+z^2\le${Rr * Rr},\ z\ge0\}$.</p>`,
-          dicas: [R`O cone é $\varphi=${al}$ em esféricas.`],
-          passos: [R`$V=\{0\le r\le${Rr},\ 0\le\varphi\le${al}\}$.`, R`$\operatorname{vol}=2\pi\cdot(1-\cos${al})\cdot\frac{${Rr}^3}{3}$.`, R`$=\frac{${2 * Rr * Rr * Rr}\pi}3\Big(1-${c}\Big)$.`],
-          solucao: R`<p>$\frac{${2 * Rr * Rr * Rr}\pi}{3}\big(1-${c}\big)$.</p>` };
+      tetra() {
+        const [a, b, c] = [C.ri(1, 3), C.ri(1, 3), C.ri(1, 3)];
+        const t = (k, v) => (k === 1 ? v : `\\frac{${v}}{${k}}`), tt = (k, v) => (k === 1 ? v : `${v}/${k}`);
+        const plano = `${t(a, 'x')}+${t(b, 'y')}+${t(c, 'z')}`, V = C.frac(a * b * c, 6);
+        return { titulo: 'Volume de um tetraedro', tipo: 'integral triplo', resposta: `${a * b * c}/6`, modelo: 'limites', estado: { sis: 'cart', ordem: '012', ua: '0', ub: '1', lc: '0', ld: '1', le: '0', lh: '1', f: '1', ref: `x ≥ 0 e y ≥ 0 e z ≥ 0 e ${tt(a, 'x')}+${tt(b, 'y')}+${tt(c, 'z')} ≤ 1` },
+          enunciado: R`<p>Calcule o volume de $T=\{(x;y;z):\ x,y,z\ge0,\ ${plano}\le1\}$.</p>`,
+          dicas: [R`O plano corta os eixos em $(${a};0;0)$, $(0;${b};0)$ e $(0;0;${c})$.`, R`Para $x$ e $y$ fixos, $z$ vai de $0$ até $${c === 1 ? '' : c}\big(1-${t(a, 'x')}-${t(b, 'y')}\big)$.`],
+          passos: [R`$0\le x\le${a}$, $0\le y\le${b === 1 ? '' : b}\big(1-${t(a, 'x')}\big)$, $0\le z\le${c === 1 ? '' : c}\big(1-${t(a, 'x')}-${t(b, 'y')}\big)$.`, R`O integral em $y$ dá $\frac{${b * c}}{2}\big(1-${t(a, 'x')}\big)^2$.`, R`$\displaystyle\int_0^{${a}}\frac{${b * c}}{2}\Big(1-${t(a, 'x')}\Big)^2dx=\frac{${b * c}}{2}\cdot\frac{${a}}{3}=${V}$.`],
+          solucao: R`<p>$\operatorname{vol}(T)=${V}$.</p>` };
       },
     },
   });

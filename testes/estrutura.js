@@ -17,7 +17,7 @@ lista('js/modelos').forEach(ler);
 lista('js/materias').forEach(ler);
 const C = ctx.CDI;
 const TIPOS = ['def', 'teo', 'prop', 'ex', 'contra', 'obs', 'met', 'lema', 'cor'];
-const ORDEM = ['topologia', 'campos', 'tvi', 'extremos', 'taylor', 'inversa', 'integrais', 'linha', 'tfc', 'green', 'gradientes'];
+const ORDEM = ['topologia', 'campos', 'tvi', 'extremos', 'taylor', 'inversa', 'integrais', 'variaveis', 'linha', 'tfc', 'green', 'gradientes'];
 let erros = 0;
 const err = (s) => { erros++; console.log('ERRO  ' + s); };
 const ids = new Set();

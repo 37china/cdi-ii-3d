@@ -60,8 +60,8 @@
         id: 'polares', nome: 'Polares e o fator r',
         montar(M) {
           const cor = M.cores();
-          const D = M.plano({ janela: RG.disco.dom, livre: true, dica: 'Domínio (r; θ): arrasta a célula' });
-          const I = M.plano({ janela: RG.disco.jan, dica: 'Imagem (x; y) = g(r; θ)' });
+          const D = M.plano({ janela: RG.disco.dom, livre: true, dica: 'Domínio (r; θ): arrasta a célula', nomeVista: 'Domínio (r; θ)' });
+          const I = M.plano({ janela: RG.disco.jan, dica: 'Imagem (x; y) = g(r; θ)', nomeVista: 'Imagem (x; y)' });
           M.S.c = [1.1, 1.0];
           M.escolha('reg', { rot: 'Região', opcoes: Object.keys(RG).map((k) => [k, RG[k].nome]), valor: 'disco', aoMudar: (k) => { D.janela(RG[k].dom); I.janela(RG[k].jan); const R = RG[k]; const rr = R.r(M.S), tt = R.t(M.S); M.S.c = [(rr[0] + rr[1]) * 0.6, (tt[0] + tt[1]) / 2 + 0.3]; } });
           M.barra('R', { rot: '$R$', cor: cor.u, min: 0.4, max: 2, valor: 1.5, nome: 'raio R' });

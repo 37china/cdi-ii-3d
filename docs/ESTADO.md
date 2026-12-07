@@ -5,7 +5,7 @@ Versão no ar: **v5**, em https://37china.github.io/cdi-ii-3d/ (ramo `main`). A 
 ## Regras do Francisco (não mudar sem perguntar)
 
 - Ensinar **a partir das definições**: cada matéria começa nas definições das notas dele e avança para teoremas, exemplos e contraexemplos. As notas da Mariana e do Barbas são só apoio.
-- As 11 matérias seguem as linhas do programa, pela ordem. «Superfícies em ℝ³» é Extra; «Conjuntos» está em Ferramentas.
+- As 11 matérias seguem as linhas do programa, pela ordem. Exceção pedida pelo Francisco (7/12/2026): a mudança de variáveis saiu dos integrais para uma matéria própria, «7′ Mudança de variáveis» (`js/materias/07b-variaveis.js`, id `variaveis`, `ordem: 7.5`, `num: '7′'`), logo a seguir aos integrais. «Superfícies em ℝ³» é Extra; «Conjuntos», «Laboratório livre» e o «Teste-relâmpago» estão em Ferramentas.
 - Se houver erros nas notas, corrigem-se na app sem dizer na app que havia um erro.
 - Exercícios originais, nunca enunciados de exames.
 - Funções escritas pelo aluno em todo o lado; coordenadas separadas por `;`; vírgula decimal no que se mostra.
@@ -79,7 +79,7 @@ Telemóvel e iPad
 43. ✓ No telemóvel e no iPad (até 900 px), o painel do Laboratório é uma gaveta que sobe de baixo (toque ou deslizar na pega).
 44. ✓ Com o teclado aberto (ecrã tátil e uma caixa de texto ativa), o desenho encolhe, deixa de estar preso e o cabeçalho esconde-se.
 
-Falta: 31 (8 exercícios por matéria, com geradores) e a revisão das soluções por uma pessoa (41).
+Falta: 31 (8 exercícios por matéria, com geradores) e a revisão das soluções por uma pessoa (41). Ao separar a mudança de variáveis, cada uma das duas matérias ficou com 5 exercícios (4 novos: integral entre curvas, volume de um tetraedro, integral em polares, coroa circular).
 
 ## Como verificar
 
