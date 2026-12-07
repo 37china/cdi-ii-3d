@@ -54,6 +54,16 @@ const int2 = (f, a, b, c, d, m = 8) => int1((x) => int1((y) => f(x, y), c(x), d(
 const int3 = (f, a, b, c, d, e, g, m = 4) => int1((x) => int1((y) => int1((z) => f(x, y, z), e(x, y), g(x, y), m), c(x), d(x), m), a, b, m);
 const dd = (f, x, h = 1e-4) => (f(x + h) - f(x - h)) / (2 * h);
 const gradN = (f, p, h = 1e-5) => p.map((_, i) => { const a = p.slice(), b = p.slice(); a[i] += h; b[i] -= h; return (f(...a) - f(...b)) / (2 * h); });
+/* Hessiana 2×2 por diferenças centradas com extrapolação de Richardson */
+function hess2(f, x, y, h = 2e-3) {
+  const D = (h) => [(f(x + h, y) - 2 * f(x, y) + f(x - h, y)) / h / h, (f(x + h, y + h) - f(x + h, y - h) - f(x - h, y + h) + f(x - h, y - h)) / 4 / h / h, (f(x, y + h) - 2 * f(x, y) + f(x, y - h)) / h / h];
+  const A = D(h), B = D(h / 2);
+  return B.map((b, i) => (4 * b - A[i]) / 3); /* [fxx, fxy, fyy] */
+}
+/* raiz de g perto de x0 (Newton com derivada numérica) */
+function raiz(g, x0) { let x = x0; for (let i = 0; i < 100; i++) { const d = dd(g, x, 1e-6), dx = g(x) / d; x -= dx; if (Math.abs(dx) < 1e-14) break; } return x; }
+/* sistema 2×2 G(u;v)=0 perto de (u0;v0) */
+function raiz2(G, u0, v0) { let u = u0, v = v0; for (let i = 0; i < 100; i++) { const g = G(u, v), h = 1e-7, gu = G(u + h, v), gv = G(u, v + h); const a = (gu[0] - g[0]) / h, b = (gv[0] - g[0]) / h, c = (gu[1] - g[1]) / h, d = (gv[1] - g[1]) / h, det = a * d - b * c; const du = (d * g[0] - b * g[1]) / det, dv = (-c * g[0] + a * g[1]) / det; u -= du; v -= dv; if (Math.abs(du) + Math.abs(dv) < 1e-14) break; } return [u, v]; }
 /* mínimo de uma função de uma variável por amostragem fina e refinamento */
 function minAmostra(f, a, b, n = 4000) { let best = Infinity, tb = a; for (let i = 0; i <= n; i++) { const t = a + ((b - a) * i) / n, v = f(t); if (v < best) { best = v; tb = t; } } let h = (b - a) / n; for (let r = 0; r < 60; r++) { for (const t of [tb - h, tb + h]) { if (t >= a && t <= b) { const v = f(t); if (v < best) { best = v; tb = t; } } } h *= 0.7; } return best; }
 /* máximo de f em [-L;L]^n: muitos pontos ao acaso e depois procura por padrões */
@@ -98,10 +108,10 @@ const CHK = {
   },
   'topologia.bw': ({ _p: p }) => { const xk = (k) => (p.v === 1 ? [p.al * (-1) ** k + 1 / k, p.be * Math.sin((k * Math.PI) / 2)] : [p.al * Math.cos((k * Math.PI) / 2), p.be * (-1) ** k + 2 / k]); return unicos([1, 2, 3, 4].map((r) => xk(4e6 + r).map((x) => Math.round(x * 1e4) / 1e4))); },
   /* 2. Campos */
-  'campos.reta': (ex) => { const f = fn(ex.estado.f, ['x', 'y']), [p1, p2] = ex.estado.p, [gx, gy] = gradN(f, [p1, p2]); return C.confereExpr(ex.resposta, `${gx}*(x-(${p1}))+${gy}*(y-(${p2}))=0`, 'eq'); },
+  'campos.reta': (ex) => { const f = fn(ex.estado.f, ['x', 'y']), [p1, p2] = ex.estado.p, [gx, gy] = gradN(f, [p1, p2]); return C.confereExpr(ex.resposta, `(${gx})*(x-(${p1}))+(${gy})*(y-(${p2}))=0`, 'eq'); },
   'campos.limex': (ex) => { const f = fn(ex._f, ['x', 'y']), r = ex._p.v === 1 ? 1e-7 : 1e-4, vs = [0.3, 1.1, 2.5, 4].map((t) => f(r * Math.cos(t), r * Math.sin(t))); if (Math.max(...vs) - Math.min(...vs) > 1e-4) return [[NaN]]; return [[vs[0]]]; },
   'campos.dcampo': ({ _p: p }) => { const F = (x, y) => [x * x * y + p.a * x, x * y * y + p.b * y], h = 1e-5, A = F(p.p1 + h * p.v1, p.p2 + h * p.v2), B = F(p.p1 - h * p.v1, p.p2 - h * p.v2); return [A.map((a, i) => (a - B[i]) / (2 * h))]; },
-  'campos.plano': (ex) => { const { a, b } = ex._p, g = gradN((x, y, z) => x * x + a * y * y + b * z * z, [1, 1, 1]); return C.confereExpr(ex.resposta, `${g[0]}*(x-1)+${g[1]}*(y-1)+${g[2]}*(z-1)=0`, 'eq'); },
+  'campos.plano': (ex) => { const { a, b } = ex._p, g = gradN((x, y, z) => x * x + a * y * y + b * z * z, [1, 1, 1]); return C.confereExpr(ex.resposta, `(${g[0]})*(x-1)+(${g[1]})*(y-1)+(${g[2]})*(z-1)=0`, 'eq'); },
   'campos.cadeia': ({ _p: p }) => { const f = (u, v) => p.a * u + p.b * (v - 1); return [gradN((x, y) => f(x * x - y, x * y), [1, 1])]; },
   'campos.direcao': ({ _p: p }) => [[Math.hypot(...gradN((x, y) => x * x + p.a * x * y, [1, 1]))]],
   /* 3. Valor intermédio */
@@ -118,6 +128,41 @@ const CHK = {
   'extremos.ordem3': ({ _p: p }) => { const f = (x, y) => x ** p.m * y ** p.n + Math.exp(y * y) * Math.cos(y ** 3) + Math.log(1 + x ** 4), h = 1e-3, [x, y] = [p.p1, p.p2]; const fyy = (x) => (f(x, y + h) - 2 * f(x, y) + f(x, y - h)) / (h * h); return [[(fyy(x + h) - fyy(x - h)) / (2 * h)]]; },
   'extremos.crit2': ({ _p: p }) => { const g = (u, w) => u ** 3 - 3 * p.k * p.k * u + w * w - 2 * p.b * w; return criticos(p.o ? (x, y) => g(y, x) : g, 3); },
   'extremos.maxexp': ({ _p: p }) => { const a = [0.5, 1, 2][p.ai]; return [[maxN((x, y) => p.k * x * y * Math.exp(-a * (x * x + y * y)), 2, 3)[0]]]; },
+  /* 5. Weierstrass, Taylor, Hessiana, Lagrange */
+  'taylor.disco': ({ _p: p }) => { const R = p.Rr, f = (u, v) => { const r = (R * (u + 1)) / 2, t = Math.PI * (v + 1); const x = r * Math.cos(t), y = r * Math.sin(t); return x * x + y * y - 2 * p.a * x; }; return [[maxN(f, 2, 1)[0]], [-maxN((u, v) => -f(u, v), 2, 1)[0]]]; },
+  'taylor.hessiana': ({ _p: p }) => { const f = (x, y) => x ** 3 - 3 * p.a * p.a * x + y * y - 2 * p.b * y, h = 1e-3; return criticos(f, 4).filter(([x, y]) => { const fxx = (f(x + h, y) - 2 * f(x, y) + f(x - h, y)) / h / h, fyy = (f(x, y + h) - 2 * f(x, y) + f(x, y - h)) / h / h, fxy = (f(x + h, y + h) - f(x + h, y - h) - f(x - h, y + h) + f(x - h, y - h)) / 4 / h / h; return fxx > 0 && fxx * fyy - fxy * fxy > 0; }); },
+  'taylor.taylor': (ex) => { const f = fn(ex.estado.f, ['x', 'y']), g = gradN(f, [0, 0], 1e-6), [fxx, fxy, fyy] = hess2(f, 0, 0); return C.confereExpr(ex.resposta, `(${f(0, 0)})+(${g[0]})*x+(${g[1]})*y+((${fxx})*x^2+2*(${fxy})*x*y+(${fyy})*y^2)/2`, 'fn'); },
+  'taylor.lagrange': ({ _p: p }) => { const v = (t) => p.a * 2 * Math.cos(t) * Math.sin(t); return [[-minAmostra((t) => -v(t), 0, 2 * Math.PI)], [minAmostra(v, 0, 2 * Math.PI)]]; },
+  'taylor.plano3': ({ _p: p }) => { const X = (y, z) => (p.d - p.b * y - p.c * z) / p.a; const [, q] = maxN((y, z) => -(X(y, z) ** 2 + y * y + z * z), 2, 25); return [[X(...q), q[0], q[1]].map((v) => Math.round(v * 1e3) / 1e3)]; },
+  'taylor.sup': ({ _p: p }) => { const L = [[1, 1], [3, 4], [1, 2], [2, -1], [-3, 4], [1, -1], [1, 3]], [a, b] = L[p.i]; return [[-minAmostra((t) => -(a * p.r * Math.cos(t) + b * p.r * Math.sin(t)), 0, 2 * Math.PI)]]; },
+  'taylor.duas': ({ _p: p }) => { const z = (t) => p.d - p.a * p.r * Math.cos(t) - p.b * p.r * Math.sin(t); return [[-minAmostra((t) => -z(t), 0, 2 * Math.PI)], [minAmostra(z, 0, 2 * Math.PI)]]; },
+  'taylor.param': ({ _p: p }) => { const det = (k) => { const f = (x, y) => p.a * x * x + k * x * y + p.b * y * y + x ** 4 + y ** 4, h = 1e-3; const fxx = (f(h, 0) - 2 * f(0, 0) + f(-h, 0)) / h / h, fyy = (f(0, h) - 2 * f(0, 0) + f(0, -h)) / h / h, fxy = (f(h, h) - f(h, -h) - f(-h, h) + f(-h, -h)) / 4 / h / h; return fxx * fyy - fxy * fxy; }; return zeros(det, -20.01, 20).map((k) => [k]); },
+  /* 6. Função inversa e implícita */
+  'inversa.inversa': ({ _p: p }) => { const F = (x, y) => [x + p.a * y * y, x * x - p.b * y], h = 1e-6, A = F(1 + h, 1), B = F(1 - h, 1), C2 = F(1, 1 + h), D = F(1, 1 - h); const m = [(A[0] - B[0]) / 2 / h, (C2[0] - D[0]) / 2 / h, (A[1] - B[1]) / 2 / h, (C2[1] - D[1]) / 2 / h], det = m[0] * m[3] - m[1] * m[2]; return [[m[3] / det, -m[1] / det, -m[2] / det, m[0] / det]]; },
+  'inversa.implicita': ({ _p: p }) => { const g = (x) => raiz((y) => p.a * x * x * y + y ** 3 - (p.a + 1), 1); return [[dd(g, 1, 1e-5)]]; },
+  'inversa.zfun': ({ _p: p }) => { const z = (x, y) => raiz((z) => x * z + p.a * y * z ** 3 + p.b * x * y - (1 + p.a + p.b), 1); return [gradN(z, [1, 1])]; },
+  'inversa.periodo': ({ _p: p }) => { const f = (x, y) => [Math.exp(p.a * x) * Math.cos(p.b * y), Math.exp(p.a * x) * Math.sin(p.b * y)], d = (T) => Math.hypot(...f(0.3, 0.7 + T).map((v, i) => v - f(0.3, 0.7)[i])); for (let T = 0.05; T < 7; T += 1e-3) if (d(T) < 5e-3) { let lo = T - 0.01, hi = T + 0.01; for (let k = 0; k < 200; k++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (d(m1) < d(m2)) hi = m2; else lo = m1; } return [[(lo + hi) / 2]]; } return [[NaN]]; },
+  'inversa.duaseq': ({ _p: p }) => { const s = p.a * p.p1 + p.p2 + p.p3, q = p.p1 ** 2 + p.p2 ** 2 + p.p3 ** 2, yz = (x) => raiz2((y, z) => [p.a * x + y + z - s, x * x + y * y + z * z - q], p.p2, p.p3), h = 1e-5, A = yz(p.p1 + h), B = yz(p.p1 - h); return [[(A[0] - B[0]) / 2 / h, (A[1] - B[1]) / 2 / h]]; },
+  'inversa.horiz': ({ _p: p }) => { const c = (p.x0 ** 2 * (4 * p.b - p.a ** 2)) / p.a ** 2, X = Math.sqrt((4 * p.b * c) / (4 * p.b - p.a ** 2)), y = (s) => (x) => (-p.a * x + s * Math.sqrt(Math.max(0, p.a * p.a * x * x - 4 * p.b * (x * x - c)))) / (2 * p.b); const out = []; for (const s of [1, -1]) { const g = y(s), sg = -s; let best = Infinity, bx = 0; for (let i = 1; i < 20000; i++) { const x = -X + (2 * X * i) / 20000, v = sg * g(x); if (v < best) { best = v; bx = x; } } const xr = raiz((x) => dd(g, x, 1e-6), bx); out.push([xr, g(xr)]); } return out; },
+  'inversa.polar': ({ _p: p }) => [gradN((x, y) => Math.atan2(p.x0 * y - p.y0 * x, p.x0 * x + p.y0 * y), [p.x0, p.y0])],
+  /* 7. Integrais múltiplos */
+  'integrais.ordem': ({ _p: p }) => [[int1((x) => x - x ** p.n, 0, 1)]],
+  'integrais.entre': ({ _p: p }) => [[int2((x, y) => x * y, 0, 1, (x) => x ** p.p, (x) => x)]],
+  'integrais.tetra': ({ _p: p }) => [[int3(() => 1, 0, p.a, () => 0, (x) => p.b * (1 - x / p.a), () => 0, (x, y) => Math.max(0, p.c * (1 - x / p.a - y / p.b)))]],
+  'integrais.tetra3': (ex) => { const up = fn(ex.estado.lh, ['theta', 'phi']); return [[int2((t, ph) => int1((r) => r * r * Math.sin(ph), 0, up(t, ph), 4), 0, Math.PI / 2, () => 0, () => Math.PI / 2)]]; },
+  'integrais.cmassa': ({ _p: p }) => { const [t0, t1] = { 1: [0, Math.PI], 2: [-Math.PI / 2, Math.PI / 2], 3: [0, Math.PI / 2] }[p.v], I = (g) => int2((t, r) => g(r * Math.cos(t), r * Math.sin(t)) * r, t0, t1, () => 0, () => p.R), A = I(() => 1); return [[I((x) => x) / A, I((x, y) => y) / A].map((v) => (Math.abs(v) < 1e-12 ? 0 : v))]; },
+  'integrais.facil': ({ _p: p }) => [[int2((x, y) => x * Math.exp(x * y), 0, p.a, () => 0, () => p.b)]],
+  'integrais.media': ({ _p: p }) => { const f = { 1: (x, y) => x + y, 2: (x, y) => x * y, 3: (x, y) => x * x + y * y, 4: (x, y) => y }[p.v]; return [[int2(f, 0, p.a, () => 0, (x) => x) / ((p.a * p.a) / 2)]]; },
+  'integrais.encaixe': ({ _p: p }) => [[int3((x, y, z) => x ** p.p * y ** p.q * z ** p.r, 0, p.a, () => 0, (x) => x, () => 0, (x, y) => y)]],
+  /* 7′. Mudança de variáveis (contas em cartesianas, sem o jacobiano) */
+  'variaveis.parab': ({ _p: p }) => { const R = Math.sqrt(p.b / (2 * p.a)); return [[int2((x, y) => p.b - 2 * p.a * (x * x + y * y), -R, R, (x) => -Math.sqrt(Math.max(0, R * R - x * x)), (x) => Math.sqrt(Math.max(0, R * R - x * x)), 16)]]; },
+  'variaveis.gelado': ({ _p: p }) => { const al = { 'pi/6': Math.PI / 6, 'pi/4': Math.PI / 4, 'pi/3': Math.PI / 3 }[p.ang], R = p.Rr; return [[2 * Math.PI * int1((r) => r * (Math.sqrt(R * R - r * r) - r / Math.tan(al)), 0, R * Math.sin(al))]]; },
+  'variaveis.gauss': ({ _p: p }) => { const R = p.Rr; return [[int2((x, y) => Math.exp(-(x * x + y * y)), -R, R, (x) => -Math.sqrt(Math.max(0, R * R - x * x)), (x) => Math.sqrt(Math.max(0, R * R - x * x)), 16)]]; },
+  'variaveis.coroa': ({ _p: p }) => [[4 * int2((x, y) => 1 / (x * x + y * y), 0, p.k, (x) => (x < 1 ? Math.sqrt(1 - x * x) : 0), (x) => Math.sqrt(p.k * p.k - x * x), 24)]],
+  'variaveis.linear': ({ _p: p }) => { const f = (x, y) => (x + y) ** p.m * Math.exp(x - y); return [[int1((x) => { const lo = Math.max(-x, x - p.B), hi = Math.min(p.A - x, x); return hi > lo ? int1((y) => f(x, y), lo, hi, 4) : 0; }, 0, (p.A + p.B) / 2, 64)]]; },
+  'variaveis.bola': ({ _p: p }) => { const R = p.R, s = (v) => Math.sqrt(Math.max(0, v)); return [[int3((x, y, z) => Math.hypot(x, y, z) ** p.k, -R, R, (x) => -s(R * R - x * x), (x) => s(R * R - x * x), (x, y) => -s(R * R - x * x - y * y), (x, y) => s(R * R - x * x - y * y), 8)]]; },
+  'variaveis.cilindro': ({ _p: p }) => { const f = { 1: (x, y, z) => z * (x * x + y * y), 2: (x, y) => Math.hypot(x, y), 3: (x, y, z) => z }[p.v], R = p.R, s = (v) => Math.sqrt(Math.max(0, v)); return [[int3(f, -R, R, (x) => -s(R * R - x * x), (x) => s(R * R - x * x), () => 0, () => p.h, 8)]]; },
+  'variaveis.elipse': ({ _p: p }) => { const q = (x, y) => (x * x) / (p.a * p.a) + (y * y) / (p.b * p.b), f = { 1: () => 1, 2: q, 3: (x, y) => Math.exp(-q(x, y)) }[p.v], s = (x) => p.b * Math.sqrt(Math.max(0, 1 - (x * x) / (p.a * p.a))); return [[int2(f, -p.a, p.a, (x) => -s(x), s, 16)]]; },
 };
 
 /* ---------- correr ---------- */
