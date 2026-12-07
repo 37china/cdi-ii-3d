@@ -1,6 +1,52 @@
 /* Programa · 2. Campos escalares e vetoriais. Limite e continuidade. Diferenciabilidade e gradiente. Aplicações. */
 (function () {
   const R = String.raw, C = window.CDI;
+  const mdc = (a, b) => (b ? mdc(b, a % b) : Math.abs(a));
+  const G = {
+    reta(p) {
+      p = p || (() => { for (;;) { const q = { a: C.ri(-2, 2), b: C.ri(1, 2), p1: C.ri(-2, 2), p2: C.ri(-2, 2) }; const gx = 2 * q.p1 + q.a * q.p2, gy = q.a * q.p1 + 2 * q.b * q.p2, c = q.p1 * q.p1 + q.a * q.p1 * q.p2 + q.b * q.p2 * q.p2; if ((gx || gy) && c > 0) return q; } })();
+      const { a, b, p1, p2 } = p, gx = 2 * p1 + a * p2, gy = a * p1 + 2 * b * p2, c = p1 * p1 + a * p1 * p2 + b * p2 * p2;
+      const g = mdc(gx, gy) * (gx < 0 || (!gx && gy < 0) ? -1 : 1), rhs = (gx * p1 + gy * p2) / g, f = C.soma([[1, 'x^2'], [a, 'xy'], [b, 'y^2']]);
+      const eq = C.soma([[gx / g, 'x'], [gy / g, 'y']]) + '=' + rhs;
+      return { titulo: 'Reta tangente a uma curva de nível', tipo: 'gradiente', resposta: eq, tipoResp: 'eq', modelo: 'nivel', estado: { f, p: [p1, p2] }, _p: p,
+        enunciado: R`<p>Determine a reta tangente à curva $${f}=${c}$ no ponto $(${p1};${p2})$.</p>`,
+        dicas: [R`A curva é o conjunto de nível $${c}$ de $f(x;y)=${f}$, e o gradiente é perpendicular aos conjuntos de nível.`],
+        passos: [R`$\nabla f=(${C.soma([[2, 'x'], [a, 'y']])};\,${C.soma([[a, 'x'], [2 * b, 'y']])})$, logo $\nabla f(${p1};${p2})=(${gx};${gy})\ne(0;0)$.`, R`Reta: $${[[gx, C.menos('x', p1)], [gy, C.menos('y', p2)]].filter(([q]) => q).map(([q, t], i) => (i && q > 0 ? '+' : '') + q + (t.length > 1 ? '(' + t + ')' : t)).join('')}=0$.`, R`Simplificando: $${eq}$.`],
+        solucao: R`<p>$${eq}$.</p>` };
+    },
+    limex(p) {
+      p = p || (() => { const v = C.ri(1, 4); return { v, k: v === 4 ? C.ri(1, 4) : C.riNZ(-4, 4), c: C.ri(-3, 3), m: C.ri(1, 2) }; })();
+      const { v, k, c, m } = p, n = 3 - m, xm = m === 1 ? 'x' : 'x^2', yn = n === 1 ? 'y' : 'y^2';
+      const kk = k === 1 ? '' : k === -1 ? '-' : k, L = v === 1 ? c : k;
+      const F = {
+        1: [R`${c === 0 ? (k < 0 ? '-' : '') : c + (k < 0 ? '-' : '+')}\frac{${Math.abs(k) === 1 ? '' : Math.abs(k)}${xm}${yn}}{x^2+y^2}`, `${c}+(${k})*x^${m}*y^${n}/(x^2+y^2)`,
+          [R`$\Big|f(x;y)-${C.par(c)}\Big|=\frac{${Math.abs(k)}|x|^{${m}}|y|^{${n}}}{x^2+y^2}$.`, R`Como $|x|,|y|\le\|(x;y)\|$: $|x|^{${m}}|y|^{${n}}\le\|(x;y)\|^3$, logo $|f(x;y)-${C.par(c)}|\le${Math.abs(k)}\,\|(x;y)\|\to0$.`]],
+        2: [R`\frac{\operatorname{sen}\big(${kk}(x^2+y^2)\big)}{x^2+y^2}`, `sen(${k}(x^2+y^2))/(x^2+y^2)`,
+          [R`Com $u=x^2+y^2$: $u\to0^+$ quando $(x;y)\to(0;0)$, e $f=\frac{\operatorname{sen}(${kk}u)}{u}$.`, R`$\frac{\operatorname{sen}(${kk}u)}{u}\to${k}$, porque $\frac{\operatorname{sen}t}{t}\to1$ quando $t\to0$ (com $t=${kk}u$).`]],
+        3: [R`\frac{e^{${kk}(x^2+y^2)}-1}{x^2+y^2}`, `(e^(${k}(x^2+y^2))-1)/(x^2+y^2)`,
+          [R`Com $u=x^2+y^2\to0^+$: $f=\frac{e^{${kk}u}-1}{u}$.`, R`$\lim_{u\to0}\frac{e^{${kk}u}-1}{u}$ é a derivada de $e^{${kk}u}$ em $u=0$, que vale $${k}$.`]],
+        4: [R`\frac{\ln\big(1+${kk}(x^2+y^2)\big)}{x^2+y^2}`, `ln(1+${k}(x^2+y^2))/(x^2+y^2)`,
+          [R`Com $u=x^2+y^2\to0^+$: $f=\frac{\ln(1+${kk}u)}{u}$.`, R`$\lim_{u\to0}\frac{\ln(1+${kk}u)}{u}$ é a derivada de $\ln(1+${kk}u)$ em $u=0$, que vale $${k}$.`]],
+      }[v];
+      return { titulo: 'Um limite que existe', tipo: 'limites', resposta: String(L), modelo: 'limite', estado: { f: R0(F[1]), L: String(L) }, _p: p, _f: F[1],
+        enunciado: R`<p>Calcule $\displaystyle\lim_{(x;y)\to(0;0)}${F[0]}$ e prove, pela definição ou com majorações, que o limite é esse.</p>`,
+        dicas: [v === 1 ? R`Majora $|f(x;y)-L|$ por uma função de $\|(x;y)\|$ que tende para $0$.` : R`A função só depende de $x^2+y^2$: troca por uma variável só.`],
+        passos: F[2].concat([R`O limite é $${L}$.`]),
+        solucao: R`<p>$\displaystyle\lim_{(x;y)\to(0;0)}f=${L}$.</p>` };
+    },
+    dcampo(p) {
+      p = p || (() => { let v1 = 0, v2 = 0; while (!v1 && !v2) { v1 = C.ri(-2, 2); v2 = C.ri(-2, 2); } return { a: C.riNZ(-3, 3), b: C.riNZ(-3, 3), p1: C.ri(-2, 2), p2: C.ri(-2, 2), v1, v2 }; })();
+      const { a, b, p1, p2, v1, v2 } = p;
+      const J = [[2 * p1 * p2 + a, p1 * p1], [p2 * p2, 2 * p1 * p2 + b]], r = J.map((L) => L[0] * v1 + L[1] * v2);
+      const F1 = C.soma([[1, 'x^2y'], [a, 'x']]), F2 = C.soma([[1, 'xy^2'], [b, 'y']]);
+      return { titulo: 'A derivada de um campo vetorial', tipo: 'jacobiana', resposta: `(${r[0]};${r[1]})`, _p: p,
+        enunciado: R`<p>Seja $F(x;y)=\big(${F1};\ ${F2}\big)$. Calcule a matriz jacobiana $DF(${p1};${p2})$ e a derivada de $F$ em $(${p1};${p2})$ segundo o vetor $v=(${v1};${v2})$.</p>`,
+        dicas: [R`$F$ é de classe $C^1$, logo é diferenciável e $\frac{\partial F}{\partial v}(p)=DF(p)\,v$.`, R`A linha $i$ da jacobiana é o gradiente de $F_i$.`],
+        passos: [R`$DF(x;y)=\begin{bmatrix}${C.soma([[2, 'xy'], [a, '']])}&x^2\\y^2&${C.soma([[2, 'xy'], [b, '']])}\end{bmatrix}$.`, R`$DF(${p1};${p2})=\begin{bmatrix}${J[0][0]}&${J[0][1]}\\${J[1][0]}&${J[1][1]}\end{bmatrix}$.`, R`$DF(${p1};${p2})\,v=\big(${J[0][0]}\cdot${C.par(v1)}+${J[0][1]}\cdot${C.par(v2)};\ ${J[1][0]}\cdot${C.par(v1)}+${J[1][1]}\cdot${C.par(v2)}\big)=(${r[0]};${r[1]})$.`],
+        solucao: R`<p>$\frac{\partial F}{\partial v}(${p1};${p2})=(${r[0]};\,${r[1]})$.</p>` };
+    },
+  };
+  const X = (k, p) => Object.assign({ gerar: k }, G[k](p));
   const R0 = (e) => ({ r: [[e, '(x;y)≠(0;0)']], z: '0' });
   const A = C.antigos;
   C.materia({
@@ -73,23 +119,21 @@
         dicas: [R`Escreve $u=x^2-y$, $v=xy$ e vê em que ponto $(u;v)$ estás quando $(x;y)=(1;1)$.`, R`$\frac{\partial h}{\partial x}=\frac{\partial f}{\partial u}\frac{\partial u}{\partial x}+\frac{\partial f}{\partial v}\frac{\partial v}{\partial x}$.`],
         passos: [R`Em $(1;1)$: $(u;v)=(0;1)$, onde $\nabla f=(2;-3)$.`, R`$\frac{\partial u}{\partial x}=2x=2$, $\frac{\partial u}{\partial y}=-1$, $\frac{\partial v}{\partial x}=y=1$, $\frac{\partial v}{\partial y}=x=1$.`, R`$\frac{\partial h}{\partial x}(1;1)=2\cdot2+(-3)\cdot1=1$.`, R`$\frac{\partial h}{\partial y}(1;1)=2\cdot(-1)+(-3)\cdot1=-5$.`],
         solucao: R`<p>$\nabla h(1;1)=(1;\,-5)$.</p>` },
-      { titulo: 'Plano tangente e reta normal', tipo: 'superfície de nível', gerar: 'plano',
-        enunciado: R`<p>Determine o plano tangente e a reta normal à superfície $x^2+2y^2+z^2=4$ no ponto $(1;1;1)$.</p>`,
+      { titulo: 'Plano tangente e reta normal', tipo: 'superfície de nível', gerar: 'plano', resposta: 'x+2y+z=4', tipoResp: 'eq',
+        enunciado: R`<p>Determine o plano tangente e a reta normal à superfície $x^2+2y^2+z^2=4$ no ponto $(1;1;1)$. Na caixa de resposta, escreva a equação do plano.</p>`,
         dicas: [R`É o conjunto de nível $F=4$ de $F=x^2+2y^2+z^2$; o gradiente é normal.`],
         passos: [R`$\nabla F=(2x;\,4y;\,2z)$, logo $\nabla F(1;1;1)=(2;4;2)$.`, R`Plano: $2(x-1)+4(y-1)+2(z-1)=0$, isto é, $x+2y+z=4$.`, R`Reta normal: $(1;1;1)+t(1;2;1)$, $t\in\mathbb R$.`],
         solucao: R`<p>Plano $x+2y+z=4$; reta normal $(1+t;\,1+2t;\,1+t)$.</p>` },
-      { titulo: 'Direção de maior crescimento', tipo: 'gradiente', gerar: 'direcao',
-        enunciado: R`<p>Seja $f(x;y)=x^2+3xy$. Em $(1;1)$, qual é a direção de maior crescimento de $f$, e qual é essa taxa? Em que direções a derivada direcional é nula?</p>`,
+      { titulo: 'Direção de maior crescimento', tipo: 'gradiente', gerar: 'direcao', resposta: 'sqrt(34)',
+        enunciado: R`<p>Seja $f(x;y)=x^2+3xy$. Em $(1;1)$, qual é a direção de maior crescimento de $f$, e qual é essa taxa? Em que direções a derivada direcional é nula? Na caixa, escreva a taxa máxima.</p>`,
         dicas: [R`$\frac{\partial f}{\partial v}=\nabla f\cdot v$ (porque $f$ é $C^1$).`],
         passos: [R`$\nabla f=(2x+3y;\,3x)$, logo $\nabla f(1;1)=(5;3)$.`, R`Maior crescimento: $v=\frac{(5;3)}{\sqrt{34}}$, com taxa $\|\nabla f(1;1)\|=\sqrt{34}$.`, R`Derivada nula: $v\perp(5;3)$, ou seja $v=\pm\frac{(3;-5)}{\sqrt{34}}$.`],
         solucao: R`<p>$v=\frac{(5;3)}{\sqrt{34}}$, taxa $\sqrt{34}$; derivada nula em $v=\pm\frac{(3;-5)}{\sqrt{34}}$.</p>` },
-      { titulo: 'Reta tangente a uma curva de nível', tipo: 'gradiente', resposta: 'y = x - 2', tipoResp: 'eq', modelo: 'nivel', estado: { f: 'x^2-xy+y^2', p: [1, -1] },
-        enunciado: R`<p>Determine a reta tangente à curva $x^2-xy+y^2=3$ no ponto $(1;-1)$.</p>`,
-        dicas: [R`O gradiente de $f=x^2-xy+y^2$ é perpendicular à curva.`],
-        passos: [R`$\nabla f=(2x-y;\,-x+2y)$, logo $\nabla f(1;-1)=(3;-3)$.`, R`Reta: $3(x-1)-3(y+1)=0$, isto é, $y=x-2$.`],
-        solucao: R`<p>$y=x-2$.</p>` },
+      X('reta', { a: -1, b: 1, p1: 1, p2: -1 }),
+      X('limex', { v: 1, k: 1, c: 2, m: 2 }),
+      X('dcampo', { a: 1, b: -2, p1: 1, p2: 2, v1: 1, v2: -1 }),
     ],
-    geradores: {
+    geradores: Object.assign(G, {
       ramos() {
         const [p, q] = C.escolher([[1, 2], [2, 1], [2, 2], [1, 3], [3, 1]]);
         const deg = p + q, xp = p === 1 ? 'x' : 'x^{' + p + '}', yq = q === 1 ? 'y' : 'y^{' + q + '}', src = (p === 1 ? 'x' : 'x^' + p) + (q === 1 ? 'y' : 'y^' + q);
@@ -112,7 +156,7 @@
       },
       cadeia() {
         const a = C.ri(-4, 4), b = C.ri(-4, 4);
-        return { titulo: 'Regra da cadeia com f abstrata', tipo: 'regra da cadeia', resposta: `(${2 * a + b};${b - a})`,
+        return { titulo: 'Regra da cadeia com f abstrata', tipo: 'regra da cadeia', resposta: `(${2 * a + b};${b - a})`, _p: { a, b },
           enunciado: R`<p>Seja $f:\mathbb R^2\to\mathbb R$ diferenciável com $\nabla f(0;1)=(${a};${b})$ e $h(x;y)=f(x^2-y,\ xy)$. Calcule $\nabla h(1;1)$.</p>`,
           dicas: [R`Em $(1;1)$, $(u;v)=(x^2-y;\,xy)=(0;1)$.`],
           passos: [R`$\frac{\partial h}{\partial x}=f_u\cdot2x+f_v\cdot y=${a}\cdot2+(${b})\cdot1=${2 * a + b}$.`, R`$\frac{\partial h}{\partial y}=f_u\cdot(-1)+f_v\cdot x=-(${a})+(${b})=${b - a}$.`],
@@ -120,7 +164,7 @@
       },
       plano() {
         const a = C.ri(1, 4), b = C.ri(1, 4), d = 1 + a + b;
-        return { titulo: 'Plano tangente e reta normal', tipo: 'superfície de nível', resposta: `x+${a}y+${b}z=${d}`, tipoResp: 'eq',
+        return { titulo: 'Plano tangente e reta normal', tipo: 'superfície de nível', resposta: `x+${a}y+${b}z=${d}`, tipoResp: 'eq', _p: { a, b },
           enunciado: R`<p>Determine o plano tangente e a reta normal à superfície $x^2+${a === 1 ? '' : a}y^2+${b === 1 ? '' : b}z^2=${d}$ no ponto $(1;1;1)$. Na caixa de resposta, escreva a equação do plano.</p>`,
           dicas: [R`O gradiente de $F=x^2+${a === 1 ? '' : a}y^2+${b === 1 ? '' : b}z^2$ é normal à superfície.`],
           passos: [R`$\nabla F(1;1;1)=(2;\,${2 * a};\,${2 * b})$.`, R`Plano: $(x-1)+${a === 1 ? '' : a}(y-1)+${b === 1 ? '' : b}(z-1)=0$, isto é, $x+${a === 1 ? '' : a}y+${b === 1 ? '' : b}z=${d}$.`, R`Reta normal: $(1;1;1)+t(1;${a};${b})$.`],
@@ -128,12 +172,12 @@
       },
       direcao() {
         const a = C.ri(1, 4), gx = 2 + a, gy = a, n2 = gx * gx + gy * gy;
-        return { titulo: 'Direção de maior crescimento', tipo: 'gradiente',
-          enunciado: R`<p>Seja $f(x;y)=x^2+${a === 1 ? '' : a}xy$. Em $(1;1)$, qual é a direção de maior crescimento de $f$ e qual é essa taxa? Em que direções a derivada direcional é nula?</p>`,
+        return { titulo: 'Direção de maior crescimento', tipo: 'gradiente', resposta: `sqrt(${n2})`, _p: { a },
+          enunciado: R`<p>Seja $f(x;y)=x^2+${a === 1 ? '' : a}xy$. Em $(1;1)$, qual é a direção de maior crescimento de $f$ e qual é essa taxa? Em que direções a derivada direcional é nula? Na caixa, escreva a taxa máxima.</p>`,
           dicas: [R`$\frac{\partial f}{\partial v}=\nabla f\cdot v$.`],
           passos: [R`$\nabla f=(2x+${a === 1 ? '' : a}y;\,${a === 1 ? '' : a}x)$, logo $\nabla f(1;1)=(${gx};${gy})$.`, R`Maior crescimento: $v=\frac{(${gx};${gy})}{\sqrt{${n2}}}$, taxa $\sqrt{${n2}}$.`, R`Derivada nula: $v=\pm\frac{(${gy};-${gx})}{\sqrt{${n2}}}$.`],
           solucao: R`<p>$v=\frac{(${gx};${gy})}{\sqrt{${n2}}}$, taxa $\sqrt{${n2}}$; nula em $\pm\frac{(${gy};-${gx})}{\sqrt{${n2}}}$.</p>` };
       },
-    },
+    }),
   });
 })();

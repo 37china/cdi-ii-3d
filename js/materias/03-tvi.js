@@ -1,6 +1,81 @@
 /* Programa · 3. Teorema de valor intermédio. */
 (function () {
   const R = String.raw, C = window.CDI;
+  const P8 = ['(1;0)', R`\big(\tfrac{\sqrt2}2;\tfrac{\sqrt2}2\big)`, '(0;1)', R`\big(-\tfrac{\sqrt2}2;\tfrac{\sqrt2}2\big)`, '(-1;0)', R`\big(-\tfrac{\sqrt2}2;-\tfrac{\sqrt2}2\big)`, '(0;-1)', R`\big(\tfrac{\sqrt2}2;-\tfrac{\sqrt2}2\big)`];
+  const fr = (p, q = 1) => { const m = (a, b) => (b ? m(b, a % b) : Math.abs(a)), d = m(p, q) * (q < 0 ? -1 : 1); p /= d; q /= d; return q === 1 ? String(p) : `${p}/${q}`; };
+  const VARS = ['x', 'y', 'z'];
+  const G = {
+    circ(p) {
+      p = p || (() => { for (;;) { const n = C.ri(3, 5), js = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - 0.5).slice(0, n).sort((a, b) => a - b), vals = js.map(() => C.riNZ(-5, 5)); if (vals.some((v, i) => v * vals[(i + 1) % n] < 0)) return { js, vals }; } })();
+      const n = p.js.length, muda = p.vals.map((v, i) => v * p.vals[(i + 1) % n] < 0), z = muda.filter(Boolean).length;
+      const lst = p.js.map((j, i) => R`$f${P8[j]}=${p.vals[i]}$`).join(', ');
+      const arcos = p.js.map((j, i) => R`de $${P8[j]}$ a $${P8[p.js[(i + 1) % n]]}$ (${muda[i] ? 'muda de sinal' : 'não muda'})`).join('; ');
+      return { titulo: n === 2 ? 'Dois zeros numa circunferência' : 'Zeros numa circunferência', tipo: 'valor intermédio', resposta: String(z), _p: p,
+        enunciado: R`<p>$f:\mathbb R^2\to\mathbb R$ é contínua e, em pontos da circunferência $x^2+y^2=1$, ${lst}. Qual é o maior número de zeros de $f$ nessa circunferência que se pode garantir? Justifique.</p>`,
+        dicas: [R`Os pontos dados partem a circunferência em arcos. Em cada arco, $f\circ\gamma$ é uma função contínua de uma variável.`, R`Bolzano dá um zero em cada arco cujos extremos têm sinais contrários.`],
+        passos: [R`Pela ordem em que aparecem na circunferência, os pontos dão ${n} arcos: ${arcos}.`, R`Num arco $\gamma:[a;b]\to S^1$ com $f(\gamma(a))$ e $f(\gamma(b))$ de sinais contrários, $f\circ\gamma$ é contínua e Bolzano dá um zero no interior do arco.`, R`Os interiores dos arcos não se tocam, logo esses zeros são diferentes: pelo menos $${z}$.`, R`Não se garante mais: há funções contínuas com exatamente $${z}$ zeros que tomam estes valores (por exemplo, interpolando linearmente no ângulo).`],
+        solucao: R`<p>Garantem-se $${z}$ zeros, um em cada arco onde $f$ muda de sinal.</p>` };
+    },
+    partido(p) {
+      p = p || (() => { const v = C.ri(1, 3); return { v, r: v === 3 ? C.ri(2, 3) : C.ri(1, 3), h: C.ri(-2, 2) }; })();
+      const V = {
+        1: { g: R`x^2+y^2-${p.r * p.r}`, A: '(0;0)', B: `(${p.r + 1};0)`, fA: C.frac(-1, p.r * p.r), fB: C.frac(1, 2 * p.r + 1), S: R`a circunferência $x^2+y^2=${p.r * p.r}$` },
+        2: { g: R`${C.menos('y', p.h)}-x^2`, A: `(0;${p.h - 1})`, B: `(0;${p.h + 1})`, fA: '-1', fB: '1', S: R`a parábola $y=x^2${p.h ? (p.h > 0 ? '+' : '') + p.h : ''}$` },
+        3: { g: R`\tfrac{x^2}{${p.r * p.r}}+y^2-1`, A: '(0;0)', B: `(${p.r + 1};0)`, fA: '-1', fB: C.frac(p.r * p.r, 2 * p.r + 1), S: R`a elipse $\frac{x^2}{${p.r * p.r}}+y^2=1$` },
+      }[p.v];
+      return { titulo: 'Quando o domínio está partido', tipo: 'contraexemplo', _p: p,
+        enunciado: R`<p>Seja $f(x;y)=\dfrac{1}{${V.g}}$ no conjunto $D$ onde o denominador não se anula. Tem-se $f${V.A}=${V.fA}$ e $f${V.B}=${V.fB}$. Existe $(x;y)\in D$ com $f(x;y)=0$? Isto contradiz o teorema do valor intermédio?</p>`,
+        dicas: [R`Uma fração com numerador $1$ pode anular-se?`, R`Verifica as hipóteses: $D$ é conexo por arcos?`],
+        passos: [R`$f$ nunca se anula (o numerador é $1$).`, R`$f$ é contínua em $D$. Mas $D$ não é conexo por arcos: seja $g(x;y)=${V.g}$; se $\gamma$ fosse um caminho em $D$ de $${V.A}$ a $${V.B}$, $g\circ\gamma$ seria contínua com $g<0$ no início e $g>0$ no fim, e anular-se-ia, isto é, $\gamma$ passaria por um ponto ${V.S.replace(/^a /, 'da ')}, que está fora de $D$.`, R`Não há contradição: falha uma hipótese do teorema.`],
+        solucao: R`<p>Não existe; não há contradição porque $D$ não é conexo por arcos (${V.S} separa os dois pontos).</p>` };
+    },
+    imagem(p) {
+      const L = [[[1, 1, 1], R`\sqrt3`, 'sqrt(3)'], [[2, 1, 2], '3', '3'], [[1, -2, 2], '3', '3'], [[3, 4], '5', '5'], [[1, 1], R`\sqrt2`, 'sqrt(2)'], [[1, -1], R`\sqrt2`, 'sqrt(2)'], [[2, 3, 6], '7', '7'], [[1, 0, 1], R`\sqrt2`, 'sqrt(2)'], [[1, 2], R`\sqrt5`, 'sqrt(5)'], [[4, -3], '5', '5']];
+      p = p || { i: C.ri(0, L.length - 1) };
+      const [a, NT, NS] = L[p.i], n = a.length, vs = VARS.slice(0, n), num = C.soma(a.map((c, i) => [c, vs[i]])), den = '1+' + vs.map((v) => v + '^2').join('+');
+      const sp = n === 3 ? 'p' : 'p', dom = n === 3 ? R`\mathbb R^3` : R`\mathbb R^2`;
+      const pmax = '(' + a.map((c) => (NS.startsWith('sqrt') ? (c ? R`\tfrac{${c}}{${NT}}` : '0') : C.frac(c, +NT))).join(';') + ')';
+      return { titulo: 'A imagem de uma função', tipo: 'imagem', resposta: [`-${NS}/2`, `${NS}/2`], modelo: 'desenhar', estado: { f: `(${num})/(${den})`, c: 0.5, L: 2 }, _p: p,
+        enunciado: R`<p>Determine a imagem de $f(${vs.join(';')})=\dfrac{${num}}{${den}}$, $(${vs.join(';')})\in${dom}$. Na caixa, escreva o mínimo e o máximo de $f$.</p>`,
+        dicas: [R`Majora $|${num}|$ com Cauchy–Schwarz: $|a\cdot ${sp}|\le\|a\|\,\|${sp}\|$, com $a=(${a.join(';')})$.`, R`$\frac{r}{1+r^2}\le\frac12$ para $r\ge0$, porque $(1-r)^2\ge0$.`, R`A imagem é um intervalo (TVI). Vê se os extremos são atingidos.`],
+        passos: [R`$\|a\|=${NT}$, logo $|f(${sp})|\le\frac{${NT}\,r}{1+r^2}\le\frac{${NT}}{2}$, com $r=\|${sp}\|$.`, R`Em $${sp}=\frac{a}{\|a\|}=${pmax}$ (com $r=1$): $f=\frac{${NT}}{2}$. Em $-${sp}$: $-\frac{${NT}}{2}$.`, R`$f$ é contínua em $${dom}$, que é conexo por arcos: a imagem é um intervalo que contém $\pm\frac{${NT}}{2}$ e está contido em $\big[-\frac{${NT}}2;\frac{${NT}}2\big]$.`],
+        solucao: R`<p>$f(${dom})=\big[-\frac{${NT}}{2};\frac{${NT}}{2}\big]$.</p>` };
+    },
+    bissec(p) {
+      p = p || (() => { for (;;) { const a = C.ri(1, 3), b = C.ri(1, 3), c = C.ri(1, a + b); const h = (t) => t ** 3 + b * t * t + a * t - c; if ([0.25, 0.5, 0.75].every((t) => Math.abs(h(t)) > 1e-9)) return { a, b, c }; } })();
+      const { a, b, c } = p, f = C.soma([[1, 'x^3'], [b, 'xy'], [a, 'y']]), ht = C.soma([[1, 't^3'], [b, 't^2'], [a, 't'], [-c, '']]);
+      const h2 = (1 + 2 * b + 4 * a - 8 * c) / 8, lo1 = h2 > 0 ? 0 : 0.5, m2 = lo1 + 0.25, hm2 = m2 ** 3 + b * m2 * m2 + a * m2 - c, lo = hm2 > 0 ? lo1 : m2;
+      const hq = (t4) => C.frac(t4 ** 3 + 4 * b * t4 * t4 + 16 * a * t4 - 64 * c, 64); /* h(t4/4) */
+      const sg = (v) => (v > 0 ? '>0' : '<0'), q = (x) => fr(Math.round(x * 4), 4), qT = (x) => C.frac(Math.round(x * 4), 4);
+      return { titulo: 'Localizar a solução por bisseção', tipo: 'valor intermédio', resposta: `${q(lo)}; ${q(lo + 0.25)}`, _p: p,
+        enunciado: R`<p>Seja $f(x;y)=${f}$. Mostre que $f(x;y)=${c}$ tem uma solução no segmento de $(0;0)$ a $(1;1)$. Com $\gamma(t)=(t;t)$, faça duas bisseções em $[0;1]$ e indique um intervalo de comprimento $\frac14$ onde está o $t$ dessa solução (escreva os dois extremos).</p>`,
+        dicas: [R`$h(t)=f(\gamma(t))-${c}$ é contínua; vê os sinais em $0$ e em $1$.`, R`Bisseção: calcula $h$ no ponto médio e fica com a metade onde $h$ muda de sinal.`],
+        passos: [R`$h(t)=${ht}$, contínua, com $h(0)=-${c}<0$ e $h(1)=${1 + a + b - c}>0$: Bolzano dá uma solução em $]0;1[$. ($h'(t)=3t^2+${2 * b}t+${a}>0$, por isso é única.)`, R`$h\big(\tfrac12\big)=${C.frac(1 + 2 * b + 4 * a - 8 * c, 8)}${sg(h2)}$: a solução está em $\big[${qT(lo1)};${qT(lo1 + 0.5)}\big]$.`, R`$h\big(${qT(m2)}\big)=${hq(m2 * 4)}${sg(hm2)}$: a solução está em $\big[${qT(lo)};${qT(lo + 0.25)}\big]$.`],
+        solucao: R`<p>A solução tem $t\in\big[${qT(lo)};${qT(lo + 0.25)}\big]$.</p>` };
+    },
+    antip(p) {
+      const L = [[3, 4], [4, -3], [-3, 4], [0, 2], [2, 0], [5, 12], [12, -5], [1, 0], [0, -1], [-4, 3], [6, 8]];
+      p = p || (() => { const [a, b] = C.escolher(L); return { a, b, c: C.ri(-2, 2), d: C.ri(-2, 2), e: C.ri(-3, 3) }; })();
+      const { a, b, c, d, e } = p, n = Math.hypot(a, b), f = C.soma([[c, 'x^2'], [a, 'x'], [b, 'y'], [d, 'y^2'], [e, '']]);
+      const P = [[b, -a], [-b, a]], pts = P.map(([u, v]) => `(${fr(u, n)};${fr(v, n)})`), ptT = P.map(([u, v]) => `(${C.frac(u, n)};${C.frac(v, n)})`);
+      return { titulo: 'Pontos antípodas com o mesmo valor', tipo: 'valor intermédio', resposta: pts.join(';'), _p: p,
+        enunciado: R`<p>a) Mostre que, se $g:\mathbb R^2\to\mathbb R$ é contínua, existe um ponto $P$ da circunferência $x^2+y^2=1$ com $g(P)=g(-P)$.</p><p>b) Para $f(x;y)=${f}$, determine todos os pontos $P$ da circunferência com $f(P)=f(-P)$.</p>`,
+        dicas: [R`a) Estuda $h(\theta)=g(\cos\theta;\operatorname{sen}\theta)-g(-\cos\theta;-\operatorname{sen}\theta)$ em $[0;\pi]$. Compara $h(0)$ com $h(\pi)$.`, R`b) Em $f(P)-f(-P)$ os termos pares ($x^2$, $y^2$, constantes) cancelam-se.`],
+        passos: [R`a) $h$ é contínua e $h(\pi)=g(-1;0)-g(1;0)=-h(0)$. Se $h(0)=0$, serve $P=(1;0)$; senão, $h(0)$ e $h(\pi)$ têm sinais contrários e Bolzano dá $\theta_0$ com $h(\theta_0)=0$.`, R`b) $f(x;y)-f(-x;-y)=2(${C.soma([[a, 'x'], [b, 'y']])})$.`, R`Na circunferência, $${C.soma([[a, 'x'], [b, 'y']])}=0$ dá $(x;y)=\pm\frac{(${b};${-a})}{${n}}$.`, R`Pontos: $${ptT[0]}$ e $${ptT[1]}$.`],
+        solucao: R`<p>b) $P=${ptT[0]}$ ou $P=${ptT[1]}$.</p>` };
+    },
+    esfera(p) {
+      const L = [[[1, 2, 2], 3], [[2, 1, 2], 3], [[2, 2, 1], 3], [[2, 3, 6], 7], [[3, 6, 2], 7], [[6, 2, 3], 7], [[1, 4, 8], 9], [[4, 4, 7], 9], [[8, 4, 1], 9]];
+      p = p || (() => { const [q, N] = C.escolher(L), s = q.map((x) => x * C.escolher([1, -1])), r = N === 3 ? C.ri(1, 2) : 1; return { q: s, N, r, m: r + C.ri(1, 2) }; })();
+      const { q, N, r, m } = p, R2 = (r * N) ** 2, B = q.map((x) => m * x), X = q.map((x) => r * x);
+      return { titulo: 'Um caminho que tem de cortar uma esfera', tipo: 'valor intermédio', resposta: `(${X.join(';')})`, _p: p,
+        enunciado: R`<p>Seja $S=\{(x;y;z):\ x^2+y^2+z^2=${R2}\}$. Mostre que qualquer caminho de $A=(0;0;0)$ a $B=(${B.join(';')})$ corta $S$. Em que ponto é que o segmento $[A;B]$ corta $S$?</p>`,
+        dicas: [R`Aplica o TVI a $g(x;y;z)=x^2+y^2+z^2-${R2}$ ao longo do caminho.`, R`O segmento é $\gamma(t)=tB$, $t\in[0;1]$.`],
+        passos: [R`$g$ é contínua, $g(A)=-${R2}<0$ e $g(B)=${m * m * N * N}-${R2}>0$.`, R`Se $\gamma:[0;1]\to\mathbb R^3$ é um caminho de $A$ a $B$, $g\circ\gamma$ é contínua e muda de sinal: há $t_0$ com $g(\gamma(t_0))=0$, isto é, $\gamma(t_0)\in S$.`, R`No segmento: $g(tB)=${m * m * N * N}t^2-${R2}=0$ dá $t=${C.frac(r, m)}$.`, R`Ponto: $${C.frac(r, m)}\,B=(${X.join(';')})$.`],
+        solucao: R`<p>Corta $S$ em $(${X.join(';')})$.</p>` };
+    },
+  };
+  const X = (k, p) => Object.assign({ gerar: k }, G[k](p));
   C.materia({
     id: 'tvi', ordem: 3, grupo: 'Cálculo diferencial', curto: 'Valor intermédio',
     titulo: 'Teorema do valor intermédio',
@@ -37,28 +112,19 @@
         dicas: [R`Parametriza o segmento: $\gamma(t)=(t;t)$, $t\in[0;1]$.`, R`Aplica Bolzano a $h(t)=f(\gamma(t))-1$.`],
         passos: [R`$h(t)=t^3+t^3+t^2-1=2t^3+t^2-1$, contínua em $[0;1]$.`, R`$h(0)=-1<0$ e $h(1)=2>0$.`, R`Por Bolzano existe $t_0\in\,]0;1[$ com $h(t_0)=0$: o ponto $(t_0;t_0)$ é solução.`],
         solucao: R`<p>$h(t)=2t^3+t^2-1$ passa de $-1$ a $2$ em $[0;1]$: há $t_0$ com $h(t_0)=0$, e $(t_0;t_0)$ é solução.</p>` },
-      { titulo: 'Dois zeros numa circunferência', tipo: 'valor intermédio',
-        enunciado: R`<p>$f:\mathbb R^2\to\mathbb R$ é contínua, $f(1;0)=-1$ e $f(0;1)=3$. Mostre que $f$ se anula em pelo menos <b>dois</b> pontos da circunferência $x^2+y^2=1$.</p>`,
-        dicas: [R`Há dois arcos da circunferência que ligam $(1;0)$ a $(0;1)$.`],
-        passos: [R`Arco 1: $\gamma_1(t)=(\cos t;\operatorname{sen}t)$, $t\in[0;\frac\pi2]$. Arco 2: $\gamma_2(t)=(\cos t;\operatorname{sen}t)$, $t\in[\frac\pi2;2\pi]$ (dá a volta pelo outro lado).`, R`Em cada arco, $h_i=f\circ\gamma_i$ é contínua e muda de sinal entre $-1$ e $3$.`, R`Bolzano dá um zero em cada arco. Os arcos só se tocam em $(1;0)$ e $(0;1)$, onde $f\ne0$: os dois zeros são diferentes.`],
-        solucao: R`<p>Um zero em cada um dos dois arcos que ligam $(1;0)$ a $(0;1)$; são distintos porque os arcos só partilham os extremos.</p>` },
-      { titulo: 'Quando o domínio está partido', tipo: 'contraexemplo',
-        enunciado: R`<p>Seja $f(x;y)=\dfrac{1}{x^2+y^2-1}$ em $D=\{(x;y): x^2+y^2\ne1\}$. Tem-se $f(0;0)=-1$ e $f(2;0)=\frac13$. Existe $(x;y)\in D$ com $f(x;y)=0$? Isto contradiz o teorema do valor intermédio?</p>`,
-        dicas: [R`Uma fração com numerador $1$ pode anular-se?`, R`Verifica as hipóteses: $D$ é conexo por arcos?`],
-        passos: [R`$f$ nunca se anula (o numerador é $1$).`, R`$f$ é contínua em $D$, mas $D$ não é conexo por arcos: um caminho de $(0;0)$ a $(2;0)$ tem de atravessar $x^2+y^2=1$ (aplica o TVI a $x^2+y^2$ ao longo do caminho).`, R`Não há contradição: falha uma hipótese.`],
-        solucao: R`<p>Não existe; não há contradição porque $D$ não é conexo por arcos.</p>` },
+      X('circ', { js: [0, 2], vals: [-1, 3] }),
+      X('partido', { v: 1, r: 1, h: 0 }),
       { titulo: 'Um valor atingido numa bola', tipo: 'valor intermédio', gerar: 'bola',
         enunciado: R`<p>Mostre que existe $(x;y)$ com $x^2+y^2<1$ e $xe^{y}-y=\frac12$.</p>`,
         dicas: [R`Procura dois pontos da bola onde $f-\frac12$ tenha sinais contrários.`],
         passos: [R`$f(0;0)=0<\frac12$ e $f(0{,}9;0)=0{,}9>\frac12$.`, R`O segmento entre eles está na bola, que é conexa por arcos; $f$ é contínua.`, R`Pelo teorema do valor intermédio há um ponto do segmento com $f=\frac12$.`],
         solucao: R`<p>Entre $(0;0)$ ($f=0$) e $(0{,}9;0)$ ($f=0{,}9$) há um ponto com $f=\frac12$.</p>` },
-      { titulo: 'A imagem de uma função', tipo: 'imagem', modelo: 'desenhar', estado: { f: '(x+y+z)/(1+x^2+y^2+z^2)', c: 0.5, L: 2 },
-        enunciado: R`<p>Determine a imagem de $f(x;y;z)=\dfrac{x+y+z}{1+x^2+y^2+z^2}$, $(x;y;z)\in\mathbb R^3$.</p>`,
-        dicas: [R`Majora $|x+y+z|$ com Cauchy–Schwarz: $|x+y+z|\le\sqrt3\,\|p\|$.`, R`$\frac{r}{1+r^2}\le\frac12$ para $r\ge0$.`, R`A imagem é um intervalo (TVI). Vê se os extremos são atingidos.`],
-        passos: [R`$|f(p)|\le\frac{\sqrt3\,r}{1+r^2}\le\frac{\sqrt3}{2}$, com $r=\|p\|$.`, R`Em $p=\big(\frac1{\sqrt3};\frac1{\sqrt3};\frac1{\sqrt3}\big)$: $f=\frac{\sqrt3}{1+1}=\frac{\sqrt3}2$. Com $-p$: $-\frac{\sqrt3}2$.`, R`$f$ é contínua em $\mathbb R^3$, que é conexo por arcos: a imagem é um intervalo que contém $\pm\frac{\sqrt3}2$ e está contido em $\big[-\frac{\sqrt3}2;\frac{\sqrt3}2\big]$.`],
-        solucao: R`<p>$f(\mathbb R^3)=\big[-\frac{\sqrt3}{2};\frac{\sqrt3}{2}\big]$.</p>` },
+      X('imagem', { i: 0 }),
+      X('bissec', { a: 1, b: 1, c: 1 }),
+      X('antip', { a: 3, b: 4, c: 1, d: 0, e: 0 }),
+      X('esfera', { q: [1, 2, 2], N: 3, r: 1, m: 2 }),
     ],
-    geradores: {
+    geradores: Object.assign(G, {
       segmento() {
         const a = C.ri(1, 3), b = C.ri(1, 3), c = C.ri(1, 2);
         const k = c + 1, hum = a + b + 1 - k;
@@ -76,6 +142,6 @@
           passos: [R`$f(0;0)=0<${C.frac(v[0], v[1])}$ e $f(0{,}9;0)=0{,}9>${C.frac(v[0], v[1])}$.`, R`O segmento entre eles está na bola; $f$ é contínua.`, R`Pelo TVI há um ponto do segmento com $f=${C.frac(v[0], v[1])}$.`],
           solucao: R`<p>Entre $(0;0)$ e $(0{,}9;0)$ há um ponto com $f=${C.frac(v[0], v[1])}$.</p>` };
       },
-    },
+    }),
   });
 })();

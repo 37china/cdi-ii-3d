@@ -342,4 +342,12 @@
   CDI.frac = (p, q = 1) => { if (q < 0) { p = -p; q = -q; } const d = mdc(p, q) || 1; p /= d; q /= d; return q === 1 ? String(p) : (p < 0 ? '-' : '') + '\\frac{' + Math.abs(p) + '}{' + q + '}'; };
   /* termo c·s com sinal (o primeiro termo não leva «+») */
   CDI.termo = (c, s = '', primeiro = false) => { if (c === 0) return ''; const a = Math.abs(c); return (c < 0 ? '-' : primeiro ? '' : '+') + (s && a === 1 ? '' : String(a)) + s; };
+  /* soma de termos [[c, s], …] com os sinais certos; '0' se todos forem nulos */
+  CDI.soma = (ts) => { let o = ''; ts.forEach(([c, s]) => { o += CDI.termo(c, s, !o); }); return o || '0'; };
+  /* número entre parêntesis quando é negativo (para substituir numa fórmula) */
+  CDI.par = (n) => (n < 0 ? '(' + n + ')' : String(n));
+  /* x - a, com o sinal certo: CDI.menos('x', -2) = 'x+2', CDI.menos('x', 0) = 'x' */
+  CDI.menos = (v, a) => (a === 0 ? v : v + (a > 0 ? '-' : '+') + Math.abs(a));
+  /* inteiro ao acaso diferente de zero */
+  CDI.riNZ = (a, b) => { let n = 0; while (n === 0) n = CDI.ri(a, b); return n; };
 })();
