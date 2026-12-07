@@ -541,6 +541,11 @@
         const v = sup3.get(k);
         if (v && v.n >= n) return v.p;
         if (sup3.size > 20) sup3.clear();
+        if (CDI.calc && CDI.calc.disponivel()) {
+          const r = CDI.calc.superficies(O.C.src, L, n, () => { if (!M._morto) M.atualizar(); });
+          if (r) { sup3.set(k, { p: r.pecas, n }); return r.pecas; }
+          if (CDI.calc.disponivel()) { if (!v) sup3.set(k, { p: CJ.fronteira3(O.C, L, 12), n: 12 }); return sup3.get(k).p; }
+        }
         const p = CJ.fronteira3(O.C, L, n);
         sup3.set(k, { p, n });
         return p;

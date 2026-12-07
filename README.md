@@ -27,6 +27,8 @@ Em **Ferramentas** há ainda o **Laboratório** com todos os modelos (com pesqui
 
 - **Laboratório livre:** escreves vários objetos como no caderno (funções, conjuntos, curvas, pontos, campos) e a app desenha-os juntos em 2D e 3D; «Calcular ▾» dá o gradiente, a derivada direcional, o plano tangente, Taylor, pontos críticos, tabelas de valores, integrais, comprimento, trabalho, áreas, volumes e o tipo de cónica ou quádrica, com a forma exata quando não há dúvida.
 - **Conjuntos:** escrever, ver, classificar, operar e integrar conjuntos em ℝ, ℝ² e ℝ³.
+- **Teste-relâmpago:** perguntas de várias matérias, muitas geradas na hora, com tempo; a app corrige no fim e mostra as resoluções.
+- **Soluções para rever:** todos os exercícios, respostas e resoluções numa página que se imprime, para um professor ou colega rever.
 
 ## Três modos
 

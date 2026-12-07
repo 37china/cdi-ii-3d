@@ -3,7 +3,7 @@
   const R = String.raw, C = window.CDI;
   const VORT = '(-y/(x^2+y^2); x/(x^2+y^2))';
   C.materia({
-    id: 'tfc', ordem: 9, grupo: 'Cálculo integral', curto: 'TFC para integrais de linha',
+    id: 'tfc', ordem: 9, grupo: 'Cálculo integral', curto: 'TFC para integrais de linha', paginas: 'p. 52',
     titulo: 'Teorema fundamental do cálculo para integrais de linha',
     resumo: R`Se $F=\nabla\varphi$, o trabalho de $A$ a $B$ é $\varphi(B)-\varphi(A)$ e não depende do caminho; e o recíproco.`,
     modelos: ['novo2.trabalho', 'green.potencial'],

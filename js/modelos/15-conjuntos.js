@@ -75,14 +75,22 @@
       const kE = JSON.stringify(S[id]);
       if (kE !== ke || !ev) { ev = CJ.extensao(C); ke = kE; }
       const ext = ev, L = ext.L * (S[zoom] || 1);
-      cv = { C, ext, L, s: 1.5 / L, p3: null, int3: null, comp: null };
+      cv = { C, ext, L, s: 1.5 / L, p3: null, int3: null, comp: null, M };
       ck = k;
       return cv;
     };
   }
+  /* superfícies da fronteira: no Worker quando há (uma versão grossa enquanto se espera), senão aqui */
   const superficies = (I) => {
     const n = CDI.aMexer && CDI.aMexer() ? 16 : 32;
-    if (!I.p3 || (I.p3n || 32) < n) { I.p3 = CJ.fronteira3(I.C, I.L, n); I.p3n = n; I.int3 = CJ.intersecoes(I.C, I.p3); }
+    if (I.p3 && (I.p3n || 32) >= n) return I.p3;
+    const usaW = I.M && CDI.calc && CDI.calc.disponivel() && I.C.src;
+    if (usaW) {
+      const r = CDI.calc.superficies(I.C.src, I.L, n, () => { if (!I.M._morto) I.M.atualizar(); });
+      if (r) { I.p3 = r.pecas; I.int3 = r.int3; I.p3n = n; return I.p3; }
+      if (CDI.calc.disponivel()) { if (!I.p3) { I.p3 = CJ.fronteira3(I.C, I.L, 12); I.p3n = 12; I.int3 = CJ.intersecoes(I.C, I.p3); } return I.p3; }
+    }
+    I.p3 = CJ.fronteira3(I.C, I.L, n); I.p3n = n; I.int3 = CJ.intersecoes(I.C, I.p3);
     return I.p3;
   };
   function vista3(C3, I, S, cor, o = {}) {

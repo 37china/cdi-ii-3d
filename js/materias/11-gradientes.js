@@ -3,7 +3,7 @@
   const R = String.raw, C = window.CDI;
   const VORT = '(-y/(x^2+y^2); x/(x^2+y^2))';
   C.materia({
-    id: 'gradientes', ordem: 11, grupo: 'Cálculo integral', curto: 'Campos gradientes',
+    id: 'gradientes', ordem: 11, grupo: 'Cálculo integral', curto: 'Campos gradientes', paginas: 'pp. 50 e 52',
     titulo: 'Campos vetoriais gradientes de campos escalares',
     resumo: R`Quando é que $F=\nabla\varphi$: campos fechados, domínios simplesmente conexos, o vórtice e como calcular o potencial.`,
     modelos: ['novo2.trabalho', 'green.potencial', 'novo.vetorial'],

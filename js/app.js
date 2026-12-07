@@ -104,6 +104,43 @@
     }, 'image/png');
   };
 
+  /* superfícies de conjuntos em ℝ³ calculadas num Worker; a última pedida ganha (as antigas são abandonadas).
+     Sem Worker (por exemplo, ao abrir o ficheiro diretamente no disco), os modelos fazem a conta na página. */
+  CDI.calc = (() => {
+    let w = null, ok = typeof Worker !== 'undefined', seq = 0, pend = null;
+    const cache = new Map();
+    const novo = () => {
+      try {
+        w = new Worker('js/calc-worker.js?v=5');
+        w.onmessage = (e) => {
+          const { id, pecas, int3, erro } = e.data;
+          if (!pend || pend.id !== id) return;
+          const p = pend; pend = null;
+          if (cache.size > 30) cache.clear();
+          cache.set(p.k, erro ? { erro } : { pecas, int3 });
+          p.depois();
+        };
+        w.onerror = (e) => { e.preventDefault && e.preventDefault(); ok = false; if (w) w.terminate(); w = null; const p = pend; pend = null; if (p) p.depois(); };
+      } catch (e) { ok = false; w = null; }
+    };
+    return {
+      disponivel: () => ok,
+      superficies(src, L, n, depois) {
+        const k = src + '|' + L + '|' + n;
+        const c = cache.get(k);
+        if (c) return c.erro ? null : c;
+        if (!ok) return null;
+        if (pend && pend.k === k) return null;
+        if (pend && w) { w.terminate(); w = null; } // pedido novo: abandona o antigo
+        if (!w) novo();
+        if (!w) return null;
+        pend = { id: ++seq, k, depois };
+        w.postMessage({ id: pend.id, src, L, n });
+        return null;
+      },
+    };
+  })();
+
   /* enquanto se arrasta uma barra, os modelos pesados podem desenhar mais grosso; no fim, volta a resolução toda */
   let ultMexe = 0;
   CDI.aMexer = () => performance.now() - ultMexe < 300;
@@ -410,6 +447,11 @@
         a.dataset.id = 'laboratorio';
         a.innerHTML = '<span class="num">◈</span><span>Laboratório (todos os modelos)</span>';
         nav.appendChild(a);
+        const t = el('a', 'item fer');
+        t.href = '#/teste';
+        t.dataset.id = 'teste';
+        t.innerHTML = '<span class="num">⏱</span><span>Teste-relâmpago</span>';
+        nav.appendChild(t);
       }
       ms.forEach((m) => {
         const a = el('a', 'item' + (m.icone ? ' fer' : ''));
@@ -493,6 +535,10 @@
         a.href = '#/laboratorio';
         a.innerHTML = '<span class="num">◈</span><b>Laboratório</b><span>Todos os modelos de todas as matérias, com pesquisa.</span>';
         grid.appendChild(a);
+        const t = el('a', 'mcard');
+        t.href = '#/teste';
+        t.innerHTML = '<span class="num">⏱</span><b>Teste-relâmpago</b><span>Perguntas de várias matérias, geradas na hora e com tempo; a app corrige no fim.</span>';
+        grid.appendChild(t);
       }
       ms.forEach((m) => {
         const a = el('a', 'mcard');
@@ -532,6 +578,7 @@
       }).catch(() => { msg.textContent = 'Este ficheiro não é um progresso exportado pela app.'; });
     };
     w.appendChild(dados);
+    w.appendChild(el('p', 'priv', 'Para professores e colegas que queiram ajudar: <a href="#/solucoes">todas as soluções numa página</a>, para rever.'));
     corpo.appendChild(w);
     fecharMenu();
     window.scrollTo(0, 0);
@@ -539,6 +586,8 @@
 
   function abrir(r) {
     if (r.id === 'laboratorio') return labGeral();
+    if (r.id === 'teste') return teste();
+    if (r.id === 'solucoes') return solucoes();
     const m = CDI.materias.find((x) => x.id === r.id);
     if (!m) return inicio();
     document.body.classList.remove('home');
@@ -713,7 +762,16 @@
       cab.innerHTML = `<span>Controlos</span><button type="button" class="btn fino" data-repor title="Voltar ao estado inicial do modelo">↺ Repor</button><button type="button" class="btn fino redondo" data-ajuda aria-controls="ajuda-modelo" aria-expanded="${!ajuda.hidden}" aria-label="Ajuda sobre este modelo">?</button>`;
       cab.querySelector('[data-ajuda]').onclick = (e) => { atual.ajuda = ajuda.hidden; ajuda.hidden = !ajuda.hidden; e.currentTarget.setAttribute('aria-expanded', !ajuda.hidden); };
       cab.querySelector('[data-repor]').onclick = repor;
-      painel.append(cab, ajuda);
+      /* no telemóvel e no iPad o painel é uma gaveta que sobe de baixo; a pega abre e fecha (toque ou deslizar) */
+      const pega = el('button', 'gaveta-pega', '<span>Controlos e leituras</span><i aria-hidden="true">▲</i>');
+      pega.type = 'button';
+      pega.setAttribute('aria-expanded', 'false');
+      const abrirG = (v) => { painel.classList.toggle('aberta', v); pega.setAttribute('aria-expanded', v); };
+      pega.onclick = () => abrirG(!painel.classList.contains('aberta'));
+      let y0 = null;
+      pega.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+      pega.addEventListener('touchend', (e) => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (Math.abs(dy) > 30) { e.preventDefault(); abrirG(dy < 0); } });
+      painel.append(pega, cab, ajuda);
       if (M.ctl.childElementCount) { const c = el('div', 'card'); c.appendChild(M.ctl); painel.appendChild(c); }
       if (M.out.childElementCount) { painel.appendChild(el('p', 'psec', 'Leituras')); painel.appendChild(M.out); }
     } else {
@@ -814,6 +872,161 @@
       w.querySelectorAll('.fbloco').forEach((d) => (d.hidden = !todos && fc.querySelector(`[data-c="${d.dataset.c}"]`).getAttribute('aria-pressed') !== 'true'));
     };
     corpo.appendChild(w);
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------------- Teste-relâmpago: perguntas de várias matérias, com tempo ---------------- */
+  let T = null, tRelogio = null;
+  const PROGRAMA = () => CDI.materias.filter((m) => m.grupo !== 'Ferramentas' || (m.exercicios || []).length).sort((a, b) => (a.extra ? 99 : a.ordem) - (b.extra ? 99 : b.ordem));
+  const instancia = (m, k) => {
+    const ex = m.exercicios[k];
+    if (ex.gerar && m.geradores && m.geradores[ex.gerar]) { try { return Object.assign({}, ex, m.geradores[ex.gerar]()); } catch (e) { return ex; } }
+    return ex;
+  };
+  function piscina(m, comAq) {
+    const ps = (m.exercicios || []).map((ex, k) => [ex, k]).filter(([ex]) => ex.resposta != null || ex.gerar).map(([, k]) => ({ tipo: 'ex', m, k }));
+    if (comAq) (m.aquecimento || []).forEach((q, k) => ps.push({ tipo: 'aq', m, k, q }));
+    return ps;
+  }
+  const baralhar = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function paginaFerramenta(id, titulo) {
+    if (atual && atual.M) atual.M.destruir();
+    atual = null;
+    document.body.classList.remove('home');
+    document.body.dataset.modo = 'geral';
+    marcarNav(id);
+    document.querySelectorAll('#lista .subnav').forEach((d) => (d.innerHTML = ''));
+    $('#kicker').textContent = 'Ferramentas';
+    $('#titulo').textContent = titulo;
+    $('#modos').hidden = true;
+    fecharMenu();
+    const corpo = $('#corpo');
+    corpo.className = '';
+    corpo.innerHTML = '';
+    return corpo;
+  }
+  function teste() {
+    const corpo = paginaFerramenta('teste', 'Teste-relâmpago');
+    clearInterval(tRelogio);
+    if (T && !T.fim) return testeCorrer(corpo);
+    if (T && T.fim) return testeResultado(corpo);
+    const ult = prog.ultTeste || {};
+    const ms = PROGRAMA().filter((m) => piscina(m, true).length);
+    const w = el('div', 'teste-w');
+    const escolhidas = new Set(ult.mats || ms.filter((m) => !m.extra).map((m) => m.id));
+    w.innerHTML = `<p class="lead">Perguntas tiradas ao acaso das matérias que escolheres, muitas geradas na hora. A app corrige no fim e mostra as resoluções. Bom para treinar antes de um teste.</p>
+      <div class="card tcfg">
+        <h3>Matérias</h3><div class="chips tmats">${ms.map((m) => `<button type="button" class="chip" data-id="${m.id}" aria-pressed="${escolhidas.has(m.id)}">${esc(m.icone ? m.curto : (m.extra ? '+ ' : m.ordem + ' · ') + (m.curto || m.titulo))}</button>`).join('')}</div>
+        <p class="tlinks"><button type="button" class="lnk" data-t="todas">todas</button> · <button type="button" class="lnk" data-t="nenhuma">nenhuma</button></p>
+        <h3>Perguntas</h3><div class="chips tn">${[5, 8, 12].map((n) => `<button type="button" class="chip" data-n="${n}" aria-pressed="${(ult.n || 8) === n}">${n}</button>`).join('')}</div>
+        <h3>Tempo</h3><div class="chips tt">${[[10, '10 min'], [20, '20 min'], [30, '30 min'], [0, 'sem tempo']].map(([t, r]) => `<button type="button" class="chip" data-t="${t}" aria-pressed="${(ult.t == null ? 20 : ult.t) === t}">${r}</button>`).join('')}</div>
+        <label class="taq"><input type="checkbox" ${ult.aq === false ? '' : 'checked'}> Incluir perguntas de escolha múltipla (do aquecimento)</label>
+        <p class="tmsg" role="status"></p>
+        <button type="button" class="btn pri" data-comecar>Começar</button>
+      </div>`;
+    const hist = (prog.testes || []).slice(-6).reverse();
+    if (hist.length) w.appendChild(el('div', 'card thist', '<h3>Últimos testes</h3>' + hist.map((h) => `<p><b>${h.certas}/${h.n}</b> · ${esc(h.mats.map((id) => (CDI.materias.find((m) => m.id === id) || {}).curto || id).join(', '))} <span>${new Date(h.quando).toLocaleDateString('pt-PT')} · ${mmss(h.ms)}</span></p>`).join('')));
+    corpo.appendChild(w);
+    const toggle = (sel, uma) => w.querySelector(sel).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (uma) w.querySelectorAll(sel + ' button').forEach((x) => x.setAttribute('aria-pressed', x === b)); else b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+    toggle('.tmats', false); toggle('.tn', true); toggle('.tt', true);
+    w.querySelector('.tlinks').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) w.querySelectorAll('.tmats button').forEach((x) => x.setAttribute('aria-pressed', b.dataset.t === 'todas')); };
+    w.querySelector('[data-comecar]').onclick = () => {
+      const mats = [...w.querySelectorAll('.tmats [aria-pressed="true"]')].map((b) => b.dataset.id);
+      const n = +w.querySelector('.tn [aria-pressed="true"]').dataset.n, t = +w.querySelector('.tt [aria-pressed="true"]').dataset.t, aq = w.querySelector('.taq input').checked;
+      if (!mats.length) { w.querySelector('.tmsg').textContent = 'Escolhe pelo menos uma matéria.'; return; }
+      prog.ultTeste = { mats, n, t, aq }; gravar();
+      /* uma pergunta de cada matéria à vez, para o teste não ficar só numa */
+      const pools = mats.map((id) => baralhar(piscina(CDI.materias.find((m) => m.id === id), aq)));
+      const qs = [];
+      for (let r = 0; qs.length < n && pools.some((p) => p.length); r++) pools.forEach((p) => { if (qs.length < n && p.length) qs.push(p.pop()); });
+      qs.forEach((q) => { if (q.tipo === 'ex') q.ex = instancia(q.m, q.k); });
+      T = { qs: baralhar(qs), resp: {}, i: 0, ini: Date.now(), lim: t ? t * 60000 : 0, mats, fim: null };
+      testeCorrer(corpo);
+    };
+  }
+  function testeCorrer(corpo) {
+    corpo.innerHTML = '';
+    const w = el('div', 'teste-w');
+    corpo.appendChild(w);
+    const desenhar = () => {
+      const q = T.qs[T.i], r = T.resp[T.i];
+      let h = `<div class="tbar"><span>Pergunta ${T.i + 1} de ${T.qs.length}</span><span class="trel mono" role="timer"></span><button type="button" class="btn fino" data-fim>Terminar</button></div>
+        <div class="tpontos">${T.qs.map((_, k) => `<button type="button" class="tp${k === T.i ? ' on' : ''}${T.resp[k] != null && T.resp[k] !== '' ? ' feita' : ''}" data-k="${k}" aria-label="Pergunta ${k + 1}">${k + 1}</button>`).join('')}</div>
+        <div class="card tq"><p class="tmat">${esc(q.m.curto || q.m.titulo)}</p>`;
+      if (q.tipo === 'ex') h += `<h3>${tex(q.ex.titulo)}</h3>${tex(q.ex.enunciado)}<div class="exresp"><input type="text" class="finp" spellcheck="false" autocomplete="off" aria-label="A tua resposta" placeholder="A tua resposta" value="${esc(r || '')}"><p class="exfmt">${formatoDe(q.ex)}</p></div>`;
+      else h += `<p class="perg">${tex(q.q.p)}</p><div class="tops" role="radiogroup">${q.q.op.map((o, k) => `<button type="button" class="op" role="radio" aria-checked="${r === k}" data-o="${k}">${tex(o)}</button>`).join('')}</div>`;
+      h += `</div><div class="pnav"><button type="button" class="btn" data-d="-1" ${T.i ? '' : 'disabled'}>← Anterior</button><button type="button" class="btn pri" data-d="1">${T.i < T.qs.length - 1 ? 'Seguinte →' : 'Terminar e corrigir'}</button></div>`;
+      w.innerHTML = h;
+      const inp = w.querySelector('.exresp input');
+      if (inp) { inp.oninput = () => { T.resp[T.i] = inp.value; }; inp.onkeydown = (e) => { if (e.key === 'Enter') w.querySelector('[data-d="1"]').click(); }; inp.focus(); }
+      relogio();
+    };
+    const relogio = () => {
+      const e = w.querySelector('.trel');
+      if (!e) return;
+      const gasto = Date.now() - T.ini;
+      if (T.lim) { const falta = T.lim - gasto; e.textContent = mmss(falta); e.classList.toggle('pouco', falta < 60000); if (falta <= 0) return terminar(); }
+      else e.textContent = mmss(gasto);
+    };
+    const terminar = () => { clearInterval(tRelogio); T.fim = Date.now(); corrigir(); testeResultado(corpo); window.scrollTo(0, 0); };
+    w.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.o != null) { T.resp[T.i] = +b.dataset.o; return desenhar(); }
+      if (b.dataset.k != null) { T.i = +b.dataset.k; return desenhar(); }
+      if (b.dataset.fim != null) return terminar();
+      if (b.dataset.d) { const d = +b.dataset.d; if (d > 0 && T.i === T.qs.length - 1) return terminar(); T.i = CM.clamp(T.i + d, 0, T.qs.length - 1); desenhar(); }
+    };
+    clearInterval(tRelogio);
+    tRelogio = setInterval(() => { if (!document.body.contains(w)) return clearInterval(tRelogio); relogio(); }, 1000);
+    desenhar();
+  }
+  function corrigir() {
+    T.certo = T.qs.map((q, k) => {
+      const r = T.resp[k];
+      if (r == null || r === '') return false;
+      if (q.tipo === 'aq') return r === q.q.certa;
+      try { return confere(r, q.ex.resposta, q.ex.tipoResp); } catch (e) { return false; }
+    });
+    const certas = T.certo.filter(Boolean).length;
+    prog.testes = (prog.testes || []).concat([{ quando: Date.now(), n: T.qs.length, certas, mats: T.mats, ms: T.fim - T.ini }]).slice(-30);
+    gravar();
+  }
+  function testeResultado(corpo) {
+    corpo.innerHTML = '';
+    const certas = T.certo.filter(Boolean).length;
+    const w = el('div', 'teste-w');
+    w.innerHTML = `<div class="card tres"><p class="tnota"><b>${certas}</b> de ${T.qs.length} certas</p><p>${mmss(T.fim - T.ini)}${T.lim && T.fim - T.ini >= T.lim ? ' (acabou o tempo)' : ''}</p><div class="tacoes"><button type="button" class="btn pri" data-rep>Outro com as mesmas escolhas</button><button type="button" class="btn" data-novo>Mudar as escolhas</button></div></div>` +
+      T.qs.map((q, k) => {
+        const r = T.resp[k], ok = T.certo[k];
+        const tua = r == null || r === '' ? '<i>sem resposta</i>' : q.tipo === 'aq' ? tex(q.q.op[r]) : esc(r);
+        const certa = q.tipo === 'aq' ? tex(q.q.op[q.q.certa]) : esc([].concat(q.ex.resposta).join(' ; '));
+        const sol = q.tipo === 'aq' ? (q.q.porque ? tex(q.q.porque) : '') : tex(q.ex.solucao || '') + ((q.ex.passos || []).length ? '<ol>' + q.ex.passos.map((p) => '<li>' + tex(p) + '</li>').join('') + '</ol>' : '');
+        return `<div class="card titem ${ok ? 'ok' : 'mal'}"><p class="tmat">${k + 1} · ${esc(q.m.curto || q.m.titulo)} <span>${ok ? '✓ certa' : '✗ ' + (r == null || r === '' ? 'em branco' : 'errada')}</span></p><h3>${tex(q.tipo === 'aq' ? q.q.p : q.ex.titulo)}</h3>${q.tipo === 'ex' ? tex(q.ex.enunciado) : ''}<p>A tua: ${tua}${ok ? '' : ' · certa: ' + certa}</p>${sol ? `<details><summary>Resolução</summary>${sol}</details>` : ''}</div>`;
+      }).join('');
+    corpo.appendChild(w);
+    w.querySelector('[data-rep]').onclick = () => { T = null; teste(); const b = $('#corpo [data-comecar]'); if (b) b.click(); };
+    w.querySelector('[data-novo]').onclick = () => { T = null; teste(); };
+  }
+
+  /* ---------------- Todas as soluções, para um professor ou colega rever ---------------- */
+  function solucoes() {
+    const corpo = paginaFerramenta('solucoes', 'Soluções para rever');
+    const ms = PROGRAMA().filter((m) => (m.exercicios || []).length);
+    const w = el('article', 'folha sols');
+    w.innerHTML = `<div class="folha-topo"><button type="button" class="btn" data-imp>Imprimir ou guardar em PDF</button></div><p class="priv">Todos os exercícios da app com a resposta que ela aceita, os passos e a solução, para um professor ou um colega forte rever. Os exercícios gerados mostram um exemplo; os números mudam de cada vez, o raciocínio não. Se encontrares um erro, diz a matéria e o número do exercício.</p>
+      <div class="fcaps chips" role="group" aria-label="Matérias"><button type="button" class="chip" data-c="todos" aria-pressed="true">Todas</button>${ms.map((m, j) => `<button type="button" class="chip" data-c="${j}" aria-pressed="false">${esc(m.icone ? m.curto : (m.extra ? '+' : m.ordem) + ' · ' + (m.curto || m.titulo))}</button>`).join('')}</div>` +
+      ms.map((m, j) => `<div class="fbloco" data-c="${j}"><h3 class="fcap">${tex(m.titulo)}</h3>` + m.exercicios.map((ex0, k) => { const ex = instancia(m, k); return `<section class="fitem"><b>${k + 1}. ${tex(ex.titulo)}</b>${ex0.gerar ? ' <span class="tipo">gerado</span>' : ''}<div>${tex(ex.enunciado)}</div>${ex.resposta != null ? `<p><b>Resposta aceite:</b> <code>${esc([].concat(ex.resposta).join(' ; '))}</code>${ex.tipoResp ? ' (qualquer forma equivalente)' : ''}</p>` : ''}${(ex.passos || []).length ? '<ol>' + ex.passos.map((p) => '<li>' + tex(p) + '</li>').join('') + '</ol>' : ''}<div><b>Solução.</b> ${tex(ex.solucao || '')}</div></section>`; }).join('') + '</div>').join('');
+    corpo.appendChild(w);
+    w.querySelector('[data-imp]').onclick = () => window.print();
+    const fc = w.querySelector('.fcaps');
+    fc.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      fc.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+      w.querySelectorAll('.fbloco').forEach((d) => (d.hidden = b.dataset.c !== 'todos' && d.dataset.c !== b.dataset.c));
+    };
     window.scrollTo(0, 0);
   }
 
@@ -988,7 +1201,7 @@
         <div class="exb"><div class="seg3" role="group" aria-label="Ajuda"><button type="button" data-a="dicas" aria-pressed="${s.modo === 'dicas'}">Dicas</button><button type="button" data-a="passos" aria-pressed="${s.modo === 'passos'}">Passo a passo</button><button type="button" data-a="sol" aria-pressed="${s.modo === 'sol'}">Solução</button></div>
           <div class="exb2">${ex.modelo ? '<button type="button" class="btn fino" data-a="modelo">Abrir no modelo</button>' : ''}${gerador ? '<button type="button" class="btn fino" data-a="gerar">Gerar outro</button>' : ''}${s.hist.length ? '<button type="button" class="btn fino" data-a="voltar">← Anterior</button>' : ''}</div></div>
         ${res}
-        <div class="exmarca"><span>Como correu?</span>${[['certo', 'Resolvi'], ['errado', 'Errei'], ['rever', 'A rever']].map(([k, t]) => `<button type="button" class="btn fino" data-m="${k}" aria-pressed="${marcas[i] === k}">${t}</button>`).join('')}</div>
+        <div class="exmarca"><span>Como correu?</span>${[['certo', 'Resolvi'], ['errado', 'Errei'], ['rever', 'A rever']].map(([k, t]) => `<button type="button" class="btn fino" data-m="${k}" aria-pressed="${marcas[i] === k}">${t}</button>`).join('')}<button type="button" class="lnk exref" data-a="ref">Há um erro? Copiar a referência</button></div>
       </article>
       <div class="pnav"><button type="button" class="btn" data-a="ant" ${i === 0 ? 'disabled' : ''}>← Exercício anterior</button><button type="button" class="btn pri" data-a="seg" ${i === lista.length - 1 ? 'disabled' : ''}>Seguinte →</button></div>`;
       const inp = cx.querySelector('.exresp input');
@@ -1012,6 +1225,14 @@
         if (a === 'gerar') { s.hist.push(s.gerado || null); try { s.gerado = gerador(); } catch (er) { console.error(er); } Object.assign(s, { modo: null, passo: 0, dica: 0, resp: '', fb: null }); fecharModelo(); }
         if (a === 'voltar') { s.gerado = s.hist.pop() || null; Object.assign(s, { modo: null, passo: 0, dica: 0, resp: '', fb: null }); fecharModelo(); }
         if (a === 'modelo') return abrirModelo(ex);
+        if (a === 'ref') {
+          /* referência para mandar numa mensagem: matéria, número, enunciado (o gerado também) e endereço */
+          const txt = (h) => { const d = el('div'); d.innerHTML = tex(h || ''); d.querySelectorAll('.katex-mathml').forEach((x) => x.remove()); return d.textContent.replace(/\s+/g, ' ').trim(); };
+          const ref = `CDI II IST · ${m.curto || m.titulo} · exercício ${i + 1}${s.gerado ? ' (gerado)' : ''}: ${txt(ex.titulo)}\n${txt(ex.enunciado)}\nResposta da app: ${ex.resposta != null ? [].concat(ex.resposta).join(' ; ') : '—'}\n${location.href.split('?')[0]}`;
+          const ok = () => { b.textContent = 'Copiado: cola-o numa mensagem'; setTimeout(() => { b.textContent = 'Há um erro? Copiar a referência'; }, 2500); };
+          if (navigator.clipboard) navigator.clipboard.writeText(ref).then(ok, () => {}); else ok();
+          return;
+        }
         if (a === 'ant' || a === 'seg') { irPara(i + (a === 'seg' ? 1 : -1)); return window.scrollTo(0, 0); }
         desenharEx(i);
       };
@@ -1058,7 +1279,7 @@
   const limpo = (t) => String(t).replace(/\$|\\[a-zA-Z]+|[{}^_]/g, ' ').replace(/\s+/g, ' ').trim();
   let indice = null;
   function indexar() {
-    const L = [{ t: 'Início', s: 'página inicial', h: '#/' }, { t: 'Laboratório', s: 'todos os modelos', h: '#/laboratorio' }];
+    const L = [{ t: 'Início', s: 'página inicial', h: '#/' }, { t: 'Laboratório', s: 'todos os modelos', h: '#/laboratorio' }, { t: 'Teste-relâmpago', s: 'perguntas de várias matérias com tempo', h: '#/teste' }, { t: 'Soluções para rever', s: 'todos os exercícios e resoluções numa página', h: '#/solucoes' }];
     CDI.materias.forEach((m) => {
       const mt = m.curto || m.titulo;
       L.push({ t: m.titulo, s: (m.extra ? 'Extra' : m.grupo === 'Ferramentas' ? 'Ferramentas' : 'Matéria ' + m.ordem), h: '#/' + m.id, k: 'mat' });
@@ -1186,6 +1407,20 @@
     porTema();
     $('#btema').addEventListener('click', () => { t = (t + 1) % 3; prog.tema = temas[t]; gravar(); porTema(); remontar(); });
     atalhos();
+    /* teclado do telemóvel aberto: o desenho encolhe e deixa de estar preso, para se ver o que se escreve */
+    const vv = window.visualViewport, toque = matchMedia('(pointer: coarse)');
+    const ajustaTeclado = () => {
+      const ae = document.activeElement;
+      const aEscrever = !!ae && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button', 'file'].includes(ae.type)));
+      if (vv) {
+        document.documentElement.style.setProperty('--kb', Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px');
+        document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+      }
+      document.body.classList.toggle('teclado', toque.matches && aEscrever);
+    };
+    if (vv) { vv.addEventListener('resize', ajustaTeclado); vv.addEventListener('scroll', ajustaTeclado); }
+    document.addEventListener('focusin', () => setTimeout(ajustaTeclado, 50));
+    document.addEventListener('focusout', () => setTimeout(ajustaTeclado, 50));
     /* cabeçalho preso em cima: mais baixo depois de rolar; a altura vai para --topo-h */
     const topo = $('.topo');
     const altura = () => document.documentElement.style.setProperty('--topo-h', topo.getBoundingClientRect().height + 'px');

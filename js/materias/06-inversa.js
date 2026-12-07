@@ -2,7 +2,7 @@
 (function () {
   const R = String.raw, C = window.CDI, A = C.antigos;
   C.materia({
-    id: 'inversa', ordem: 6, grupo: 'Cálculo diferencial', curto: 'Inversa e implícita', paginas: 'pp. 27–33',
+    id: 'inversa', ordem: 6, grupo: 'Cálculo diferencial', curto: 'Inversa e implícita', paginas: 'pp. 28–33',
     titulo: 'Teoremas da função inversa e da função implícita',
     resumo: R`Quando uma função se pode inverter localmente, quando uma equação define uma variável em função das outras, e como derivar sem fórmula explícita.`,
     modelos: ['inversa.uma', 'inversa.inversa', 'inversa.implicita'],

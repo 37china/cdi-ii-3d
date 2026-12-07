@@ -59,7 +59,7 @@ Exercícios
 29. ✓ Progresso no topo e filtro «só os que errei».
 30. ✓ Respostas que são equações, funções ou retas (`tipoResp`: `eq`, `fn`, `fnc`, `reta`), verificadas em pontos ao acaso (`CDI.confereExpr`, teste em `testes/respostas.js`). Já usadas em 6 exercícios: planos tangentes, reta tangente, Taylor e potenciais.
 31. ✗ 8 exercícios por matéria, com geradores em todos.
-32. ✗ Teste-relâmpago com tempo.
+32. ✓ Teste-relâmpago (`#/teste`): matérias à escolha, 5/8/12 perguntas, 10/20/30 min ou sem tempo, com ou sem escolha múltipla; corrige no fim e mostra as resoluções; histórico neste dispositivo.
 
 Início e geral
 33. ✓ Continuar onde ficaste e progresso nos cartões.
@@ -68,18 +68,18 @@ Início e geral
 36. ✓ Cabeçalho e separadores fixos.
 37. ✓ Procura global (Ctrl K).
 38. ✓ Exportar e importar o progresso.
-39. ◐ Cálculos pesados sem travar: uma atualização por fotograma e superfícies mais grossas enquanto se arrasta (sem Web Workers).
+39. ✓ Cálculos pesados sem travar: as superfícies de conjuntos em ℝ³ calculam-se num Worker (`js/calc-worker.js`, `CDI.calc`), com uma versão grossa enquanto se espera; a última pedida ganha. Aberta como ficheiro no disco, a app faz a conta na página. Também uma atualização por fotograma nas barras.
 40. ✓ Acessibilidade básica.
 
 Conteúdo
-41. ✗ Revisão das soluções por um professor ou colega forte.
-42. ✗ Confirmar as páginas das notas no topo de cada matéria (precisa das notas do Francisco).
+41. ◐ Revisão das soluções: a página «Soluções para rever» (`#/solucoes`) junta todos os exercícios, a resposta aceite, os passos e a solução, para imprimir; cada exercício tem «Há um erro? Copiar a referência». A revisão em si tem de ser feita por uma pessoa.
+42. ✓ Páginas confirmadas nas notas (PDF de 53 páginas): inversa passou a pp. 28–33 (a p. 27 ainda é a classificação de pontos críticos), Green a pp. 50–53 (começa a meio da p. 50); juntei TFC p. 52 e campos gradientes pp. 50 e 52. Curvas e integrais de linha e o valor intermédio não aparecem nas notas.
 
 Telemóvel e iPad
-43. ✗ Gaveta deslizante para os controlos.
-44. ✗ Desenho mais baixo com o teclado aberto.
+43. ✓ No telemóvel e no iPad (até 900 px), o painel do Laboratório é uma gaveta que sobe de baixo (toque ou deslizar na pega).
+44. ✓ Com o teclado aberto (ecrã tátil e uma caixa de texto ativa), o desenho encolhe, deixa de estar preso e o cabeçalho esconde-se.
 
-Plano combinado: 31, 32, 41, 42, 43 e 44 em janeiro (a cadeira começa em fevereiro).
+Falta: 31 (8 exercícios por matéria, com geradores) e a revisão das soluções por uma pessoa (41).
 
 ## Como verificar
 

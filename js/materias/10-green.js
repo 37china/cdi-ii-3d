@@ -3,7 +3,7 @@
   const R = String.raw, C = window.CDI, A = C.antigos;
   const VORT = '(-y/(x^2+y^2); x/(x^2+y^2))';
   C.materia({
-    id: 'green', ordem: 10, grupo: 'Cálculo integral', curto: 'Teorema de Green', paginas: 'pp. 49–53',
+    id: 'green', ordem: 10, grupo: 'Cálculo integral', curto: 'Teorema de Green', paginas: 'pp. 50–53',
     titulo: 'Teorema de Green',
     resumo: R`A circulação na fronteira é o integral duplo do rotacional; áreas por integrais de linha; o que acontece com buracos e singularidades.`,
     modelos: ['green.green', 'green.area', 'novo2.trabalho'],
