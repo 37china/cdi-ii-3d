@@ -778,3 +778,8 @@ a.scap.on{color:var(--ink)}
 .lv-par>span{flex:1 1 100%}
 .lv-res .card.leit{margin:10px 0 0;background:var(--surface)}
 .lv-res .box{margin-top:8px}
+/* Aprender: as duas vistas lado a lado quando há largura (em vez de empilhadas) */
+@container (min-width:860px){
+  #corpo.apr .vistas[data-n="2"][data-sel="ambas"]{grid-template-rows:none;grid-template-columns:1fr 1fr;height:min(calc(100vh - 170px),52cqw);min-height:420px}
+  #corpo.apr .vistas[data-n="2"][data-sel="ambas"] .vista+.vista{border-top:0;border-left:1px solid var(--st-line)}
+}

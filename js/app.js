@@ -650,6 +650,7 @@
     /* vistas: 2D, 3D ou as duas */
     M.vistas.forEach((v, i) => { const d = vistas.children[i]; if (d) { d.setAttribute('role', 'group'); d.setAttribute('aria-label', nomeVista(v)); } });
     atual.verVista = () => {};
+    atual.palco = palcoW;
     if (M.vistas.length > 1) {
       /* as duas lado a lado só quando há largura para ficarem quase quadradas; senão, uma de cada vez e grande */
       const larg = palcoW.getBoundingClientRect().width;
@@ -668,7 +669,8 @@
         b.addEventListener('click', () => atual.verVista(k));
         troca.appendChild(b);
       });
-      vistas.dataset.sel = modo === 'lab' ? (larg >= 860 ? 'ambas' : '0') : matchMedia('(max-width: 640px)').matches ? '0' : 'ambas';
+      /* as duas lado a lado quando cabem; senão uma (no Aprender, cada passo escolhe a sua) */
+      vistas.dataset.sel = larg >= 860 ? 'ambas' : '0';
       troca.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', ops[j][0] === vistas.dataset.sel));
     }
     /* um modelo pode pôr o seu próprio editor por cima do desenho (ex.: os limites no próprio integral) */
@@ -738,11 +740,22 @@
   }
 
   /* ---------------- Aprender ---------------- */
+  /* sem espaço para as duas vistas, cada passo mostra a que o texto usa: 3D para gráficos, superfícies e sólidos; 2D para níveis, regiões e caminhos */
+  function vistaDoPasso(p, M) {
+    const i3 = M.vistas.findIndex((v) => v.renderer), i2 = M.vistas.findIndex((v) => !v.renderer);
+    if (i3 < 0 || i2 < 0) return 0;
+    const t = ((p.titulo || '') + ' ' + (p.texto || '') + ' ' + (p.demo || '')).toLowerCase();
+    const n = (re) => (t.match(re) || []).length;
+    const s3 = n(/gráfico de|superfície|sólido|plano tangente|volume|parabol[óo]ide|esfera|cone|cilindro|hiperbol[óo]ide|elips[óo]ide|mathbb r\^3|ℝ³|tridimensional|em 3d/g) + (p.vista ? 2 : 0);
+    const s2 = n(/linhas? de nível|curvas? de nível|conjuntos? de nível|região|domínio|sombra|plano \$?xy|campo vetorial|caminho|trajetória|circula/g);
+    return s3 > s2 ? i3 : s2 > s3 ? i2 : 0;
+  }
   function aplicarPasso(m, k, mesmo) {
     const ps = m.aprender, p = ps[k];
     const { M, topo } = atual;
     M.parar();
     if (p.ver != null) atual.verVista(String(p.ver));
+    else if (M.vistas.length > 1 && atual.palco && atual.palco.getBoundingClientRect().width < 860) atual.verVista(String(vistaDoPasso(p, M)));
     if (p.vista && M.vistas[0] && M.vistas[0].vistaDe) M.vistas[0].vistaDe(p.vista[0], p.vista[1]);
     M.definir(Object.assign({}, M.base || {}, p.estado || {}));
     const vs = new Set(prog.vistos[m.id] || []);
@@ -851,7 +864,8 @@
     partes.push(cur);
     return partes.map((x) => x.trim()).filter(Boolean).map((x) => { const r = EX.ler(x, []); const v = r.f(); return Array.isArray(v) ? v : [v]; });
   }
-  function confere(dado, certo) {
+  function confere(dado, certo, tipo) {
+    if (tipo) return [].concat(certo).some((c) => CDI.confereExpr(dado, c, tipo));
     const A = lerValores(dado), B = [].concat(certo).flatMap((c) => lerValores(c));
     if (A.length !== B.length) return false;
     const usado = new Set();
@@ -862,6 +876,13 @@
   /* como escrever a resposta: o campo «formato» do exercício, ou uma regra tirada da resposta certa (sem revelar quantos valores são) */
   function formatoDe(ex) {
     if (ex.formato) return tex(ex.formato);
+    const FMT = {
+      eq: 'Escreve a equação, por exemplo <code>z = 2x - y + 1</code> ou <code>x + 3y + 4z = 8</code>: qualquer forma equivalente serve.',
+      fn: 'Escreve a expressão em <code>x</code>, <code>y</code> (e <code>z</code>), por exemplo <code>x - x^2/2 + 3xy</code>: qualquer forma equivalente serve.',
+      fnc: 'Escreve a expressão em <code>x</code>, <code>y</code> (e <code>z</code>): qualquer forma equivalente serve, e a constante que somares não conta.',
+      reta: 'Escreve <code>(1;2;3)+t(1;0;-1)</code> ou <code>(1+t; 2; 3-t)</code>: qualquer ponto da reta e qualquer vetor diretor servem.',
+    };
+    if (ex.tipoResp) return FMT[ex.tipoResp] || '';
     let vs;
     try { vs = [].concat(ex.resposta).flatMap((c) => lerValores(c)); } catch (e) { return ''; }
     if (!vs.length) return '';
@@ -975,7 +996,7 @@
       function verificar() {
         if (inp) s.resp = inp.value;
         if (!inp || !inp.value.trim()) { s.fb = 'Escreve primeiro a tua resposta.'; return desenharEx(i); }
-        try { s.fb = confere(inp.value, ex.resposta) ? 'certo' : 'errado'; } catch (e) { s.fb = 'Não percebi a resposta: ' + (e.message || ''); }
+        try { s.fb = confere(inp.value, ex.resposta, ex.tipoResp) ? 'certo' : 'errado'; } catch (e) { s.fb = 'Não percebi a resposta: ' + (e.message || ''); }
         if (s.fb === 'certo') { marcas[i] = 'certo'; gravar(); desenharLista(); }
         desenharEx(i);
       }

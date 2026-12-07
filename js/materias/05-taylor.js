@@ -90,7 +90,7 @@
       taylor() {
         const a = C.ri(1, 3), b = C.escolher([-3, -2, -1, 1, 2, 3]);
         const u = `${a === 1 ? '' : a}x${C.termo(b, 'y')}`;
-        return { titulo: 'Polinómio de Taylor de 2.ª ordem', tipo: 'Taylor', modelo: 'taylor', estado: { f: `ln(1+${a}x+${b}y)`.replace('+-', '-'), a: [0, 0], ord: '2' },
+        return { titulo: 'Polinómio de Taylor de 2.ª ordem', tipo: 'Taylor', resposta: `(${u})-(1/2)(${u})^2`, tipoResp: 'fn', modelo: 'taylor', estado: { f: `ln(1+${a}x+${b}y)`.replace('+-', '-'), a: [0, 0], ord: '2' },
           enunciado: R`<p>Escreva o polinómio de Taylor de 2.ª ordem de $f(x;y)=\ln(1+${u})$ em $(0;0)$.</p>`,
           dicas: [R`$\ln(1+u)\approx u-\frac{u^2}{2}$ com $u=${u}$.`],
           passos: [R`$\nabla f(0;0)=(${a};${b})$.`, R`$Hf(0;0)=-\begin{bmatrix}${a * a}&${a * b}\\${a * b}&${b * b}\end{bmatrix}$.`, R`$P_2=(${u})-\frac12(${u})^2$.`],

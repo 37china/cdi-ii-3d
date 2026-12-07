@@ -198,6 +198,71 @@
     return nomeC(-ks / nz[0][0] > 0 ? 'dois planos paralelos' : 'conjunto vazio');
   };
 
+  /* respostas que são equações ou funções, comparadas em pontos ao acaso (sempre os mesmos):
+     'eq'  equação (ou expressão = 0), certa a menos de um fator não nulo: planos, retas no plano, cónicas;
+     'fn'  função igual; 'fnc' função igual a menos de uma constante (potenciais, primitivas);
+     'reta' reta paramétrica (P + t v ou (x(t); y(t); z(t))), com qualquer ponto e qualquer vetor diretor */
+  CDI.confereExpr = (dado, certo, tipo) => {
+    const V = ['x', 'y', 'z', 't'];
+    const lerF = (src) => EX.ler(String(src).trim(), V).f;
+    const lados = (src) => {
+      const m = String(src).split(/(?<![<>≤≥!=])=(?!=)/);
+      if (m.length > 2) throw new Error('Há mais do que um sinal de igual.');
+      if (m.length === 1) return lerF(m[0]);
+      const L = lerF(m[0]), R = lerF(m[1]);
+      return (...a) => L(...a) - R(...a);
+    };
+    let sem = 7;
+    const rnd = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647; };
+    const P = Array.from({ length: 24 }, () => [rnd() * 3 - 1.487, rnd() * 3 - 1.493, rnd() * 3 - 1.481, rnd() * 2 - 0.97]);
+    const perto = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+    if (tipo === 'eq') {
+      const hs = lados(dado), hc = lados(certo);
+      let k = null, n = 0;
+      for (const p of P) {
+        const a = hs(...p), b = hc(...p);
+        if (!isFinite(a) || !isFinite(b)) continue;
+        if (Math.abs(b) < 1e-9) { if (Math.abs(a) > 1e-6) return false; continue; }
+        const r = a / b;
+        if (k === null) k = r; else if (!perto(r, k)) return false;
+        n++;
+      }
+      return n >= 6 && k !== null && Math.abs(k) > 1e-9;
+    }
+    if (tipo === 'fn' || tipo === 'fnc') {
+      const tira = (src) => String(src).replace(/^\s*[A-Za-zφΦψ][\w']*(\s*\([^)]*\))?\s*=\s*/, '');
+      const fs = lerF(tira(dado)), fc = lerF(tira(certo));
+      let d0 = null, n = 0;
+      for (const p of P) {
+        const a = fs(...p), b = fc(...p);
+        if (!isFinite(b)) continue;
+        if (!isFinite(a)) return false;
+        if (tipo === 'fn') { if (!perto(a, b)) return false; }
+        else { const d = a - b; if (d0 === null) d0 = d; else if (!perto(d, d0)) return false; }
+        n++;
+      }
+      return n >= 6;
+    }
+    if (tipo === 'reta') {
+      const partes = (txt) => { const out = []; let nv = 0, cur = ''; for (const ch of txt) { if ('([{'.includes(ch)) nv++; if (')]}'.includes(ch)) nv--; if (ch === ';' && nv === 0) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map((x) => x.trim()); };
+      const lerReta = (src) => {
+        const t = String(src).replace(/λ|\blambda\b|(?<![A-Za-z])s(?![A-Za-z])/g, 't').trim();
+        const m = /^\((.+)\)\s*\+\s*t\s*\*?\s*\((.+)\)$/.exec(t);
+        if (m) { const A = partes(m[1]).map(lerF), B = partes(m[2]).map(lerF); if (A.length !== B.length) throw new Error('O ponto e o vetor têm de ter o mesmo número de coordenadas.'); return (s) => A.map((f, i) => f(0, 0, 0, 0) + s * B[i](0, 0, 0, 0)); }
+        if (t[0] === '(' && t.slice(-1) === ')') { const F = partes(t.slice(1, -1)).map(lerF); return (s) => F.map((f) => f(0, 0, 0, s)); }
+        throw new Error('Escreve a reta como (1;2;3)+t(1;0;-1).');
+      };
+      const rs = lerReta(dado), rc = lerReta(certo);
+      const p0 = rc(0), v = rc(1).map((x, i) => x - p0[i]), nv = Math.hypot(...v);
+      if (rs(0).length !== p0.length) return false;
+      const dist = (q) => { const w = q.map((x, i) => x - p0[i]), pr = w.reduce((s, x, i) => s + x * v[i], 0) / (nv * nv); return Math.hypot(...w.map((x, i) => x - pr * v[i])); };
+      const qs = [-1.3, 0, 0.7, 2.1].map(rs);
+      if (qs.some((q) => !q.every(isFinite) || dist(q) > 1e-6 * Math.max(1, Math.hypot(...q)))) return false;
+      return Math.hypot(...qs[3].map((x, i) => x - qs[0][i])) > 1e-6;
+    }
+    return false;
+  };
+
   /* fator de escala vertical para que o gráfico caiba numa altura h */
   CDI.escalaZ = (faixa, h = 1.6) => { const m = Math.max(Math.abs(faixa[0]), Math.abs(faixa[1])); return m > h ? h / m : 1; };
   /* desenha z = k·f(x, y) num disco ou retângulo, cortando fora da faixa */

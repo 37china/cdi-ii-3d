@@ -32,7 +32,7 @@ Em **Ferramentas** há ainda o **Laboratório** com todos os modelos (com pesqui
 
 - **Laboratório:** catálogo de modelos da matéria, a função escrita numa barra por cima do desenho, vistas 2D, 3D ou as duas, as leituras principais em etiquetas sobre o desenho e um painel com os Controlos e as Leituras à vista (a Ajuda está no «?», «↺ Repor» volta ao início). Nos desenhos: pontos notáveis (pontos críticos classificados, zeros, extremos), leitura do rato em 2D e 3D, menu «Janela» (automática ou fixa, com ou sem a mesma escala) e «Guardar PNG».
 - **Aprender:** os passos da matéria por capítulos, partindo das definições, com o modelo ao lado e «Abrir no Laboratório» para continuar a mexer. O índice está no menu lateral (só o capítulo aberto), com os passos já vistos marcados. Os teoremas centrais têm um esboço da demonstração. A «Folha de revisão» junta as definições e os teoremas numa página que se imprime, por capítulos e numa versão compacta.
-- **Exercícios:** exercícios originais do tipo dos testes, um de cada vez, com caixa de resposta (a app verifica), dicas uma a uma, resolução passo a passo ou só a solução, o modelo ao lado do enunciado, «Gerar outro» (com volta atrás) e «Resolvi / Errei / A rever», com o resumo do progresso e o filtro «só os que errei». A caixa de resposta diz como escrever (pontos `(x;y)`, vários valores separados por `;`). O aquecimento de escolha múltipla está à parte.
+- **Exercícios:** exercícios originais do tipo dos testes, um de cada vez, com caixa de resposta (a app verifica), dicas uma a uma, resolução passo a passo ou só a solução, o modelo ao lado do enunciado, «Gerar outro» (com volta atrás) e «Resolvi / Errei / A rever», com o resumo do progresso e o filtro «só os que errei». A caixa de resposta diz como escrever (pontos `(x;y)`, vários valores separados por `;`) e aceita também equações, funções e retas em qualquer forma equivalente. O aquecimento de escolha múltipla está à parte.
 
 Em todos os modelos podes escrever as funções como no caderno: `2x`, `xy`, `x^2` ou `x²`, `sen`/`sin`, `√` ou `sqrt`, `|x|`, `pi`, `e`, decimais com vírgula ou ponto, coordenadas separadas por `;`, funções por ramos (também numa linha: `x^2 se x>0; -x senão`) e condições com `≤`, `≥`, `≠`, `e`, `ou`, `não`.
 
@@ -48,7 +48,7 @@ Teclado: `Ctrl K` procura em toda a app, `/` escreve a função, `1` `2` `3` mud
 - `js/math.js`, `js/tex.js`, `js/vista3d.js`, `js/plano.js`, `js/app.js`, `js/livre.js`
 - `js/modelos/`: os modelos interativos
 - `js/materias/`: uma matéria por linha do programa (Aprender, aquecimento, exercícios e geradores)
-- `testes/`: `node testes/contas.js`, `node testes/expr.js`, `node testes/estrutura.js`
+- `testes/`: `node testes/contas.js`, `node testes/expr.js`, `node testes/estrutura.js`, `node testes/respostas.js`
 - `antiga/`: a versão anterior
 - `docs/ESTADO.md`: em que ponto está a app e o que falta fazer
 

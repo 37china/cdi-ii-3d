@@ -49,7 +49,7 @@ Aprender
 21. ✓ Índice lateral só com o capítulo aberto.
 22. ✓ «Todos os passos» escondido no PC.
 23. ✓ «Abrir no Laboratório» em cada passo.
-24. ◐ A vista certa em cada passo: existe o campo `ver` nos passos, mas ainda nenhum passo o usa.
+24. ✓ A vista certa em cada passo: com largura, as duas lado a lado; sem largura, o passo escolhe a vista que o texto usa (3D para gráficos, superfícies e sólidos; 2D para níveis, regiões e caminhos). O campo `ver` num passo sobrepõe-se à escolha automática.
 25. ✓ Setas do teclado.
 26. ✓ Folha de revisão por capítulos e compacta.
 
@@ -57,7 +57,7 @@ Exercícios
 27. ✓ Formato da resposta indicado (automático; campo `formato` opcional).
 28. ✓ Lista encolhe para números com o modelo aberto.
 29. ✓ Progresso no topo e filtro «só os que errei».
-30. ✗ Caixa de resposta para equações (planos, retas, funções), verificadas em pontos ao acaso.
+30. ✓ Respostas que são equações, funções ou retas (`tipoResp`: `eq`, `fn`, `fnc`, `reta`), verificadas em pontos ao acaso (`CDI.confereExpr`, teste em `testes/respostas.js`). Já usadas em 6 exercícios: planos tangentes, reta tangente, Taylor e potenciais.
 31. ✗ 8 exercícios por matéria, com geradores em todos.
 32. ✗ Teste-relâmpago com tempo.
 
@@ -79,10 +79,10 @@ Telemóvel e iPad
 43. ✗ Gaveta deslizante para os controlos.
 44. ✗ Desenho mais baixo com o teclado aberto.
 
-Plano combinado: 30–32, 41, 42, 43 e 44 em janeiro (a cadeira começa em fevereiro).
+Plano combinado: 31, 32, 41, 42, 43 e 44 em janeiro (a cadeira começa em fevereiro).
 
 ## Como verificar
 
-- `node testes/estrutura.js`, `node testes/expr.js`, `node testes/contas.js`
+- `node testes/estrutura.js`, `node testes/expr.js`, `node testes/contas.js`, `node testes/respostas.js`
 - Percorrer a app toda num browser sem ecrã (Playwright com Chrome): todos os modelos, passos do Aprender, exercícios (dicas, passos, solução, gerar, modelo) e aquecimento, sem erros na consola.
 - Capturas a 1707 e 1440 de largura, tema claro e escuro.

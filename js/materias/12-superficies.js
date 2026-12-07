@@ -26,7 +26,7 @@
         const a = C.ri(-2, 2), b = C.ri(1, 2), c = a * a + b * b;
         const X = a < 0 ? `(x+${-a})` : a === 0 ? 'x' : `(x-${a})`, Y = `(y-${b})`;
         const plano = `${C.termo(2 * a, 'x', true)}${C.termo(2 * b, 'y', !a)}-${c}`;
-        return { titulo: 'Plano tangente a um gráfico', tipo: 'plano tangente', modelo: 'grafico',
+        return { titulo: 'Plano tangente a um gráfico', tipo: 'plano tangente', resposta: `z=${plano}`, tipoResp: 'eq', modelo: 'grafico',
           enunciado: R`<p>Determine o plano tangente à superfície $z=x^2+y^2$ no ponto $(${a};${b};${c})$.</p>`,
           dicas: [R`$z=f(a)+\nabla f(a)\cdot(x-a)$.`],
           passos: [R`$\nabla f(${a};${b})=(${2 * a};${2 * b})$.`, R`$z=${c}${C.termo(2 * a, X)}${C.termo(2 * b, Y)}$, isto é, $z=${plano}$.`],

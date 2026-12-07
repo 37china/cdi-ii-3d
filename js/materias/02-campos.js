@@ -83,7 +83,7 @@
         dicas: [R`$\frac{\partial f}{\partial v}=\nabla f\cdot v$ (porque $f$ é $C^1$).`],
         passos: [R`$\nabla f=(2x+3y;\,3x)$, logo $\nabla f(1;1)=(5;3)$.`, R`Maior crescimento: $v=\frac{(5;3)}{\sqrt{34}}$, com taxa $\|\nabla f(1;1)\|=\sqrt{34}$.`, R`Derivada nula: $v\perp(5;3)$, ou seja $v=\pm\frac{(3;-5)}{\sqrt{34}}$.`],
         solucao: R`<p>$v=\frac{(5;3)}{\sqrt{34}}$, taxa $\sqrt{34}$; derivada nula em $v=\pm\frac{(3;-5)}{\sqrt{34}}$.</p>` },
-      { titulo: 'Reta tangente a uma curva de nível', tipo: 'gradiente', modelo: 'nivel', estado: { f: 'x^2-xy+y^2', p: [1, -1] },
+      { titulo: 'Reta tangente a uma curva de nível', tipo: 'gradiente', resposta: 'y = x - 2', tipoResp: 'eq', modelo: 'nivel', estado: { f: 'x^2-xy+y^2', p: [1, -1] },
         enunciado: R`<p>Determine a reta tangente à curva $x^2-xy+y^2=3$ no ponto $(1;-1)$.</p>`,
         dicas: [R`O gradiente de $f=x^2-xy+y^2$ é perpendicular à curva.`],
         passos: [R`$\nabla f=(2x-y;\,-x+2y)$, logo $\nabla f(1;-1)=(3;-3)$.`, R`Reta: $3(x-1)-3(y+1)=0$, isto é, $y=x-2$.`],
@@ -120,8 +120,8 @@
       },
       plano() {
         const a = C.ri(1, 4), b = C.ri(1, 4), d = 1 + a + b;
-        return { titulo: 'Plano tangente e reta normal', tipo: 'superfície de nível',
-          enunciado: R`<p>Determine o plano tangente e a reta normal à superfície $x^2+${a === 1 ? '' : a}y^2+${b === 1 ? '' : b}z^2=${d}$ no ponto $(1;1;1)$.</p>`,
+        return { titulo: 'Plano tangente e reta normal', tipo: 'superfície de nível', resposta: `x+${a}y+${b}z=${d}`, tipoResp: 'eq',
+          enunciado: R`<p>Determine o plano tangente e a reta normal à superfície $x^2+${a === 1 ? '' : a}y^2+${b === 1 ? '' : b}z^2=${d}$ no ponto $(1;1;1)$. Na caixa de resposta, escreva a equação do plano.</p>`,
           dicas: [R`O gradiente de $F=x^2+${a === 1 ? '' : a}y^2+${b === 1 ? '' : b}z^2$ é normal à superfície.`],
           passos: [R`$\nabla F(1;1;1)=(2;\,${2 * a};\,${2 * b})$.`, R`Plano: $(x-1)+${a === 1 ? '' : a}(y-1)+${b === 1 ? '' : b}(z-1)=0$, isto é, $x+${a === 1 ? '' : a}y+${b === 1 ? '' : b}z=${d}$.`, R`Reta normal: $(1;1;1)+t(1;${a};${b})$.`],
           solucao: R`<p>Plano $x+${a === 1 ? '' : a}y+${b === 1 ? '' : b}z=${d}$; reta $(1+t;\,1+${a}t;\,1+${b}t)$.</p>` };

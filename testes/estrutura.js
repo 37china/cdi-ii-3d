@@ -28,7 +28,8 @@ const verEx = (m, ex, tag, mods) => {
   if (ex.modelo && !mods.has(ex.modelo)) err(`${tag}: modelo inexistente ${ex.modelo}`);
   const txt = [ex.enunciado, ex.solucao].concat(ex.passos || [], ex.dicas || []).join(' ');
   if ((txt.match(/\$/g) || []).length % 2) err(`${tag}: número ímpar de $`);
-  if (ex.resposta != null) [].concat(ex.resposta).forEach((r) => { try { const v = ctx.EX.ler(String(r).replace(/^\((.*)\)$/, '$1').split(';')[0], []).f(); if (!isFinite(v)) throw new Error('não é finito'); } catch (e) { err(`${tag}: resposta «${r}» não se lê (${e.message})`); } });
+  if (ex.tipoResp) [].concat(ex.resposta).forEach((r) => { try { if (!C.confereExpr(String(r), String(r), ex.tipoResp)) throw new Error('não confere consigo própria'); } catch (e) { err(`${tag}: resposta «${r}» (${ex.tipoResp}) não se lê (${e.message})`); } });
+  else if (ex.resposta != null) [].concat(ex.resposta).forEach((r) => { try { const v = ctx.EX.ler(String(r).replace(/^\((.*)\)$/, '$1').split(';')[0], []).f(); if (!isFinite(v)) throw new Error('não é finito'); } catch (e) { err(`${tag}: resposta «${r}» não se lê (${e.message})`); } });
   if (/undefined|NaN/.test(txt)) err(`${tag}: texto com undefined/NaN`);
 };
 for (const m of C.materias) {
