@@ -169,33 +169,50 @@
   };
 
   /* ======================= sólido dado pelos limites de integração ======================= */
-  const VV = ['x', 'θ'], VW = ['x', 'y', 'ρ', 'θ', 'φ'];
+  /* coordenadas: nomes na ordem canónica, passagem para (x;y;z), jacobiano e inversa (várias voltas em θ) */
+  const VALL = ['x', 'y', 'z', 'ρ', 'θ', 'φ', 'r'];
   const SIS = {
-    cart: { u: 'x', v: ['y', 'x'], w: ['z', 'x;y'], ok: [['x'], ['x', 'y']], jac: () => 1, jtx: '', dif: 'dz\\,dy\\,dx', pt: (u, v, w) => [u, v, w], ev: (u, v) => [u, v, 0, 0, 0],
+    cart: { q: ['x', 'y', 'z'], qt: ['x', 'y', 'z'], xyz: (c) => c, jac: () => 1, jtx: '', alias: {},
       inv: (x, y, z) => [[x, y, z]] },
-    cil: { u: '\\theta', v: ['\\rho', '\\theta'], w: ['z', '\\rho;\\theta'], ok: [['θ'], ['ρ', 'θ']], jac: (u, v) => v, jtx: '\\rho\\,', dif: 'dz\\,d\\rho\\,d\\theta', pt: (u, v, w) => [v * Math.cos(u), v * Math.sin(u), w], ev: (u, v) => [0, 0, v, u, 0],
+    cil: { q: ['θ', 'ρ', 'z'], qt: ['\\theta', '\\rho', 'z'], xyz: ([t, r, z]) => [r * Math.cos(t), r * Math.sin(t), z], jac: ([, r]) => r, jtx: '\\rho\\,', alias: { r: 'ρ' },
       inv: (x, y, z) => { const r = Math.hypot(x, y), t = Math.atan2(y, x); return [t, t + 2 * PI, t - 2 * PI].map((a) => [a, r, z]); } },
-    esf: { u: '\\theta', v: ['\\varphi', '\\theta'], w: ['r', '\\theta;\\varphi'], ok: [['θ'], ['θ', 'φ']], jac: (u, v, w) => w * w * Math.sin(v), jtx: 'r^2\\operatorname{sen}\\varphi\\,', dif: 'dr\\,d\\varphi\\,d\\theta', pt: (u, v, w) => [w * Math.sin(v) * Math.cos(u), w * Math.sin(v) * Math.sin(u), w * Math.cos(v)], ev: (u, v) => [0, 0, 0, u, v],
+    esf: { q: ['θ', 'φ', 'r'], qt: ['\\theta', '\\varphi', 'r'], xyz: ([t, f, r]) => [r * Math.sin(f) * Math.cos(t), r * Math.sin(f) * Math.sin(t), r * Math.cos(f)], jac: ([, f, r]) => r * r * Math.sin(f), jtx: 'r^2\\operatorname{sen}\\varphi\\,', alias: { ρ: 'r' },
       inv: (x, y, z) => { const r = Math.hypot(x, y, z), t = Math.atan2(y, x), ph = r > 1e-12 ? Math.acos(CM.clamp(z / r, -1, 1)) : 0; return [t, t + 2 * PI, t - 2 * PI].map((a) => [a, ph, r]); } },
   };
+  /* as 6 ordens: «abc» = a de fora, b no meio, c dentro (índices na ordem canónica) */
+  const ORDENS = ['012', '021', '102', '120', '201', '210'];
+  const ordemDe = (S) => (ORDENS.includes(S.ordem) ? S.ordem : '012').split('').map(Number);
+  const difTex = (s, o) => 'd' + s.qt[o[2]] + '\\,d' + s.qt[o[1]] + '\\,d' + s.qt[o[0]];
+  /* intervalos de partida de cada coordenada, quando se muda de ordem */
+  const DEF = { x: ['0', '1'], y: ['0', '1'], z: ['0', '1'], θ: ['0', '2pi'], ρ: ['0', '1'], φ: ['0', 'pi'], r: ['0', '1'] };
   const PADRAO = {
-    cart: { ua: '0', ub: '1', lc: '0', ld: '1-x', le: '0', lh: '1-x-y' },
-    cil: { ua: '0', ub: '2pi', lc: '0', ld: '1', le: 'rho^2', lh: '1' },
-    esf: { ua: '0', ub: '2pi', lc: '0', ld: 'pi/4', le: '0', lh: '1' },
+    cart: { ordem: '012', ua: '0', ub: '1', lc: '0', ld: '1-x', le: '0', lh: '1-x-y' },
+    cil: { ordem: '012', ua: '0', ub: '2pi', lc: '0', ld: '1', le: 'rho^2', lh: '1' },
+    esf: { ordem: '012', ua: '0', ub: '2pi', lc: '0', ld: 'pi/4', le: '0', lh: '1' },
   };
-  /* biblioteca: [nome, sólido de referência, limites certos (só se mostram depois de o aluno tentar)] */
+  /* biblioteca: [nome, sólido de referência, sistema preferido, limites guardados por sistema (null: não há limites simples)];
+     os limites só se mostram depois de o aluno tentar */
+  const L3 = (ua, ub, lc, ld, le, lh, ordem = '012') => ({ ordem, ua, ub, lc, ld, le, lh });
   const SOLIDOS = [
-    ['cone com tampa esférica', 'x^2+y^2 ≤ z^2 e x^2+y^2+z^2 ≤ 1 e z ≥ 0', Object.assign({ sis: 'esf' }, PADRAO.esf)],
-    ['parabolóide até $z=1$', 'x^2+y^2 ≤ z e z ≤ 1', Object.assign({ sis: 'cil' }, PADRAO.cil)],
-    ['tetraedro', 'x ≥ 0 e y ≥ 0 e z ≥ 0 e x+y+z ≤ 1', Object.assign({ sis: 'cart' }, PADRAO.cart)],
-    ['bola furada por um cilindro', 'x^2+y^2+z^2 ≤ 1 e x^2+y^2 ≥ 0,25', { sis: 'cil', ua: '0', ub: '2pi', lc: '1/2', ld: '1', le: '-sqrt(1-rho^2)', lh: 'sqrt(1-rho^2)' }],
-    ['cilindro cortado por um plano', 'x^2+y^2 ≤ 1 e z ≥ 0 e z ≤ 2-x', { sis: 'cil', ua: '0', ub: '2pi', lc: '0', ld: '1', le: '0', lh: '2 - rho cos(theta)' }],
-    ['meia bola ($y\\ge0$)', 'x^2+y^2+z^2 ≤ 1 e y ≥ 0', { sis: 'esf', ua: '0', ub: 'pi', lc: '0', ld: 'pi', le: '0', lh: '1' }],
-    ['entre dois parabolóides', 'x^2+y^2 ≤ z e z ≤ 2-x^2-y^2', { sis: 'cil', ua: '0', ub: '2pi', lc: '0', ld: '1', le: 'rho^2', lh: '2-rho^2' }],
-    ['prisma sob um plano', 'x ≥ 0 e y ≥ 0 e x+y ≤ 1 e 0 ≤ z ≤ 2-x', { sis: 'cart', ua: '0', ub: '1', lc: '0', ld: '1-x', le: '0', lh: '2-x' }],
+    ['cone com tampa esférica', 'x^2+y^2 ≤ z^2 e x^2+y^2+z^2 ≤ 1 e z ≥ 0', 'esf', { esf: L3('0', '2pi', '0', 'pi/4', '0', '1'), cil: L3('0', '2pi', '0', 'sqrt(2)/2', 'rho', 'sqrt(1-rho^2)'), cart: L3('-sqrt(2)/2', 'sqrt(2)/2', '-sqrt(1/2-x^2)', 'sqrt(1/2-x^2)', 'sqrt(x^2+y^2)', 'sqrt(1-x^2-y^2)') }],
+    ['parabolóide até $z=1$', 'x^2+y^2 ≤ z e z ≤ 1', 'cil', { cil: L3('0', '2pi', '0', '1', 'rho^2', '1'), cart: L3('-1', '1', '-sqrt(1-x^2)', 'sqrt(1-x^2)', 'x^2+y^2', '1'), esf: null }],
+    ['tetraedro', 'x ≥ 0 e y ≥ 0 e z ≥ 0 e x+y+z ≤ 1', 'cart', { cart: L3('0', '1', '0', '1-x', '0', '1-x-y'), cil: L3('0', 'pi/2', '0', '1/(cos(theta)+sin(theta))', '0', '1-rho cos(theta)-rho sin(theta)'), esf: L3('0', 'pi/2', '0', 'pi/2', '0', '1/(sin(phi)cos(theta)+sin(phi)sin(theta)+cos(phi))') }],
+    ['bola', 'x^2+y^2+z^2 ≤ 1', 'esf', { esf: L3('0', '2pi', '0', 'pi', '0', '1'), cil: L3('0', '2pi', '0', '1', '-sqrt(1-rho^2)', 'sqrt(1-rho^2)'), cart: L3('-1', '1', '-sqrt(1-x^2)', 'sqrt(1-x^2)', '-sqrt(1-x^2-y^2)', 'sqrt(1-x^2-y^2)') }],
+    ['bola apoiada no plano $xy$', 'x^2+y^2+(z-1)^2 ≤ 1', 'esf', { esf: L3('0', '2pi', '0', 'pi/2', '0', '2cos(phi)'), cil: L3('0', '2pi', '0', '1', '1-sqrt(1-rho^2)', '1+sqrt(1-rho^2)'), cart: L3('-1', '1', '-sqrt(1-x^2)', 'sqrt(1-x^2)', '1-sqrt(1-x^2-y^2)', '1+sqrt(1-x^2-y^2)') }],
+    ['meia bola ($y\\ge0$)', 'x^2+y^2+z^2 ≤ 1 e y ≥ 0', 'esf', { esf: L3('0', 'pi', '0', 'pi', '0', '1'), cil: L3('0', 'pi', '0', '1', '-sqrt(1-rho^2)', 'sqrt(1-rho^2)'), cart: L3('-1', '1', '0', 'sqrt(1-x^2)', '-sqrt(1-x^2-y^2)', 'sqrt(1-x^2-y^2)') }],
+    ['bola furada por um cilindro', 'x^2+y^2+z^2 ≤ 1 e x^2+y^2 ≥ 0,25', 'cil', { cil: L3('0', '2pi', '1/2', '1', '-sqrt(1-rho^2)', 'sqrt(1-rho^2)'), esf: L3('0', '2pi', 'pi/6', '5pi/6', '1/(2sin(phi))', '1'), cart: null }],
+    ['casca esférica ($1\\le r\\le2$, $z\\ge0$)', 'x^2+y^2+z^2 ≥ 1 e x^2+y^2+z^2 ≤ 4 e z ≥ 0', 'esf', { esf: L3('0', '2pi', '0', 'pi/2', '1', '2'), cil: null, cart: null }],
+    ['cone até $z=1$', 'x^2+y^2 ≤ z^2 e 0 ≤ z ≤ 1', 'cil', { cil: L3('0', '2pi', '0', '1', 'rho', '1'), esf: L3('0', '2pi', '0', 'pi/4', '0', '1/cos(phi)'), cart: L3('-1', '1', '-sqrt(1-x^2)', 'sqrt(1-x^2)', 'sqrt(x^2+y^2)', '1') }],
+    ['cilindro', 'x^2+y^2 ≤ 1 e 0 ≤ z ≤ 1', 'cil', { cil: L3('0', '2pi', '0', '1', '0', '1'), cart: L3('-1', '1', '-sqrt(1-x^2)', 'sqrt(1-x^2)', '0', '1'), esf: null }],
+    ['cilindro cortado por um plano', 'x^2+y^2 ≤ 1 e z ≥ 0 e z ≤ 2-x', 'cil', { cil: L3('0', '2pi', '0', '1', '0', '2 - rho cos(theta)'), cart: L3('-1', '1', '-sqrt(1-x^2)', 'sqrt(1-x^2)', '0', '2-x'), esf: null }],
+    ['entre dois parabolóides', 'x^2+y^2 ≤ z e z ≤ 2-x^2-y^2', 'cil', { cil: L3('0', '2pi', '0', '1', 'rho^2', '2-rho^2'), cart: L3('-1', '1', '-sqrt(1-x^2)', 'sqrt(1-x^2)', 'x^2+y^2', '2-x^2-y^2'), esf: null }],
+    ['prisma sob um plano', 'x ≥ 0 e y ≥ 0 e x+y ≤ 1 e 0 ≤ z ≤ 2-x', 'cart', { cart: L3('0', '1', '0', '1-x', '0', '2-x'), cil: L3('0', 'pi/2', '0', '1/(cos(theta)+sin(theta))', '0', '2-rho cos(theta)'), esf: null }],
+    ['cubo $[0;1]^3$', '0 ≤ x ≤ 1 e 0 ≤ y ≤ 1 e 0 ≤ z ≤ 1', 'cart', { cart: L3('0', '1', '0', '1', '0', '1'), cil: null, esf: null }],
+    ['sob a calha $z=1-x^2$', 'z ≥ 0 e z ≤ 1-x^2 e 0 ≤ y ≤ 1', 'cart', { cart: L3('0', '1', '-1', '1', '0', '1-x^2', '102'), cil: null, esf: null }],
   ];
+  const SOL_BASE = SOLIDOS.length;
   /* um sistema de coordenadas «vazio» para o aluno preencher */
-  const INICIO = { cart: { ua: '0', ub: '1', lc: '0', ld: '1', le: '0', lh: '1' }, cil: { ua: '0', ub: '2pi', lc: '0', ld: '1', le: '0', lh: '1' }, esf: { ua: '0', ub: '2pi', lc: '0', ld: 'pi', le: '0', lh: '1' } };
+  const INICIO = { cart: { ordem: '012', ua: '0', ub: '1', lc: '0', ld: '1', le: '0', lh: '1' }, cil: { ordem: '012', ua: '0', ub: '2pi', lc: '0', ld: '1', le: '0', lh: '1' }, esf: { ordem: '012', ua: '0', ub: '2pi', lc: '0', ld: 'pi', le: '0', lh: '1' } };
   const limites = {
     id: 'limites', nome: 'Sólido pelos limites',
     montar(M) {
@@ -204,27 +221,36 @@
       const V = M.vista3d({ ext: 1.9, alvo: [0, 0, 0.2], yaw: -0.75, pitch: 0.45, dica: 'Arrasta para rodar', nomeVista: 'Sólido' });
       M.semBarra = true;
       M.escolha('sis', { rot: 'Coordenadas', opcoes: [['cart', 'Cartesianas'], ['cil', 'Cilíndricas'], ['esf', 'Esféricas']], valor: 'cil', aoMudar: (k) => Object.assign(M.S, PADRAO[k]) });
+      /* ordem de integração: ao mudar, cada limite volta a um intervalo simples da sua variável */
+      const wOrd = M.escolha('ordem', { rot: 'Ordem de integração', opcoes: ORDENS.map((o) => [o, o]), valor: '012', aoMudar: (k) => {
+        const s = SIS[M.S.sis], o = k.split('').map(Number), [u, v, w] = o.map((i) => s.q[i]);
+        Object.assign(M.S, { ua: DEF[u][0], ub: DEF[u][1], lc: DEF[v][0], ld: DEF[v][1], le: DEF[w][0], lh: DEF[w][1], _editou: true });
+      } });
+      M.sync.push(() => { const s = SIS[M.S.sis]; wOrd.querySelectorAll('.chip').forEach((b) => { const h = '$' + difTex(s, b._v.split('').map(Number)) + '$'; if (b._h !== h) { b.innerHTML = tex(h); b._h = h; } }); });
+      M.base = { ordem: '012' };
       Object.assign(M.S, PADRAO.cil);
       const wu = document.createElement('div'); wu.className = 'fbox'; M.ctl.appendChild(wu);
       const linhaU = CDI.intervalo(M, wu, 'ua', 'ub', '·');
-      const wc = M.funcao('lc', { rot: '·', vars: VV, valor: PADRAO.cil.lc, ajuda: false });
-      const wd = M.funcao('ld', { rot: '·', vars: VV, valor: PADRAO.cil.ld, ajuda: false });
-      const we = M.funcao('le', { rot: '·', vars: VW, valor: PADRAO.cil.le, ajuda: false });
-      const wh = M.funcao('lh', { rot: '·', vars: VW, valor: PADRAO.cil.lh });
+      const wc = M.funcao('lc', { rot: '·', vars: VALL, valor: PADRAO.cil.lc, ajuda: false });
+      const wd = M.funcao('ld', { rot: '·', vars: VALL, valor: PADRAO.cil.ld, ajuda: false });
+      const we = M.funcao('le', { rot: '·', vars: VALL, valor: PADRAO.cil.le, ajuda: false });
+      const wh = M.funcao('lh', { rot: '·', vars: VALL, valor: PADRAO.cil.lh });
       M.funcao('f', { rot: 'Integranda $f(x;y;z)=$', vars: ['x', 'y', 'z'], valor: '1', exemplos: [['$1$ (volume)', '1'], ['$z$', 'z'], ['$x^2+y^2$', 'x^2+y^2']] });
-      M.funcao('ref', { rot: 'Sólido de referência (opcional): desigualdades em $x,y,z$', vars: ['x', 'y', 'z'], valor: SOLIDOS[1][1], condicao: true, opcional: true, ajuda: false, exemplos: SOLIDOS.map(([n, r, l]) => [n, r, Object.assign({ sis: l.sis, _editou: false, _ver: false }, INICIO[l.sis])]), exemplo: 'ex.: x^2+y^2 ≤ z e z ≤ 1' });
+      M.funcao('ref', { rot: 'Sólido de referência (opcional): desigualdades em $x,y,z$', vars: ['x', 'y', 'z'], valor: SOLIDOS[1][1], condicao: true, opcional: true, ajuda: false, exemplos: SOLIDOS.map(([n, r, pref]) => [n, r, Object.assign({ sis: pref, _editou: false, _ver: false }, INICIO[pref])]), exemplo: 'ex.: x^2+y^2 ≤ z e z ≤ 1' });
       M.escolha('v2', { rot: 'Vista 2D', opcoes: [['sombra', 'sombra no plano $xy$'], ['corte', 'corte $z=c$']], valor: 'sombra' });
       M.barra('zc', { rot: '$c$', cor: cor.n, min: -1, max: 1, valor: 0.4, nome: 'altura do corte', fmt: (t) => { const r = calc(M.S); return CM.fmtC(t * r.m, 2); } });
       M.botoes([['Mostrar os limites da app', () => M.definir({ _ver: true })]]);
       [wu, wc, wd, we, wh].forEach((w) => w.addEventListener('input', () => { M.S._editou = true; }));
       M.caixa('dif', { rot: 'Mostrar onde os dois sólidos diferem', valor: true });
+      /* nomes (TeX e texto) das variáveis de fora, do meio e de dentro, pela ordem escolhida */
+      const vars3 = (S) => { const s = SIS[S.sis], o = ordemDe(S); return { s, o, t: o.map((i) => s.qt[i]), p: o.map((i) => s.q[i]) }; };
       M.sync.push(() => {
-        const s = SIS[M.S.sis];
-        linhaU.querySelector('span').innerHTML = tex('$' + s.u + '$ entre');
-        wc.querySelector('.frot').innerHTML = tex('$' + s.v[0] + '$ de $c(' + s.v[1] + ')=$');
-        wd.querySelector('.frot').innerHTML = tex('até $d(' + s.v[1] + ')=$');
-        we.querySelector('.frot').innerHTML = tex('$' + s.w[0] + '$ de $e(' + s.w[1] + ')=$');
-        wh.querySelector('.frot').innerHTML = tex('até $h(' + s.w[1] + ')=$');
+        const { t } = vars3(M.S);
+        linhaU.querySelector('span').innerHTML = tex('$' + t[0] + '$ entre');
+        wc.querySelector('.frot').innerHTML = tex('$' + t[1] + '$ de $c(' + t[0] + ')=$');
+        wd.querySelector('.frot').innerHTML = tex('até $d(' + t[0] + ')=$');
+        we.querySelector('.frot').innerHTML = tex('$' + t[2] + '$ de $e(' + t[0] + ';' + t[1] + ')=$');
+        wh.querySelector('.frot').innerHTML = tex('até $h(' + t[0] + ';' + t[1] + ')=$');
       });
       /* editor do integral: os limites escrevem-se no próprio ∫; as caixas de baixo continuam a compilar e a dar os erros */
       const ie = document.createElement('div');
@@ -237,11 +263,10 @@
         inp.addEventListener('input', () => { const k = inp.dataset.k; M.S._editou = true; fonte[k].value = inp.value; fonte[k].dispatchEvent(new Event('input', { bubbles: true })); clearTimeout(ie._t); ie._t = setTimeout(erros, 420); });
       });
       M.topo = { el: ie, esconder: [wu, wc, wd, we, wh] };
-      const varTx = (t) => t.replace(/\\theta/g, 'θ').replace(/\\rho/g, 'ρ').replace(/\\varphi/g, 'φ');
       M.sync.push(() => {
-        const s = SIS[M.S.sis], u = varTx(s.u), v = varTx(s.v[0]), w = varTx(s.w[0]), dv = varTx(s.v[1]), dw = varTx(s.w[1]).replace(';', ', ');
+        const { s, o, p } = vars3(M.S), [u, v, w] = p, dv = u, dw = u + ', ' + v;
         const nomes = { ua: [u + ' de', 'limite inferior de ' + u], ub: [u + ' até', 'limite superior de ' + u], lc: [`c(${dv})`, `limite inferior de ${v}, função de ${dv}`], ld: [`d(${dv})`, `limite superior de ${v}, função de ${dv}`], le: [`e(${dw})`, `limite inferior de ${w}, função de ${dw}`], lh: [`h(${dw})`, `limite superior de ${w}, função de ${dw}`] };
-        const fx = '$' + (M.S.f === '1' ? '' : '(' + M.F.f.tex + ')\\,') + s.jtx + s.dif + '$';
+        const fx = '$' + (M.S.f === '1' ? '' : '(' + M.F.f.tex + ')\\,') + s.jtx + difTex(s, o) + '$';
         const ef = ie.querySelector('.ie-f');
         if (ef._h !== fx) { ef.innerHTML = tex(fx); ef._h = fx; }
         ie._nomes = nomes;
@@ -269,21 +294,27 @@
       let ck = null, R = null, refAnt = null;
       M.sync.push(() => { if (M.S.ref !== refAnt) { if (refAnt !== null) Object.assign(M.S, { _ver: false }); refAnt = M.S.ref; } });
       const calc = (S) => {
-        const k = JSON.stringify([S.sis, S.ua, S.ub, S.lc, S.ld, S.le, S.lh, S.f, S.ref]);
+        const k = JSON.stringify([S.sis, S.ordem, S.ua, S.ub, S.lc, S.ld, S.le, S.lh, S.f, S.ref]);
         if (k === ck) return R;
-        const s = SIS[S.sis], a = CDI.valorConst(S.ua), b = CDI.valorConst(S.ub);
+        const { s, o, p: nm } = vars3(S), a = CDI.valorConst(S.ua), b = CDI.valorConst(S.ub);
         const c = M.F.lc.f, d = M.F.ld.f, e = M.F.le.f, h = M.F.lh.f, f = M.F.f.f;
-        const C_ = (u) => c(u, u), D_ = (u) => d(u, u), E_ = (u, v) => e(...s.ev(u, v)), H_ = (u, v) => h(...s.ev(u, v));
-        const pt = (su, tv, rw) => { const u = a + (b - a) * su, v0 = C_(u), v = v0 + (D_(u) - v0) * tv, w0 = E_(u, v), w = w0 + (H_(u, v) - w0) * rw; return s.pt(u, v, w); };
-        /* variáveis permitidas */
-        const fora = [['lc', 0], ['ld', 0], ['le', 1], ['lh', 1]].filter(([id, i]) => M.F[id].usa.some((x) => !s.ok[i].includes(x)));
+        /* argumentos das funções-limite: as variáveis já fixas (com os sinónimos: r em cilíndricas é ρ, ρ em esféricas é r) */
+        const args = (fix) => VALL.map((n) => (fix[n] != null ? fix[n] : s.alias[n] && fix[s.alias[n]] != null ? fix[s.alias[n]] : 0));
+        const C_ = (u) => c(...args({ [nm[0]]: u })), D_ = (u) => d(...args({ [nm[0]]: u }));
+        const E_ = (u, v) => e(...args({ [nm[0]]: u, [nm[1]]: v })), H_ = (u, v) => h(...args({ [nm[0]]: u, [nm[1]]: v }));
+        const canon = (u, v, w) => { const q = [0, 0, 0]; q[o[0]] = u; q[o[1]] = v; q[o[2]] = w; return q; };
+        const ptc = (u, v, w) => s.xyz(canon(u, v, w)), jac = (u, v, w) => s.jac(canon(u, v, w));
+        const pt = (su, tv, rw) => { const u = a + (b - a) * su, v0 = C_(u), v = v0 + (D_(u) - v0) * tv, w0 = E_(u, v), w = w0 + (H_(u, v) - w0) * rw; return ptc(u, v, w); };
+        /* variáveis permitidas: no meio só a de fora; dentro as duas de fora */
+        const ok = (lista) => (x) => lista.includes(x) || lista.includes(s.alias[x]);
+        const fora = [['lc', [nm[0]]], ['ld', [nm[0]]], ['le', [nm[0], nm[1]]], ['lh', [nm[0], nm[1]]]].filter(([id, l]) => M.F[id].usa.some((x) => !ok(l)(x)));
         /* integral (ponto médio) e verificação c ≤ d, e ≤ h */
         const n = 26; let I = 0, Vol = 0, troca = false;
         for (let i = 0; i < n; i++) {
           const u = a + ((b - a) * (i + 0.5)) / n, v0 = C_(u), v1 = D_(u); if (v1 < v0 - 1e-9) troca = true;
           for (let j = 0; j < n; j++) {
             const v = v0 + ((v1 - v0) * (j + 0.5)) / n, w0 = E_(u, v), w1 = H_(u, v); if (w1 < w0 - 1e-9) troca = true;
-            for (let l = 0; l < n; l++) { const w = w0 + ((w1 - w0) * (l + 0.5)) / n, J = s.jac(u, v, w), dV = J * ((b - a) / n) * ((v1 - v0) / n) * ((w1 - w0) / n); const p = s.pt(u, v, w); Vol += dV; I += f(...p) * dV; }
+            for (let l = 0; l < n; l++) { const w = w0 + ((w1 - w0) * (l + 0.5)) / n, J = jac(u, v, w), dV = J * ((b - a) / n) * ((v1 - v0) / n) * ((w1 - w0) / n); const p = ptc(u, v, w); Vol += dV; I += f(...p) * dV; }
           }
         }
         /* caixa que contém o sólido */
@@ -291,7 +322,7 @@
         for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) for (let l = 0; l <= 2; l++) { const p = pt(i / 12, j / 12, l / 2); if (p.every(fin)) p.forEach((x, q) => { lo[q] = Math.min(lo[q], x); hi[q] = Math.max(hi[q], x); }); }
         if (!fin(lo[0])) { lo = [-1, -1, -1]; hi = [1, 1, 1]; }
         /* comparação com o sólido de referência (Monte Carlo com pontos de Halton) */
-        const dentro = (x, y, z) => s.inv(x, y, z).some(([u, v, w]) => { if (u < a - 1e-9 || u > b + 1e-9) return false; const v0 = C_(u), v1 = D_(u); if (v < v0 - 1e-9 || v > v1 + 1e-9) return false; const w0 = E_(u, v), w1 = H_(u, v); return w >= w0 - 1e-9 && w <= w1 + 1e-9; });
+        const dentro = (x, y, z) => s.inv(x, y, z).map((q) => [q[o[0]], q[o[1]], q[o[2]]]).some(([u, v, w]) => { if (u < a - 1e-9 || u > b + 1e-9) return false; const v0 = C_(u), v1 = D_(u); if (v < v0 - 1e-9 || v > v1 + 1e-9) return false; const w0 = E_(u, v), w1 = H_(u, v); return w >= w0 - 1e-9 && w <= w1 + 1e-9; });
         let cmp = null;
         if (M.F.ref) {
           const Rf = M.F.ref.f;
@@ -311,38 +342,51 @@
           if (cmp.vazioRef) { lo = lo.map((x) => Math.max(x, -2)); hi = hi.map((x) => Math.min(x, 2)); }
         }
         const m = Math.max(...lo.map(Math.abs), ...hi.map(Math.abs), 0.3);
-        ck = k; R = { s, a, b, pt, I, Vol, troca, fora, cmp, esc: 1.5 / m, m, dentro };
+        /* caixa do teu sólido (para os cortes da sombra) */
+        /* uma volta inteira em θ no meio ou dentro: as faces de corte coincidem e não se desenham */
+        const um = (a + b) / 2, volta = (x) => Math.abs(x - 2 * PI) < 1e-6;
+        const voltaMeio = nm[1] === 'θ' && volta(D_(um) - C_(um)), voltaDentro = nm[2] === 'θ' && volta(H_(um, (C_(um) + D_(um)) / 2) - E_(um, (C_(um) + D_(um)) / 2));
+        ck = k; R = { s, o, nm, a, b, pt, I, Vol, troca, fora, cmp, esc: 1.5 / m, m, dentro, lo, hi, voltaMeio, voltaDentro };
         return R;
       };
+      /* sombra (projeção no plano xy) e corte z = c: grelha fina, com a fronteira desenhada */
       let kc = null, gr = null;
       M.cena(P, (G, S) => {
-        const r = calc(S), L = r.m * 1.05, n = 90;
-        const k2 = JSON.stringify([ck, S.v2, S.zc]);
+        const r = calc(S), L = r.m * 1.05;
+        const corte = S.v2 === 'corte', rapido = CDI.aMexer && CDI.aMexer();
+        const n = corte ? (rapido ? 120 : 220) : (rapido ? 90 : 160);
+        const k2 = JSON.stringify([ck, S.v2, corte ? S.zc : 0, n]);
         if (k2 !== kc) {
           kc = k2;
           P.janela([-L, L, -L, L]);
           const Rf = M.F.ref ? M.F.ref.f : null, A = new Uint8Array((n + 1) * (n + 1)), B = new Uint8Array((n + 1) * (n + 1)), h = (2 * L) / n;
-          const zs = S.v2 === 'corte' ? [S.zc * r.m] : Array.from({ length: 33 }, (_, l) => -L + (2 * L * l) / 32);
+          /* na sombra, as alturas a testar ficam dentro da caixa de cada sólido (mais finas onde interessa) */
+          const niveis = (z0, z1, m) => Array.from({ length: m }, (_, l) => z0 + ((z1 - z0) * (l + 0.5)) / m);
+          const za = corte ? [S.zc * r.m] : niveis(Math.max(r.lo[2], -L), Math.min(r.hi[2], L), 40);
+          const cx = r.cmp && r.cmp.caixa, zb = corte ? za : cx ? niveis(Math.max(cx[0][2] - 0.05, -L), Math.min(cx[1][2] + 0.05, L), 40) : za;
           for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) {
             const x = -L + i * h, y = -L + j * h, q = i * (n + 1) + j;
-            for (const z of zs) { if (!A[q] && r.dentro(x, y, z)) A[q] = 1; if (Rf && !B[q] && Rf(x, y, z)) B[q] = 1; if (A[q] && (B[q] || !Rf)) break; }
+            for (const z of za) if (r.dentro(x, y, z)) { A[q] = 1; break; }
+            if (Rf) for (const z of zb) if (Rf(x, y, z)) { B[q] = 1; break; }
           }
-          gr = { A, B, n, L, h };
+          /* fronteiras: curva de nível ½ da ocupação de cada grelha */
+          const nivel = (M_) => CM.contorno((x, y) => { const a = Math.round((x + L) / h), b = Math.round((y + L) / h); return a < 0 || b < 0 || a > n || b > n ? 0 : M_[a * (n + 1) + b]; }, -L, L, -L, L, n, n, 0.5);
+          gr = { A, B, n, L, h, fa: nivel(A), fb: Rf ? nivel(B) : [] };
         }
         const ca = hexRgb(cor.b), cb = hexRgb(cor.ouro), cab = hexRgb(cor.v);
-        G.mapa((x, y) => { const i = Math.round((x + gr.L) / gr.h), j = Math.round((y + gr.L) / gr.h); if (i < 0 || j < 0 || i > gr.n || j > gr.n) return null; const q = i * (gr.n + 1) + j, a = gr.A[q], b = gr.B[q]; return a && b ? [cab[0], cab[1], cab[2], 85] : a ? [ca[0], ca[1], ca[2], 85] : b ? [cb[0], cb[1], cb[2], 85] : null; }, 2);
+        G.mapa((x, y) => { const i = Math.round((x + gr.L) / gr.h), j = Math.round((y + gr.L) / gr.h); if (i < 0 || j < 0 || i > gr.n || j > gr.n) return null; const q = i * (gr.n + 1) + j, a = gr.A[q], b = gr.B[q]; return a && b ? [cab[0], cab[1], cab[2], 80] : a ? [ca[0], ca[1], ca[2], 80] : b ? [cb[0], cb[1], cb[2], 80] : null; }, 1);
+        G.segs(gr.fb, { cor: cor.ouro, larg: 2.2, trac: [7, 4] });
+        G.segs(gr.fa, { cor: cor.b, larg: 2.4 });
         G.eixos();
-        G.nota(S.v2 === 'corte' ? 'corte $z=' + TX.n(S.zc * r.m, 2) + '$' : 'sombra no plano $xy$', { cor: cor.n, esq: true });
+        G.nota(corte ? 'corte $z=' + TX.n(S.zc * r.m, 2) + '$' : 'sombra no plano $xy$', { cor: cor.n, esq: true });
       });
       M.cena(V, (C, S) => {
         const r = calc(S), sc = r.esc;
         C.eixos({ x: [-1.7, 1.7], y: [-1.7, 1.7], z: [-1.6, 1.7], esc: [sc, sc, sc] });
         const face = (fn, nu, nv, o) => C.sup((p, q) => { const v = fn(p, q); return v.every(fin) ? v.map((x) => sc * x) : null; }, 0, 1, 0, 1, nu, nv, o);
-        face((p, q) => r.pt(p, q, 1), 40, 30, { cor: cor.u, alfa: 0.62 });
-        face((p, q) => r.pt(p, q, 0), 40, 30, { cor: cor.b, alfa: 0.62 });
-        face((p, q) => r.pt(p, 0, q), 40, 8, { cor: cor.sup2, alfa: 0.4 });
-        face((p, q) => r.pt(p, 1, q), 40, 8, { cor: cor.sup2, alfa: 0.4 });
-        if (S.sis === 'cart' || Math.abs(r.b - r.a - 2 * PI) > 1e-6) { face((p, q) => r.pt(0, p, q), 20, 8, { cor: cor.v, alfa: 0.4 }); face((p, q) => r.pt(1, p, q), 20, 8, { cor: cor.v, alfa: 0.4 }); }
+        if (!r.voltaDentro) { face((p, q) => r.pt(p, q, 1), 40, 30, { cor: cor.u, alfa: 0.62 }); face((p, q) => r.pt(p, q, 0), 40, 30, { cor: cor.b, alfa: 0.62 }); }
+        if (!r.voltaMeio) { face((p, q) => r.pt(p, 0, q), 40, 8, { cor: cor.sup2, alfa: 0.4 }); face((p, q) => r.pt(p, 1, q), 40, 8, { cor: cor.sup2, alfa: 0.4 }); }
+        if (r.nm[0] !== 'θ' || Math.abs(r.b - r.a - 2 * PI) > 1e-6) { face((p, q) => r.pt(0, p, q), 20, 8, { cor: cor.v, alfa: 0.4 }); face((p, q) => r.pt(1, p, q), 20, 8, { cor: cor.v, alfa: 0.4 }); }
         if (r.cmp && S.dif) {
           const cruz = (lst) => { const e = 0.022 / sc, out = []; lst.forEach(([x, y, z]) => { out.push([[sc * (x - e), sc * y, sc * z], [sc * (x + e), sc * y, sc * z]], [[sc * x, sc * (y - e), sc * z], [sc * x, sc * (y + e), sc * z]], [[sc * x, sc * y, sc * (z - e)], [sc * x, sc * y, sc * (z + e)]]); }); return out; };
           C.segs(cruz(r.cmp.so), { cor: cor.r, larg: 1.8 });
@@ -351,7 +395,7 @@
       });
       M.leituras('O teu integral', (S) => {
         const r = calc(S), s = r.s, t = (id) => M.F[id].tex;
-        const rows = ['$$\\int_{' + tex0(S.ua) + '}^{' + tex0(S.ub) + '}\\int_{' + t('lc') + '}^{' + t('ld') + '}\\int_{' + t('le') + '}^{' + t('lh') + '}' + (S.f === '1' ? '' : '(' + M.F.f.tex + ')\\,') + s.jtx + s.dif + '$$',
+        const rows = ['$$\\int_{' + tex0(S.ua) + '}^{' + tex0(S.ub) + '}\\int_{' + t('lc') + '}^{' + t('ld') + '}\\int_{' + t('le') + '}^{' + t('lh') + '}' + (S.f === '1' ? '' : '(' + M.F.f.tex + ')\\,') + s.jtx + difTex(s, r.o) + '$$',
           [S.f === '1' ? 'volume' : 'valor do integral', '$' + N(r.I, 4) + '$', 'forte']];
         if (S.f !== '1') rows.push(['volume', '$' + N(r.Vol, 4) + '$']);
         if (r.fora.length) rows.push('<b>Atenção:</b> ' + r.fora.map(([id]) => '$' + { lc: 'c', ld: 'd', le: 'e', lh: 'h' }[id] + '$').join(', ') + ' usa variáveis que ainda não estão fixas nesse integral. Os limites de dentro só podem depender das variáveis de fora.');
@@ -367,7 +411,18 @@
           if (!S._editou) rows.push('—', 'Escreve primeiro os teus limites (muda pelo menos um); depois a app mostra os dela.');
           else {
             const lib = SOLIDOS.find((x) => x[1] === S.ref);
-            if (lib) { const l = lib[2], q = SIS[l.sis], tx = (v, vars) => { try { return EX.ler(String(v), vars).tex; } catch (e) { return '?'; } }; rows.push('—', '<b>Limites da app</b> (' + { cart: 'cartesianas', cil: 'cilíndricas', esf: 'esféricas' }[l.sis] + '):', '$$\\int_{' + tx(l.ua, []) + '}^{' + tx(l.ub, []) + '}\\int_{' + tx(l.lc, VV) + '}^{' + tx(l.ld, VV) + '}\\int_{' + tx(l.le, VW) + '}^{' + tx(l.lh, VW) + '}' + q.jtx + q.dif + '$$'); }
+            if (lib) {
+              const NOME = { cart: 'cartesianas', cil: 'cilíndricas', esf: 'esféricas' }, tx = (v) => { try { return EX.ler(String(v), VALL).tex; } catch (e) { return '?'; } };
+              const integral = (sis) => { const l = lib[3][sis], q = SIS[sis]; return '$$\\int_{' + tx(l.ua) + '}^{' + tx(l.ub) + '}\\int_{' + tx(l.lc) + '}^{' + tx(l.ld) + '}\\int_{' + tx(l.le) + '}^{' + tx(l.lh) + '}' + q.jtx + difTex(q, l.ordem.split('').map(Number)) + '$$'; };
+              const tem = ['cart', 'cil', 'esf'].filter((k) => lib[3][k]);
+              rows.push('—');
+              if (lib[3][S.sis]) {
+                rows.push('<b>Limites da app</b> (' + NOME[S.sis] + '):', integral(S.sis));
+                if (lib[3][S.sis].ordem !== (S.ordem || '012')) rows.push('A app tem estes limites guardados nesta ordem. Na tua ordem os limites são outros: a comparação com a referência continua a dizer-te se estão certos.');
+              } else rows.push('Em ' + NOME[S.sis] + ' este sólido não tem limites simples. ' + (tem.length ? 'Em ' + tem.map((k) => NOME[k]).join(' e em ') + ':' : ''));
+              tem.filter((k) => k !== S.sis).forEach((k) => { if (!lib[3][S.sis]) rows.push(integral(k)); });
+              if (lib[3][S.sis] && tem.length > 1) rows.push('Também há limites guardados em ' + tem.filter((k) => k !== S.sis).map((k) => NOME[k]).join(' e em ') + ': muda as coordenadas e carrega outra vez.');
+            }
             else if (r.cmp && r.cmp.caixa) { const [lo, hi] = r.cmp.caixa, f = (x) => TX.n(x, 2); rows.push('—', 'Não há fórmula guardada para este sólido. Pistas (numéricas): $x\\in[' + f(lo[0]) + ';' + f(hi[0]) + ']$, $y\\in[' + f(lo[1]) + ';' + f(hi[1]) + ']$, $z\\in[' + f(lo[2]) + ';' + f(hi[2]) + ']$. A vista 2D mostra a sombra: é a região dos dois integrais de fora.'); }
             else rows.push('—', 'Escreve um sólido de referência para a app poder ajudar.');
           }
@@ -375,7 +430,7 @@
         return rows;
       });
       M.texto('<b class="t">Como ler os limites</b><p>O integral de fora percorre um intervalo fixo. O do meio, para cada valor de fora, vai de $c$ a $d$. O de dentro, para cada par já fixo, vai de $e$ a $h$: são as superfícies de baixo (azul) e de cima (laranja) do sólido.</p>', 'nota');
-      M.legenda([[cor.b, 'o teu sólido (baixo) e a sua sombra'], [cor.u, 'limite de dentro: cima'], [cor.ouro, 'referência (sombra e pontos em falta)'], [cor.v, 'sombras sobrepostas']]);
+      M.legenda([[cor.b, 'o teu sólido (baixo), a sua sombra e a fronteira'], [cor.u, 'limite de dentro: cima'], [cor.ouro, 'referência (sombra, fronteira tracejada, pontos em falta)'], [cor.v, 'sombras sobrepostas']]);
       function tex0(s) { try { return EX.ler(String(s), []).tex; } catch (e) { return '?'; } }
     },
   };

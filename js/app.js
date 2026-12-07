@@ -744,7 +744,7 @@
     M.parar();
     if (p.ver != null) atual.verVista(String(p.ver));
     if (p.vista && M.vistas[0] && M.vistas[0].vistaDe) M.vistas[0].vistaDe(p.vista[0], p.vista[1]);
-    M.definir(Object.assign({}, p.estado || {}));
+    M.definir(Object.assign({}, M.base || {}, p.estado || {}));
     const vs = new Set(prog.vistos[m.id] || []);
     if (!vs.has(k)) { vs.add(k); prog.vistos[m.id] = [...vs]; gravar(); }
     const caps = capitulos(m), cap = caps.find((c) => c.passos.includes(k));
@@ -945,7 +945,7 @@
         vistas.dataset.sel = '0';
         M.vistas.forEach((v, i) => { const b = el('button', null, esc(nomeVista(v))); b.type = 'button'; b.setAttribute('aria-pressed', i === 0); b.onclick = () => { vistas.dataset.sel = String(i); troca.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', j === i)); requestAnimationFrame(() => M.vistas.forEach((q) => q.tamanho())); }; troca.appendChild(b); });
       }
-      if (ex.estado) M.definir(Object.assign({}, ex.estado)); else M.atualizar();
+      if (ex.estado) M.definir(Object.assign({}, M.base || {}, ex.estado)); else M.atualizar();
       requestAnimationFrame(() => M.vistas.forEach((v) => v.tamanho()));
       if (matchMedia('(max-width: 1000px)').matches) mod.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }

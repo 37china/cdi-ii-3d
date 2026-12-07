@@ -40,9 +40,9 @@ Laboratório
 
 Conjuntos e integrais
 16. ✓ Limites escritos no próprio ∫.
-17. ✗ Sombra e cortes com mais resolução e o contorno desenhado.
-18. ✗ Todas as ordens de integração em cartesianas, cilíndricas e esféricas.
-19. ✗ Biblioteca maior de sólidos, com os limites nos três sistemas.
+17. ✓ Sombra e cortes com mais resolução (160 e 220 pontos por lado) e a fronteira desenhada, a cheio para o teu sólido e tracejada para a referência.
+18. ✓ As 6 ordens de integração em cartesianas, cilíndricas e esféricas (estado `ordem`: «abc» = a de fora, b no meio, c dentro, na ordem canónica x,y,z / θ,ρ,z / θ,φ,r). Em cilíndricas `r` vale como ρ e em esféricas `ρ` vale como r.
+19. ✓ Biblioteca com 15 sólidos e os limites guardados em cada sistema onde são simples (null onde não são).
 20. ✓ Desafio distingue ≤ de < na fronteira (só em ℝ²).
 
 Aprender
@@ -79,7 +79,7 @@ Telemóvel e iPad
 43. ✗ Gaveta deslizante para os controlos.
 44. ✗ Desenho mais baixo com o teclado aberto.
 
-Plano combinado: 17–19 na próxima sessão; 30–32, 41, 42, 43 e 44 em janeiro (a cadeira começa em fevereiro).
+Plano combinado: 30–32, 41, 42, 43 e 44 em janeiro (a cadeira começa em fevereiro).
 
 ## Como verificar
 
