@@ -68,6 +68,136 @@
     }
     return out;
   };
+  /* forma exata de um número, só quando não há dúvida: frações (denominador ≤ 12), múltiplos racionais de π, de √n e de e */
+  CDI.exato = (v, tol = 1e-9) => {
+    if (typeof v !== 'number' || !isFinite(v)) return null;
+    const av = Math.abs(v);
+    if (av < 1e-12 || av > 1e6) return null;
+    const perto = (x) => Math.abs(x - Math.round(x)) < tol * Math.max(1, Math.abs(x));
+    if (perto(v)) return null; // inteiros mostram-se como estão
+    const sg = v < 0 ? '-' : '';
+    const fr = (num, den, sufixo) => (den === 1 ? sg + (num === 1 && sufixo ? '' : num) + sufixo : sg + '\\frac{' + (num === 1 && sufixo ? '' : num) + sufixo + '}{' + den + '}');
+    const tenta = (x, maxDen) => { for (let q = 1; q <= maxDen; q++) { const p = x * q; if (Math.abs(p) >= 0.5 && Math.abs(p) < 1000 && perto(p)) return [Math.round(Math.abs(p)), q]; } return null; };
+    let r = tenta(av, 12);
+    if (r) return fr(r[0], r[1], '');
+    r = tenta(av / Math.PI, 12);
+    if (r) return fr(r[0], r[1], '\\pi');
+    for (const n of [2, 3, 5, 6, 7, 10]) { r = tenta(av / Math.sqrt(n), 6); if (r) return fr(r[0], r[1], '\\sqrt{' + n + '}'); }
+    r = tenta(av / Math.E, 6);
+    if (r) return fr(r[0], r[1], 'e');
+    for (const n of [2, 3]) { r = tenta(av / (Math.sqrt(n) * Math.PI), 6); if (r) return fr(r[0], r[1], '\\sqrt{' + n + '}\\,\\pi'); }
+    r = tenta(av / (Math.PI * Math.PI), 6);
+    if (r) return fr(r[0], r[1], '\\pi^2');
+    return null;
+  };
+  /* número em TeX: forma exata ≈ decimal, quando há forma exata */
+  CDI.numEx = (v, d = 4, tol) => {
+    if (typeof v !== 'number' || !isFinite(v)) return '\\text{—}';
+    const e = CDI.exato(v, tol);
+    return e ? e + '\\approx ' + TX.n(v, d) : TX.n(v, d);
+  };
+  /* vetor: exato só se todas as componentes o forem (senão, decimais) */
+  CDI.vecEx = (v, d = 3, tol) => {
+    const ex = v.map((x) => (Math.abs(x - Math.round(x)) < 1e-9 ? String(Math.round(x)).replace('-', '-') : CDI.exato(x, tol)));
+    return '(' + (ex.every((x) => x != null) ? ex : v.map((x) => TX.n(x, d))).join(';\\,') + ')';
+  };
+
+  /* valores e vetores próprios de uma matriz simétrica (Jacobi) */
+  CDI.jacobi = (A0) => {
+    const n = A0.length, A = A0.map((r) => r.slice()), V = A.map((_, i) => A.map((__, j) => (i === j ? 1 : 0)));
+    for (let it = 0; it < 60; it++) {
+      let p = 0, q = 1, mx = 0;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (Math.abs(A[i][j]) > mx) { mx = Math.abs(A[i][j]); p = i; q = j; }
+      if (mx < 1e-13) break;
+      const th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]), c = Math.cos(th), s = Math.sin(th);
+      for (let k = 0; k < n; k++) { const akp = A[k][p], akq = A[k][q]; A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq; }
+      for (let k = 0; k < n; k++) { const apk = A[p][k], aqk = A[q][k]; A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk; }
+      for (let k = 0; k < n; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq; }
+    }
+    return { val: A.map((r, i) => r[i]), vec: A.map((_, j) => V.map((r) => r[j])) };
+  };
+
+  /* cónica ou quádrica g(x) = 0, se g for um polinómio de grau 2 em dim variáveis */
+  CDI.quadrica = (g, dim) => {
+    const E = (i) => Array.from({ length: dim }, (_, k) => (k === i ? 1 : 0));
+    const G = (v) => g(...v, ...Array(3 - dim).fill(0));
+    const c = G(Array(dim).fill(0));
+    if (!isFinite(c)) return null;
+    const b = [], A = Array.from({ length: dim }, () => Array(dim).fill(0));
+    for (let i = 0; i < dim; i++) {
+      const p = G(E(i)), m = G(E(i).map((x) => -x));
+      b.push((p - m) / 2);
+      A[i][i] = (p + m - 2 * c) / 2;
+      for (let j = 0; j < i; j++) {
+        const pp = G(E(i).map((x, k) => x + E(j)[k])), pm = G(E(i).map((x, k) => x - E(j)[k])), mp = G(E(i).map((x, k) => -x + E(j)[k])), mm = G(E(i).map((x, k) => -x - E(j)[k]));
+        A[i][j] = A[j][i] = (pp - pm - mp + mm) / 8;
+      }
+    }
+    const q = (v) => v.reduce((s, x, i) => s + x * v.reduce((t, y, j) => t + A[i][j] * y, 0), 0) + v.reduce((s, x, i) => s + b[i] * x, 0) + c;
+    for (let k = 0; k < 8; k++) { const v = Array.from({ length: dim }, () => Math.random() * 4 - 2), gv = G(v); if (!isFinite(gv) || Math.abs(gv - q(v)) > 1e-7 * (1 + Math.abs(gv))) return null; }
+    const esc = Math.max(...A.flat().map(Math.abs));
+    if (esc < 1e-10) return null; // grau 1: reta ou plano
+    const tol = 1e-9 * Math.max(1, esc);
+    const { val, vec } = CDI.jacobi(A);
+    const nz = val.map((l, i) => [l, i]).filter(([l]) => Math.abs(l) > tol), z = val.map((l, i) => [l, i]).filter(([l]) => Math.abs(l) <= tol);
+    const dot = (u, v) => u.reduce((s, x, i) => s + x * v[i], 0);
+    const add = (u, v, t = 1) => u.map((x, i) => x + t * v[i]);
+    /* centro na parte não degenerada: x0 = -½ Σ (b·e_i / λ_i) e_i */
+    let x0 = Array(dim).fill(0);
+    nz.forEach(([l, i]) => { x0 = add(x0, vec[i], -dot(b, vec[i]) / (2 * l)); });
+    const bk = z.map(([, i]) => dot(b, vec[i])); // parte linear que sobra nas direções «planas»
+    const temLinear = bk.some((x) => Math.abs(x) > 1e-9 * Math.max(1, Math.max(...b.map(Math.abs))));
+    const k = G(x0);
+    const ks = Math.abs(k) < 1e-9 * Math.max(1, Math.abs(c), esc) ? 0 : k;
+    const r = { dim, centro: x0, val, vec, eixos: [] };
+    const nomeC = (t) => Object.assign(r, { tipo: t });
+    const pos = nz.filter(([l]) => l * (ks === 0 ? 1 : -ks) > 0).length; // termos com o sinal «certo» em Σ λ u² = -k
+    if (dim === 2) {
+      if (nz.length === 2) {
+        if (ks === 0) return nomeC(nz[0][0] * nz[1][0] > 0 ? 'um ponto' : 'duas retas concorrentes');
+        if (pos === 2) { r.eixos = nz.map(([l, i]) => [vec[i], Math.sqrt(-ks / l)]); return nomeC(Math.abs(nz[0][0] - nz[1][0]) < 1e-9 * esc ? 'circunferência' : 'elipse'); }
+        if (pos === 1) { r.eixos = nz.map(([l, i]) => [vec[i], Math.sqrt(Math.abs(ks / l))]); return nomeC('hipérbole'); }
+        return nomeC('conjunto vazio');
+      }
+      if (temLinear) {
+        /* parábola: vértice na direção do eixo (vetor próprio de λ = 0) */
+        const e = vec[z[0][1]], be = bk[0], v = add(x0, e, -G(x0) / be);
+        r.centro = v; r.eixos = [[e, null]]; r.vertice = true;
+        return nomeC('parábola');
+      }
+      const l = nz[0][0];
+      if (ks === 0) return nomeC('uma reta (dupla)');
+      return nomeC(-ks / l > 0 ? 'duas retas paralelas' : 'conjunto vazio');
+    }
+    /* dim 3 */
+    if (nz.length === 3) {
+      if (ks === 0) {
+        const sinais = new Set(nz.map(([l]) => Math.sign(l)));
+        return nomeC(sinais.size === 1 ? 'um ponto' : 'cone');
+      }
+      r.eixos = nz.map(([l, i]) => [vec[i], Math.sqrt(Math.abs(ks / l))]);
+      if (pos === 3) { const igual = Math.abs(nz[0][0] - nz[1][0]) < 1e-9 * esc && Math.abs(nz[1][0] - nz[2][0]) < 1e-9 * esc; return nomeC(igual ? 'esfera' : 'elipsoide'); }
+      if (pos === 2) return nomeC('hiperboloide de uma folha');
+      if (pos === 1) return nomeC('hiperboloide de duas folhas');
+      return nomeC('conjunto vazio');
+    }
+    if (nz.length === 2) {
+      const mesmo = nz[0][0] * nz[1][0] > 0;
+      if (temLinear) {
+        const e = vec[z[0][1]], v = add(x0, e, -G(x0) / bk[0]);
+        r.centro = v; r.vertice = true; r.eixos = [[e, null]];
+        return nomeC(mesmo ? 'paraboloide elíptico' : 'paraboloide hiperbólico (sela)');
+      }
+      r.eixos = (ks !== 0 ? nz.map(([l, i]) => [vec[i], Math.sqrt(Math.abs(ks / l))]) : []).concat([[vec[z[0][1]], null]]);
+      if (ks === 0) return nomeC(mesmo ? 'uma reta' : 'dois planos concorrentes');
+      if (mesmo) return nomeC(pos === 2 ? (Math.abs(nz[0][0] - nz[1][0]) < 1e-9 * esc ? 'cilindro circular' : 'cilindro elíptico') : 'conjunto vazio');
+      return nomeC('cilindro hiperbólico');
+    }
+    if (temLinear) return nomeC('cilindro parabólico');
+    if (ks === 0) return nomeC('um plano (duplo)');
+    return nomeC(-ks / nz[0][0] > 0 ? 'dois planos paralelos' : 'conjunto vazio');
+  };
+
   /* fator de escala vertical para que o gráfico caiba numa altura h */
   CDI.escalaZ = (faixa, h = 1.6) => { const m = Math.max(Math.abs(faixa[0]), Math.abs(faixa[1])); return m > h ? h / m : 1; };
   /* desenha z = k·f(x, y) num disco ou retângulo, cortando fora da faixa */

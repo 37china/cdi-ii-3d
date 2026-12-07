@@ -59,7 +59,7 @@ for (const m of C.materias) {
   });
   const ne = (m.exercicios || []).length;
   (m.grupos || []).forEach(([g, ids]) => ids.forEach((id) => { if (!mods.has(id)) err(`${m.id}: grupo ${g} refere o modelo inexistente ${id}`); }));
-  if (!m.extra && (ne < 5 || ne > 8)) err(`${m.id}: ${ne} exercícios (devem ser 5 a 8)`);
+  if (!m.extra && !(m.grupo === 'Ferramentas' && !(m.aprender || []).length) && (ne < 5 || ne > 8)) err(`${m.id}: ${ne} exercícios (devem ser 5 a 8)`);
   console.log(`ok    ${m.id}: ${m.modelos.length} modelos, ${(m.aprender || []).length} passos, ${(m.aquecimento || []).length} de aquecimento, ${ne} exercícios`);
 }
 const prog = C.materias.filter((m) => !m.extra && m.grupo !== 'Ferramentas').sort((a, b) => a.ordem - b.ordem).map((m) => m.id);

@@ -372,5 +372,6 @@
     },
   };
 
+  CDI.conjDesenho = { pecas2, plano2, reta, PAL };
   CDI.modelosDe('conj', { modelos: [desenhar, topologia, operacoes, desafio] });
 })();

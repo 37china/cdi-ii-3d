@@ -139,11 +139,11 @@
         if (I.n === 1) {
           const d = (f(c + 1e-5, 0, 0) - f(c - 1e-5, 0, 0)) / 2e-5;
           r.push(['$c$', '$' + N(c) + '$'], ['$f(c)$', '$' + N(f(c, 0, 0)) + '$'], ["$f'(c)$", '$' + N(d) + '$', 'forte']);
-          if (S.pts) { const zs = I.nots.filter((q) => q.tipo === 'zero'), ex = I.nots.filter((q) => q.tipo !== 'zero'); r.push(['zeros na janela', zs.length ? '$' + zs.slice(0, 6).map((q) => N(q.p[0], 3)).join(';\\ ') + '$' : 'nenhum'], ['extremos locais', ex.length ? ex.slice(0, 4).map((q) => '$x=' + N(q.p[0], 3) + '$ ' + CURTO[q.tipo]).join(', ') : 'nenhum']); }
+          if (S.pts) { const zs = I.nots.filter((q) => q.tipo === 'zero'), ex = I.nots.filter((q) => q.tipo !== 'zero'); r.push(['zeros na janela', zs.length ? '$' + zs.slice(0, 6).map((q) => CDI.exato(q.p[0], 1e-7) || N(q.p[0], 3)).join(';\\ ') + '$' : 'nenhum'], ['extremos locais', ex.length ? ex.slice(0, 4).map((q) => '$x=' + (CDI.exato(q.p[0], 1e-7) || N(q.p[0], 3)) + '$ ' + CURTO[q.tipo]).join(', ') : 'nenhum']); }
           r.push('O gráfico de $f:\\mathbb R\\to\\mathbb R$ é uma curva em $\\mathbb R^2$. A reta roxa é a tangente em $c$. Na vista 3D vês a mesma fórmula como função de $(x;y)$ que não depende de $y$: um cilindro.');
         } else if (I.n === 2) {
           r.push(['nível $c$', '$' + N(c) + '$', 'forte'], ['valores na janela (aprox.)', '$[' + N(I.faixa[0], 2) + ';\\,' + N(I.faixa[1], 2) + ']$']);
-          if (S.pts) r.push(['pontos críticos na janela', I.nots.length ? I.nots.slice(0, 5).map((q) => '$(' + N(q.p[0], 3) + ';\\,' + N(q.p[1], 3) + ')$ ' + NOMES[q.tipo]).join('<br>') + (I.nots.length > 5 ? '<br>…' : '') : 'nenhum']);
+          if (S.pts) r.push(['pontos críticos na janela', I.nots.length ? I.nots.slice(0, 5).map((q) => '$' + CDI.vecEx(q.p, 3, 1e-7) + '$ ' + NOMES[q.tipo]).join('<br>') + (I.nots.length > 5 ? '<br>…' : '') : 'nenhum']);
           r.push('O gráfico $\\{(x;y;f(x;y))\\}$ é uma superfície em $\\mathbb R^3$. O conjunto de nível $\\{f=c\\}$ (roxo) é o corte do gráfico pelo plano $z=c$, visto de cima.');
         } else {
           r.push(['nível $c$', '$' + N(c) + '$', 'forte'], ['corte', '$z=' + N(zc(S, I), 2) + '$']);

@@ -1,4 +1,4 @@
-# Estado da app (5 de dezembro de 2026)
+# Estado da app (7 de dezembro de 2026)
 
 Versão no ar: **v5**, em https://37china.github.io/cdi-ii-3d/ (ramo `main`). A v2 continua em `/antiga/`.
 
@@ -17,10 +17,69 @@ Versão no ar: **v5**, em https://37china.github.io/cdi-ii-3d/ (ramo `main`). A 
 - Fase B: pontos notáveis (`CDI.criticos`, `CDI.notaveis1`), leitura do rato (`P.sonda`, `V.sonda3`), menu «Janela», números dos eixos sem se tocarem, «Guardar PNG» (`window.vistaPNG`), funções por ramos numa linha (`CDI.ramosNumaLinha`), notas das vistas nas etiquetas (`G.nota`).
 - Fase C: limites escritos no próprio integral (modelo «Integrar: limites de um sólido», `M.topo`), o Desafio dos conjuntos compara também a fronteira (≤ ou <) em ℝ², procura global `Ctrl K` (`CDI.procurar`), barras com uma atualização por fotograma e superfícies mais grossas enquanto se arrasta (`CDI.aMexer`).
 
-## O que falta (numeração da lista de 44 melhorias de 5/12/2026)
+- Laboratório livre (7/12/2026): ferramenta à parte (`js/modelos/16-livre.js`, `js/materias/00-livre.js`). Lista de objetos escritos como no caderno (a app descobre se é função de x, função de x e y, conjunto, curva, ponto ou campo), todos nas mesmas vistas 2D e 3D com a mesma escala; «Calcular ▾» por objeto; tabelas de valores; valores exatos ao lado do decimal (`CDI.exato`, `CDI.numEx`, `CDI.vecEx`); cónicas e quádricas (`CDI.quadrica`).
 
-- **Próxima sessão:** laboratório livre (pontos 1, 2, 5, 6 e 7) e integrais (17, 18 e 19).
-- **Janeiro (a cadeira começa em fevereiro):** conteúdo dos exercícios (30, 31 e 32), 41, 42 (precisa das notas do Francisco), 43 e 44.
+## A lista das 44 melhorias (5/12/2026) e o que já está feito
+
+Laboratório
+1. ✓ Laboratório livre: vários objetos no mesmo desenho 2D/3D (função, conjunto, curva, ponto, campo), cada um com cor, mostrar/esconder e menu.
+2. ✓ Menu «Calcular» sobre o objeto: gradiente, derivada direcional, plano tangente, Taylor, pontos críticos, comprimento, trabalho, áreas e volumes.
+3. ✓ Pontos de interesse automáticos, com o cursor a parar neles.
+4. ✓ Painel da direita com Controlos e Leituras à vista; Ajuda no «?».
+5. ✓ Tabela de valores ao longo de um caminho (t → 0), com coluna da derivada no 1D. (Falta: tabela numa grelha.)
+6. ✓ Valores exatos nas leituras (π/2 ≈ 1,5708), só quando não há dúvida (laboratório livre e «Desenha a tua função»).
+7. ✓ Detalhes de cónicas e quádricas: tipo, centro, semi-eixos e eixos.
+8. ✓ Menu «Janela».
+9. ✓ Funções por ramos numa linha; o editor de ramos só abre se pedido.
+10. ✓ Repor.
+11. ✓ Atalhos de teclado.
+12. ✓ Etiquetas que não tapam os rótulos.
+13. ✓ Números dos eixos sem se tocarem.
+14. ✓ Leitura do rato em 2D e 3D.
+15. ✓ Guardar PNG.
+
+Conjuntos e integrais
+16. ✓ Limites escritos no próprio ∫.
+17. ✗ Sombra e cortes com mais resolução e o contorno desenhado.
+18. ✗ Todas as ordens de integração em cartesianas, cilíndricas e esféricas.
+19. ✗ Biblioteca maior de sólidos, com os limites nos três sistemas.
+20. ✓ Desafio distingue ≤ de < na fronteira (só em ℝ²).
+
+Aprender
+21. ✓ Índice lateral só com o capítulo aberto.
+22. ✓ «Todos os passos» escondido no PC.
+23. ✓ «Abrir no Laboratório» em cada passo.
+24. ◐ A vista certa em cada passo: existe o campo `ver` nos passos, mas ainda nenhum passo o usa.
+25. ✓ Setas do teclado.
+26. ✓ Folha de revisão por capítulos e compacta.
+
+Exercícios
+27. ✓ Formato da resposta indicado (automático; campo `formato` opcional).
+28. ✓ Lista encolhe para números com o modelo aberto.
+29. ✓ Progresso no topo e filtro «só os que errei».
+30. ✗ Caixa de resposta para equações (planos, retas, funções), verificadas em pontos ao acaso.
+31. ✗ 8 exercícios por matéria, com geradores em todos.
+32. ✗ Teste-relâmpago com tempo.
+
+Início e geral
+33. ✓ Continuar onde ficaste e progresso nos cartões.
+34. ✓ Tema no cabeçalho.
+35. ✓ Cores do menu consistentes.
+36. ✓ Cabeçalho e separadores fixos.
+37. ✓ Procura global (Ctrl K).
+38. ✓ Exportar e importar o progresso.
+39. ◐ Cálculos pesados sem travar: uma atualização por fotograma e superfícies mais grossas enquanto se arrasta (sem Web Workers).
+40. ✓ Acessibilidade básica.
+
+Conteúdo
+41. ✗ Revisão das soluções por um professor ou colega forte.
+42. ✗ Confirmar as páginas das notas no topo de cada matéria (precisa das notas do Francisco).
+
+Telemóvel e iPad
+43. ✗ Gaveta deslizante para os controlos.
+44. ✗ Desenho mais baixo com o teclado aberto.
+
+Plano combinado: 17–19 na próxima sessão; 30–32, 41, 42, 43 e 44 em janeiro (a cadeira começa em fevereiro).
 
 ## Como verificar
 

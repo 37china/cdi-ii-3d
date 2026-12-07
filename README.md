@@ -23,6 +23,11 @@ App de Cálculo Diferencial e Integral II (IST) que parte das definições: em c
 
 Em **Ferramentas** há ainda o **Laboratório** com todos os modelos (com pesquisa) e **Conjuntos**: escreves um conjunto de ℝ, ℝ² ou ℝ³ como no caderno e a app desenha-o (fronteira incluída a cheio, não incluída a tracejado, uma cor por condição), com cortes, sombra no plano xy, interior, fronteira e fecho, união, interseção e complementar, limites de integração verificados (a app só mostra os dela depois de tentares) e desafios.
 
+## Ferramentas
+
+- **Laboratório livre:** escreves vários objetos como no caderno (funções, conjuntos, curvas, pontos, campos) e a app desenha-os juntos em 2D e 3D; «Calcular ▾» dá o gradiente, a derivada direcional, o plano tangente, Taylor, pontos críticos, tabelas de valores, integrais, comprimento, trabalho, áreas, volumes e o tipo de cónica ou quádrica, com a forma exata quando não há dúvida.
+- **Conjuntos:** escrever, ver, classificar, operar e integrar conjuntos em ℝ, ℝ² e ℝ³.
+
 ## Três modos
 
 - **Laboratório:** catálogo de modelos da matéria, a função escrita numa barra por cima do desenho, vistas 2D, 3D ou as duas, as leituras principais em etiquetas sobre o desenho e um painel com os Controlos e as Leituras à vista (a Ajuda está no «?», «↺ Repor» volta ao início). Nos desenhos: pontos notáveis (pontos críticos classificados, zeros, extremos), leitura do rato em 2D e 3D, menu «Janela» (automática ou fixa, com ou sem a mesma escala) e «Guardar PNG».
