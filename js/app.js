@@ -972,12 +972,14 @@
     const ms = PROGRAMA().filter((m) => piscina(m, true).length);
     const w = el('div', 'teste-w');
     const escolhidas = new Set(ult.mats || ms.filter((m) => !m.extra).map((m) => m.id));
+    /* tempos do teste (0 = sem tempo); um tempo guardado que já não existe volta aos 20 min */
+    const TEMPOS = [15, 20, 30, 45, 60, 90, 120, 0], tUlt = TEMPOS.includes(ult.t) ? ult.t : 20;
     w.innerHTML = `<p class="lead">Perguntas tiradas ao acaso das matérias que escolheres, muitas geradas na hora. A app corrige no fim e mostra as resoluções. Bom para treinar antes de um teste.</p>
       <div class="card tcfg">
         <h3>Matérias</h3><div class="chips tmats">${ms.map((m) => `<button type="button" class="chip" data-id="${m.id}" aria-pressed="${escolhidas.has(m.id)}">${esc(m.icone ? m.curto : (m.extra ? '+ ' : numDe(m) + ' · ') + (m.curto || m.titulo))}</button>`).join('')}</div>
         <p class="tlinks"><button type="button" class="lnk" data-t="todas">todas</button> · <button type="button" class="lnk" data-t="nenhuma">nenhuma</button></p>
         <h3>Perguntas</h3><div class="chips tn">${[5, 8, 12].map((n) => `<button type="button" class="chip" data-n="${n}" aria-pressed="${(ult.n || 8) === n}">${n}</button>`).join('')}</div>
-        <h3>Tempo</h3><div class="chips tt">${[[10, '10 min'], [20, '20 min'], [30, '30 min'], [60, '60 min'], [0, 'sem tempo']].map(([t, r]) => `<button type="button" class="chip" data-t="${t}" aria-pressed="${(ult.t == null ? 20 : ult.t) === t}">${r}</button>`).join('')}</div>
+        <h3>Tempo</h3><div class="chips tt">${TEMPOS.map((t) => `<button type="button" class="chip" data-t="${t}" aria-pressed="${tUlt === t}">${t ? t + ' min' : 'sem tempo'}</button>`).join('')}</div>
         <label class="taq"><input type="checkbox" ${ult.aq === false ? '' : 'checked'}> Incluir perguntas de escolha múltipla (do aquecimento)</label>
         <p class="tmsg" role="status"></p>
         <button type="button" class="btn pri" data-comecar>Começar</button>

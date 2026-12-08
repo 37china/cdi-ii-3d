@@ -102,6 +102,7 @@ Como se escreve um exercício com gerador (desde o ponto 31): no topo da matéri
 - Exercícios: a caixa de resposta aparece sempre que há resposta (também se fosse o número 0); com o modelo aberto ao lado, mudar de tema volta a montá-lo com as cores novas.
 - Progresso: o ficheiro exportado diz `versao: 6`; um ficheiro de antes da mudança de variáveis (sem «variaveis» e com passos dos integrais que já não existem) é migrado ao importar, como o progresso guardado.
 - Telemóvel: Todos os modelos, Todas as soluções, Teste-relâmpago e Folha de revisão têm margem dos lados (o texto encostava à borda).
+- Teste-relâmpago: tempos de 15, 20, 30, 45, 60, 90 e 120 min, ou sem tempo (um tempo guardado que já não existe volta aos 20 min).
 - Ctrl K com a procura aberta fecha-a e devolve o foco a onde estava.
 - Verificação (scripts Playwright fora do repositório): a auditoria de layout ignora o que está dentro de um `<details>` fechado; teste com entradas extremas em todas as caixas de função de todos os modelos (sem a página presa, sem erros na consola, sem «NaN»/«Infinity» no texto) e no Laboratório livre.
 
