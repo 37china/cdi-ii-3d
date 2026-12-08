@@ -26,7 +26,7 @@ Laboratório
 2. ✓ Menu «Calcular» sobre o objeto: gradiente, derivada direcional, plano tangente, Taylor, pontos críticos, comprimento, trabalho, áreas e volumes.
 3. ✓ Pontos de interesse automáticos, com o cursor a parar neles.
 4. ✓ Painel da direita com Controlos e Leituras à vista; Ajuda no «?».
-5. ✓ Tabela de valores ao longo de um caminho (t → 0), com coluna da derivada no 1D. (Falta: tabela numa grelha.)
+5. ✓ Tabela de valores ao longo de um caminho (t → 0), com coluna da derivada no 1D, e numa grelha à volta de $P$ (3×3, 5×5 ou 7×7 pontos, passo à escolha; os pontos aparecem na vista 2D, com o maior e o menor valor da grelha).
 6. ✓ Valores exatos nas leituras (π/2 ≈ 1,5708), só quando não há dúvida (laboratório livre e «Desenha a tua função»).
 7. ✓ Detalhes de cónicas e quádricas: tipo, centro, semi-eixos e eixos.
 8. ✓ Menu «Janela».

@@ -126,7 +126,7 @@
   const poli = (termos) => { const t = termos.map(([c, x], i) => termo(c, x, false)).join('').replace(/^ \+ /, '').replace(/^ - /, '-'); return t || '0'; };
 
   const OPS = {
-    f2: [['grad', 'Gradiente em $P$'], ['dir', 'Derivada direcional em $P$'], ['plano', 'Plano tangente em $P$'], ['taylor2', 'Polinómio de Taylor de ordem 2 em $P$'], ['crit', 'Pontos críticos na janela'], ['tabela', 'Tabela de valores ao aproximar de $P$'], ['integral2', 'Integral numa região'], ['detalhes', 'O gráfico é uma quádrica?']],
+    f2: [['grad', 'Gradiente em $P$'], ['dir', 'Derivada direcional em $P$'], ['plano', 'Plano tangente em $P$'], ['taylor2', 'Polinómio de Taylor de ordem 2 em $P$'], ['crit', 'Pontos críticos na janela'], ['tabela', 'Tabela de valores ao aproximar de $P$'], ['grelha', 'Tabela de valores numa grelha à volta de $P$'], ['integral2', 'Integral numa região'], ['detalhes', 'O gráfico é uma quádrica?']],
     f1: [['deriv', 'Derivada e reta tangente em $a$'], ['notaveis', 'Zeros e extremos na janela'], ['integral1', 'Integral de $a$ a $b$'], ['taylor1', 'Polinómio de Taylor em $a$'], ['tabela1', 'Tabela de valores perto de $a$']],
     curva: [['tangente', 'Vetor tangente em $t_0$'], ['comp', 'Comprimento'], ['trabalho', 'Trabalho de um campo'], ['linha', 'Integral de uma função ao longo da curva']],
     conj: [['medida', 'Área ou volume'], ['topo', 'Aberto, fechado, limitado?'], ['detalhes', 'Cónica ou quádrica: tipo, centro e eixos']],
@@ -154,7 +154,7 @@
       const corDe = (o) => PAL[(o.c || 0) % PAL.length];
       const P = M.plano({ janela: [-2, 2, -2, 2], nomeVista: 'Vista 2D', dica: 'Arrasta P · arrasta o fundo para mover' });
       const V = M.vista3d({ ext: 1.9, alvo: [0, 0, 0], yaw: -0.7, pitch: 0.5, dica: 'Arrasta para rodar', nomeVista: 'Vista 3D' });
-      Object.assign(M.S, { obj: INICIO.map((o) => Object.assign({}, o)), sel: 0, op: '', a: 0.5, b: 0.5, v: '(1;1)', t0: 0.25, ia: '0', ib: '1', ord: '2', alvo: -1, m: '1', cam: 'reta', L: 2, zc: 0 });
+      Object.assign(M.S, { obj: INICIO.map((o) => Object.assign({}, o)), sel: 0, op: '', a: 0.5, b: 0.5, v: '(1;1)', t0: 0.25, ia: '0', ib: '1', ord: '2', alvo: -1, m: '1', cam: 'reta', hg: '0,5', ng: '5', L: 2, zc: 0 });
       M.semBarra = true;
 
       /* cache: texto → objeto lido */
@@ -282,9 +282,10 @@
         calcBox.hidden = false;
         const nomeOp = OPS[O.tipo].find(([kk]) => kk === op)[1];
         let h = `<p class="lv-ct">${tex(nomeOp)} <span>· ${tex(nomeTex(O))}</span><button type="button" class="lv-x" data-fecha aria-label="Não calcular nada">✕</button></p>`;
-        if (['grad', 'dir', 'plano', 'taylor2', 'tabela', 'divrot'].includes(op)) h += `<p class="lv-par"><span>Arrasta $P$ na vista 2D ou escreve $a$ e $b$:</span> <input class="finp lv-p" data-k="a" value="${esc(CM.fmtC(M.S.a, 3))}" aria-label="a"> <input class="finp lv-p" data-k="b" value="${esc(CM.fmtC(M.S.b, 3))}" aria-label="b"></p>`;
+        if (['grad', 'dir', 'plano', 'taylor2', 'tabela', 'grelha', 'divrot'].includes(op)) h += `<p class="lv-par"><span>Arrasta $P$ na vista 2D ou escreve $a$ e $b$:</span> <input class="finp lv-p" data-k="a" value="${esc(CM.fmtC(M.S.a, 3))}" aria-label="a"> <input class="finp lv-p" data-k="b" value="${esc(CM.fmtC(M.S.b, 3))}" aria-label="b"></p>`;
         if (op === 'dir') h += `<p class="lv-par">Direção $v=$ <input class="finp lv-t" data-k="v" value="${esc(M.S.v)}" aria-label="direção v"></p>`;
         if (op === 'tabela') h += `<p class="lv-par">Caminho: <select data-k="cam"><option value="reta"${M.S.cam === 'reta' ? ' selected' : ''}>reta y − b = m(x − a)</option><option value="parab"${M.S.cam === 'parab' ? ' selected' : ''}>parábola y − b = m(x − a)²</option><option value="vert"${M.S.cam === 'vert' ? ' selected' : ''}>reta vertical x = a</option></select> m = <input class="finp lv-t" data-k="m" value="${esc(M.S.m)}" aria-label="m"></p>`;
+        if (op === 'grelha') h += `<p class="lv-par"><span>Passo $h$ entre pontos e tamanho da grelha:</span> <input class="finp lv-t" data-k="hg" value="${esc(M.S.hg)}" aria-label="passo h"> <select data-k="ng" aria-label="pontos por lado">${['3', '5', '7'].map((x) => `<option value="${x}"${M.S.ng === x ? ' selected' : ''}>${x}×${x} pontos</option>`).join('')}</select></p>`;
         if (['deriv', 'taylor1', 'tabela1'].includes(op)) h += `<p class="lv-par"><span>Arrasta $a$ na vista 2D ou escreve:</span> <input class="finp lv-p" data-k="a" value="${esc(CM.fmtC(M.S.a, 3))}" aria-label="a"></p>`;
         if (op === 'taylor1') h += `<p class="lv-par">Ordem <select data-k="ord">${['1', '2', '3'].map((x) => `<option${M.S.ord === x ? ' selected' : ''}>${x}</option>`).join('')}</select></p>`;
         if (op === 'integral1') h += `<p class="lv-par">De <input class="finp lv-t" data-k="ia" value="${esc(M.S.ia)}" aria-label="a"> a <input class="finp lv-t" data-k="ib" value="${esc(M.S.ib)}" aria-label="b"></p>`;
@@ -313,7 +314,7 @@
       let kRes = null, RES = null;
       const resultado = () => {
         const S = M.S, OS = objs(), O = OS[S.sel], op = S.op;
-        const k = JSON.stringify([S.obj, S.sel, op, S.a, S.b, S.v, S.t0, S.ia, S.ib, S.ord, S.alvo, S.m, S.cam, S.L, S.zc]);
+        const k = JSON.stringify([S.obj, S.sel, op, S.a, S.b, S.v, S.t0, S.ia, S.ib, S.ord, S.alvo, S.m, S.cam, S.hg, S.ng, S.L, S.zc]);
         if (k === kRes) return RES;
         kRes = k;
         RES = null;
@@ -370,6 +371,23 @@
             R.desenho.P = [a, b]; R.desenho.cam = cam; R.desenho.hs = hs;
             rows.push(['$f(P)$', fin(fP) ? NE(fP) : 'não está definida']);
             rows.push('Compara os valores dos dois lados e por caminhos diferentes (muda o caminho e o $m$): se se aproximam de números diferentes, o limite não existe.');
+          }
+          if (op === 'grelha') {
+            const hg = valor(S.hg), n = +S.ng || 5, k = (n - 1) / 2;
+            if (!fin(hg) || hg <= 0) throw new Error('Escreve um passo h positivo.');
+            const xs = Array.from({ length: n }, (_, i) => a + (i - k) * hg), ys = Array.from({ length: n }, (_, j) => b + (k - j) * hg);
+            const vals = ys.map((y) => xs.map((x) => f(x, y)));
+            R.tabela = { grelha: true, cab: ['$y\\,\\backslash\\,x$'].concat(xs.map((x) => '$' + N(x, 3) + '$')), linhas: ys.map((y, j) => [N(y, 3)].concat(vals[j].map((v, i) => (i === k && j === k ? '\\mathbf{' + N(v, 4) + '}' : N(v, 4))))) };
+            R.desenho.P = [a, b];
+            R.desenho.grelha = ys.flatMap((y) => xs.map((x) => [x, y]));
+            const lista = [];
+            vals.forEach((l, j) => l.forEach((v, i) => { if (fin(v)) lista.push([v, xs[i], ys[j]]); }));
+            rows.push(['$f(P)$', fin(fP) ? NE(fP) : 'não está definida']);
+            if (lista.length) {
+              const mx = lista.reduce((p, q) => (q[0] > p[0] ? q : p)), mn = lista.reduce((p, q) => (q[0] < p[0] ? q : p));
+              rows.push(['maior valor na grelha', '$' + N(mx[0], 4) + '$ em ' + VE([mx[1], mx[2]])], ['menor valor na grelha', '$' + N(mn[0], 4) + '$ em ' + VE([mn[1], mn[2]])]);
+            }
+            rows.push('Em cada linha o $y$ é o mesmo e em cada coluna o $x$ é o mesmo. Ao longo de uma linha vês como $f$ muda com $x$ (dá uma ideia de $\\frac{\\partial f}{\\partial x}$); ao longo de uma coluna, com $y$. O valor a negrito é $f(P)$.');
           }
           if (op === 'integral2') {
             const A = alvoDe(S, OS, 'conj');
@@ -531,7 +549,8 @@
       M.texto(() => {
         const R = resultado();
         if (!R || !R.tabela) return '';
-        return '<table class="lv-tab"><thead><tr>' + R.tabela.cab.map((c) => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + R.tabela.linhas.map((l) => '<tr>' + l.map((c) => '<td>$' + c + '$</td>').join('') + '</tr>').join('') + '</tbody></table>';
+        const t = '<table class="lv-tab' + (R.tabela.grelha ? ' lv-grelha' : '') + '"><thead><tr>' + R.tabela.cab.map((c) => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + R.tabela.linhas.map((l) => '<tr>' + l.map((c, i) => (R.tabela.grelha && i === 0 ? '<th>$' + c + '$</th>' : '<td>$' + c + '$</td>')).join('') + '</tr>').join('') + '</tbody></table>';
+        return R.tabela.grelha ? '<div class="lv-tabw">' + t + '</div>' : t;
       }, 'nota', { em: resBox });
 
       /* ---------- conjuntos em ℝ³: superfícies com cache ---------- */
@@ -583,6 +602,7 @@
           if (D.u) G.seta(D.P, [D.u[0] * 0.3 * L, D.u[1] * 0.3 * L], { cor: cs.r, larg: 2.6, rot: '$u$' });
           if (D.taylor) { const [a, b] = D.P, H = D.H, T2 = (x, y) => D.fP + D.g[0] * (x - a) + D.g[1] * (y - b) + 0.5 * (H[0][0] * (x - a) ** 2 + 2 * H[0][1] * (x - a) * (y - b) + H[1][1] * (y - b) ** 2); const [lo, hi] = faixa(T2, L); niveis(lo, hi).forEach((v) => G.nivel(T2, v, { cor: ouro, larg: 1, trac: [4, 4], alfa: 0.8 })); }
         }
+        if (D.grelha) D.grelha.forEach((q) => G.ponto(q, { cor: ouro, r: 2.5 }));
         if (D.cam) { const pts = []; for (let i = -200; i <= 200; i++) pts.push(D.cam((i / 200) * L)); G.curva(pts, { cor: ouro, larg: 1.6, trac: [6, 5] }); D.hs.forEach((h) => { G.ponto(D.cam(h), { cor: ouro, r: 3 }); G.ponto(D.cam(-h), { cor: ouro, r: 3 }); }); }
         if (D.P) G.ponto(D.P, { cor: ouro, r: 6, rot: '$P$', arr: (x, y) => M.definir({ a: +x.toFixed(4), b: +y.toFixed(4) }) });
         if (D.a != null && O && O.tipo === 'f1') {

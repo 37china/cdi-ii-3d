@@ -775,6 +775,10 @@ a.scap.on{color:var(--ink)}
 .lv-tab{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
 .lv-tab th,.lv-tab td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
 .lv-tab th{font-weight:600;color:var(--muted)}
+.lv-tabw{overflow-x:auto;max-width:100%}
+.lv-grelha{font-size:12px}
+.lv-grelha th,.lv-grelha td{padding:3px 5px;white-space:nowrap}
+.lv-grelha tbody th{border-right:1px solid var(--line)}
 .lv-par>span{flex:1 1 100%}
 .lv-res .card.leit{margin:10px 0 0;background:var(--surface)}
 .lv-res .box{margin-top:8px}
