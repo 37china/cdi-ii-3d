@@ -204,9 +204,13 @@
     if (Math.abs(x) < 0.5 * Math.pow(10, -d)) x = 0;
     return x.toFixed(d).replace('-', '−').replace('.', ',');
   };
+  const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   CM.fmtC = (x, d = 3) => { // compacto: sem zeros à direita
     if (x === null || x === undefined || Number.isNaN(x)) return '—';
+    if (!isFinite(x)) return x > 0 ? '∞' : '−∞';
     if (Math.abs(x) < 0.5 * Math.pow(10, -d)) return '0';
+    /* números enormes: 1,23×10¹⁵ em vez de 1e+15 */
+    if (Math.abs(x) >= 1e9) { const e = Math.floor(Math.log10(Math.abs(x))), m = x / Math.pow(10, e); return CM.fmtC(m, 2) + '×10' + String(e).split('').map((c) => SUP[c]).join(''); }
     return String(+x.toFixed(d)).replace('-', '−').replace('.', ',');
   };
   CM.pt = (v, d = 2) => '(' + v.map((x) => CM.fmt(x, d)).join('; ') + ')';

@@ -1,6 +1,24 @@
 /* Plano 2D com eixos, regiões, linhas de nível, campos e pontos arrastáveis. */
 (function () {
   function cssVar(n, f) { const v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || f; }
+  /* o menor número «redondo» (1, 2, 2,5 ou 5 vezes uma potência de 10) que não é menor do que v */
+  function passoBom(v) {
+    if (!(v > 0) || !Number.isFinite(v)) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v * (1 - 1e-12)) return m * p;
+    return 10 * p;
+  }
+  /* uma janela [x0, x1, y0, y1] que se pode desenhar: sem infinitos nem NaN, nem enorme, nem achatada */
+  function limparJanela(j, antes) {
+    if (!j || j.length < 4 || j.some((v) => Number.isNaN(v))) return (antes || [-2, 2, -2, 2]).slice();
+    const L = 1e6, c = j.map((v) => Math.max(-L, Math.min(L, v)));
+    for (const [a, b] of [[0, 1], [2, 3]]) {
+      if (c[b] < c[a]) [c[a], c[b]] = [c[b], c[a]];
+      const m = (c[a] + c[b]) / 2, h = Math.max((c[b] - c[a]) / 2, 1e-6 * Math.max(1, Math.abs(m)));
+      c[a] = m - h; c[b] = m + h;
+    }
+    return c;
+  }
 
   class Plano {
     constructor(host, opts = {}) {
@@ -26,6 +44,7 @@
     destruir() { this.ro.disconnect(); this.el.remove(); if (this._nEl) this._nEl.remove(); }
     /* janela automática (a do modelo) ou fixa (escolhida no menu «Janela»): com janela fixa, o modelo já não a muda */
     janela(j, forcar) {
+      j = limparJanela(j, this.j0);
       if (this.fixa && !forcar) { this.jAuto = j.slice(); return; }
       this.j0 = j.slice(); this.c = [(j[0] + j[1]) / 2, (j[2] + j[3]) / 2]; this.zoom = 1; this.pedir();
     }
@@ -172,11 +191,10 @@
         k: P.k,
         grelha() {
           const [x0, x1, y0, y1] = P.limites();
-          const esc = (k) => [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50].find((s) => s * k > 38) || 50;
-          const px_ = esc(P.kx), py_ = esc(P.ky);
+          const px_ = passoBom(38 / P.kx), py_ = passoBom(38 / P.ky);
           ctx.save(); ctx.strokeStyle = linha; ctx.lineWidth = 1;
-          for (let x = Math.ceil(x0 / px_) * px_; x <= x1; x += px_) { const a = P.px(x, 0)[0]; ctx.beginPath(); ctx.moveTo(a, 0); ctx.lineTo(a, P.H); ctx.stroke(); }
-          for (let y = Math.ceil(y0 / py_) * py_; y <= y1; y += py_) { const b = P.px(0, y)[1]; ctx.beginPath(); ctx.moveTo(0, b); ctx.lineTo(P.W, b); ctx.stroke(); }
+          for (let x = Math.ceil(x0 / px_) * px_, n = 0; x <= x1 && n < 400; x += px_, n++) { const a = P.px(x, 0)[0]; ctx.beginPath(); ctx.moveTo(a, 0); ctx.lineTo(a, P.H); ctx.stroke(); }
+          for (let y = Math.ceil(y0 / py_) * py_, n = 0; y <= y1 && n < 400; y += py_, n++) { const b = P.px(0, y)[1]; ctx.beginPath(); ctx.moveTo(0, b); ctx.lineTo(P.W, b); ctx.stroke(); }
           ctx.restore();
           return [px_, py_];
         },
@@ -192,12 +210,11 @@
           const [x0, x1, y0, y1] = P.limites();
           const lx = Math.min(Math.max(o[1] + 4, 4), P.H - 16), ly = Math.min(Math.max(o[0] - 6, 22), P.W - 4);
           /* os números usam um passo próprio, largo que chegue para não se tocarem */
-          const nice = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100];
           const largura = (p, a, b) => Math.max(ctx.measureText(CM.fmtC(a, 2)).width, ctx.measureText(CM.fmtC(b, 2)).width, ctx.measureText(CM.fmtC(p, 2)).width);
-          let px_ = passo; for (const s of nice) { if (s < passo - 1e-12) continue; px_ = s; if (s * P.kx > largura(s, x0, x1) + 14) break; }
-          let py_ = passoY; for (const s of nice) { if (s < passoY - 1e-12) continue; py_ = s; if (s * P.ky > 22) break; }
+          let px_ = passo; for (let i = 0; i < 30 && !(px_ * P.kx > largura(px_, x0, x1) + 14); i++) px_ = passoBom(px_ * 1.0001);
+          let py_ = passoY; for (let i = 0; i < 30 && !(py_ * P.ky > 22); i++) py_ = passoBom(py_ * 1.0001);
           const escr = (t, a, b) => { ctx.strokeText(t, a, b); ctx.fillText(t, a, b); };
-          for (let x = Math.ceil(x0 / px_ - 1e-9) * px_; x <= x1; x += px_) {
+          for (let x = Math.ceil(x0 / px_ - 1e-9) * px_, n = 0; x <= x1 && n < 400; x += px_, n++) {
             if (Math.abs(x) < 1e-9) continue;
             const a = P.px(x, 0)[0], w = ctx.measureText(CM.fmtC(x, 2)).width;
             if (a - w / 2 < 2 || a + w / 2 > P.W - 2) continue;
@@ -205,7 +222,7 @@
             escr(CM.fmtC(x, 2), a, lx);
           }
           ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-          for (let y = Math.ceil(y0 / py_ - 1e-9) * py_; y <= y1; y += py_) {
+          for (let y = Math.ceil(y0 / py_ - 1e-9) * py_, n = 0; y <= y1 && n < 400; y += py_, n++) {
             if (Math.abs(y) < 1e-9) continue;
             const b = P.px(0, y)[1];
             if (b < 8 || b > P.H - 8 || Math.abs(b - (lx + 6)) < 11) continue; // nem fora nem em cima dos números do eixo dos x

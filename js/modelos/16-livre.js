@@ -30,7 +30,7 @@
   function lerObjeto(src) {
     let s = String(src || '').trim();
     if (!s) return { tipo: 'vazio' };
-    let nome = '', m;
+    let nome = '', m, decl = null;
     try {
       m = /^([A-Za-zα-ωΑ-Ω][0-9_']*)\s*(\(\s*[a-zα-ω]\s*([,;]\s*[a-zα-ω]\s*)*\))?\s*(:|=)\s*([\s\S]+)$/.exec(s);
       if (m) {
@@ -41,6 +41,8 @@
           return conjunto(s, '');
         }
         nome = n + args.replace(/\s/g, '').replace(/,/g, ';');
+        /* variáveis declaradas: f(x,y) = x^2 é uma função de x e y, mesmo sem y na expressão */
+        if (args) decl = args.replace(/[()\s]/g, '').split(/[,;]/);
         s = rhs;
       }
       /* curva com domínio: «(cos t; sen t), t ∈ [0; 2pi]» ou «…, 0 ≤ t ≤ 1» */
@@ -50,7 +52,7 @@
         if (!(b > a)) throw new Error('O intervalo de t tem de ter o início menor do que o fim.');
         return curva(dom[1].trim(), nome, a, b);
       }
-      if (CDI.ramosNumaLinha(s)) return funcaoQualquer(s, nome);
+      if (CDI.ramosNumaLinha(s)) return funcaoQualquer(s, nome, decl);
       if (/[<>≤≥≠∈×=]|\bou\b|\bnão\b|\bnao\b|^\{|B_?\s*\d*\s*\(/.test(s)) return conjunto(s, nome);
       if (fechaNoFim(s) && topSplit(s.slice(1, -1)).length >= 2) {
         const partes = topSplit(s.slice(1, -1));
@@ -65,7 +67,7 @@
         const cc = compilarComps(partes, vs);
         return { tipo: 'campo', k, nome, F: (x, y, z) => cc.map((c) => c.f(x, y, z)), tex: '(' + cc.map((c) => c.tex).join(';\\,') + ')' };
       }
-      return funcaoQualquer(s, nome);
+      return funcaoQualquer(s, nome, decl);
     } catch (e) {
       return { tipo: 'erro', msg: (e && e.message) || 'Não percebi.' };
     }
@@ -73,8 +75,11 @@
   function tentarFuncao(s, vars, tipo) {
     try { const c = CDI.compilar(s, vars); return { tipo, nome: '', f: c.f, tex: c.tex, ast: c.ast }; } catch (e) { return null; }
   }
-  function funcaoQualquer(s, nome) {
+  function funcaoQualquer(s, nome, decl) {
     const c = CDI.compilar(s, ['x', 'y', 'z', 't']);
+    const dxy = !!decl && decl.length === 2 && decl[0] === 'x' && decl[1] === 'y', dx = !!decl && decl.length === 1 && decl[0] === 'x';
+    if (dx && c.usa.includes('y')) throw new Error('Escreveste $' + nome.replace(/\(.*$/, '') + '(x)$, mas a expressão usa $y$: escreve $' + nome.replace(/\(.*$/, '') + '(x;y)=\\dots$');
+    if (dxy && !c.usa.includes('z') && !c.usa.includes('t')) { const d = CDI.compilar(s, ['x', 'y']); return { tipo: 'f2', nome, f: d.f, tex: d.tex }; }
     if (c.usa.includes('t')) throw new Error('Uma curva escreve-se entre parêntesis, por exemplo $(\\cos t;\\,\\operatorname{sen} t)$.');
     if (c.usa.includes('z')) throw new Error('Para ver uma função de $x$, $y$ e $z$, escreve uma superfície de nível, por exemplo «x^2+y^2+z^2 = 1».');
     if (c.usa.includes('y')) { const d = CDI.compilar(s, ['x', 'y']); return { tipo: 'f2', nome, f: d.f, tex: d.tex }; }
@@ -123,7 +128,7 @@
     return (c < 0 ? (primeiro ? '-' : ' - ') : primeiro ? '' : ' + ') + (um ? '' : mod) + txt;
   };
   const desl = (v, a) => (Math.abs(a) < 1e-12 ? v : '(' + v + (a > 0 ? '-' : '+') + (CDI.exato(Math.abs(a), 1e-7) || TX.n(Math.abs(a), 3)) + ')');
-  const poli = (termos) => { const t = termos.map(([c, x], i) => termo(c, x, false)).join('').replace(/^ \+ /, '').replace(/^ - /, '-'); return t || '0'; };
+  const poli = (termos) => { if (termos.some(([c]) => typeof c !== 'number' || !Number.isFinite(c))) return '\\text{—}'; const t = termos.map(([c, x], i) => termo(c, x, false)).join('').replace(/^ \+ /, '').replace(/^ - /, '-'); return t || '0'; };
 
   const OPS = {
     f2: [['grad', 'Gradiente em $P$'], ['dir', 'Derivada direcional em $P$'], ['plano', 'Plano tangente em $P$'], ['taylor2', 'Polinómio de Taylor de ordem 2 em $P$'], ['crit', 'Pontos críticos na janela'], ['tabela', 'Tabela de valores ao aproximar de $P$'], ['grelha', 'Tabela de valores numa grelha à volta de $P$'], ['integral2', 'Integral numa região'], ['detalhes', 'O gráfico é uma quádrica?']],
@@ -170,7 +175,7 @@
       M.ctl.appendChild(lista);
       const acoes = document.createElement('div');
       acoes.className = 'lv-acoes';
-      acoes.innerHTML = '<button type="button" class="btn fino" data-novo>+ Objeto</button><details class="lv-ex"><summary class="btn fino">Exemplos ▾</summary><div class="lv-exs">' + EXEMPLOS.map(([n, t], k) => `<button type="button" data-k="${k}"><b>${tex(n)}</b><code>${esc(t)}</code></button>`).join('') + '</div></details>';
+      acoes.innerHTML = '<button type="button" class="btn lv-novo" data-novo><span aria-hidden="true">+</span> Novo objeto</button><span class="lv-dica">ou escolhe um exemplo em baixo</span>';
       M.ctl.appendChild(acoes);
       const novo = (t) => {
         const usados = new Set(M.S.obj.map((o) => o.c));
@@ -181,8 +186,6 @@
         if (ins.length) ins[ins.length - 1].focus();
       };
       acoes.querySelector('[data-novo]').onclick = () => novo('');
-      acoes.querySelector('.lv-exs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; acoes.querySelector('details').open = false; novo(EXEMPLOS[+b.dataset.k][1]); };
-      M.ctl.appendChild(Object.assign(document.createElement('p'), { className: 'lv-aj', innerHTML: 'Escreve como no caderno e a app descobre o tipo: <code>x^2-y^2</code>, <code>y = sen(x)</code>, <code>x^2+y^2 ≤ 1</code>, <code>(cos t; sen t)</code>, <code>P = (1; 2)</code>, <code>F = (-y; x)</code>. O ponto colorido mostra ou esconde.' }));
       /* a conta escolhida: parâmetros e resultado juntos, logo a seguir à lista */
       const calcBox = document.createElement('div');
       calcBox.className = 'lv-calcw';
@@ -191,6 +194,13 @@
       resBox.className = 'lv-res';
       calcBox.append(calc, resBox);
       M.ctl.appendChild(calcBox);
+      /* o que se pode escrever: exemplos de cada tipo, que se juntam à lista com um clique */
+      const tipos = document.createElement('details');
+      tipos.className = 'lv-tipos';
+      tipos.open = true;
+      tipos.innerHTML = '<summary>O que posso escrever?</summary><div class="lv-exs">' + EXEMPLOS.map(([n, t], k) => `<button type="button" data-k="${k}" title="Juntar à lista"><b>${tex(n)}</b><code>${esc(t)}</code></button>`).join('') + '</div><p class="lv-aj">Escreve como no caderno: a app descobre sozinha o tipo de cada objeto. O ponto colorido mostra ou esconde o objeto; com Shift, muda a cor.</p>';
+      tipos.querySelector('.lv-exs').onclick = (e) => { const b = e.target.closest('button'); if (b) novo(EXEMPLOS[+b.dataset.k][1]); };
+      M.ctl.appendChild(tipos);
 
       let tEsc = null;
       const linha = (i) => {
@@ -319,7 +329,7 @@
         kRes = k;
         RES = null;
         if (!O || !op || !(OPS[O.tipo] || []).some(([kk]) => kk === op)) return RES;
-        try { RES = contas(O, op, S, OS); } catch (e) { RES = { rows: [['erro', e.message || 'não consegui calcular']] }; }
+        try { RES = contas(O, op, S, OS); } catch (e) { RES = { rows: [['erro', e.message || 'não consegui calcular']], desenho: {} }; }
         return RES;
       };
       const alvoDe = (S, OS, tipo) => { const x = OS[S.alvo]; return x && x.tipo === tipo ? x : null; };
@@ -650,7 +660,7 @@
         OS.forEach((O) => {
           if (!O.vis) return;
           const c = O.cor;
-          if (O.tipo === 'f2') C3.sup((u, v) => { const z = O.f(u, v); return dentro(z) ? [s * u, s * v, s * z] : null; }, -L, L, -L, L, 64, 64, { cor: c, alfa: 0.82 });
+          if (O.tipo === 'f2') C3.sup((u, v) => { const z = O.f(u, v); return fin(z) && Math.abs(z) < 1e6 ? [s * u, s * v, s * z] : null; }, -L, L, -L, L, 72, 72, { cor: c, alfa: 0.82, corteZ: [-s * L * 1.08, s * L * 1.08] });
           if (O.tipo === 'f1') { const pts = []; for (let i = 0; i <= 300; i++) { const x = -L + (2 * L * i) / 300, y = O.f(x); pts.push(dentro(y) ? [s * x, s * y, 0] : null); } C3.curva(pts, { cor: c, larg: 2.6 }); }
           if (O.tipo === 'conj') {
             if (O.dim <= 2) {

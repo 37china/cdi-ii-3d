@@ -139,7 +139,7 @@
         if (I.n === 1) {
           const d = (f(c + 1e-5, 0, 0) - f(c - 1e-5, 0, 0)) / 2e-5;
           r.push(['$c$', '$' + N(c) + '$'], ['$f(c)$', '$' + N(f(c, 0, 0)) + '$'], ["$f'(c)$", '$' + N(d) + '$', 'forte']);
-          if (S.pts) { const zs = I.nots.filter((q) => q.tipo === 'zero'), ex = I.nots.filter((q) => q.tipo !== 'zero'); r.push(['zeros na janela', zs.length ? '$' + zs.slice(0, 6).map((q) => CDI.exato(q.p[0], 1e-7) || N(q.p[0], 3)).join(';\\ ') + '$' : 'nenhum'], ['extremos locais', ex.length ? ex.slice(0, 4).map((q) => '$x=' + (CDI.exato(q.p[0], 1e-7) || N(q.p[0], 3)) + '$ ' + CURTO[q.tipo]).join(', ') : 'nenhum']); }
+          if (S.pts) { const zs = I.nots.filter((q) => q.tipo === 'zero'), ex = I.nots.filter((q) => q.tipo !== 'zero'); r.push(['zeros na janela', zs.length ? zs.slice(0, 6).map((q) => '$' + (CDI.exato(q.p[0], 1e-7) || N(q.p[0], 3)) + '$').join('; ') + (zs.length > 6 ? '; …' : '') : 'nenhum'], ['extremos locais', ex.length ? ex.slice(0, 4).map((q) => '$x=' + (CDI.exato(q.p[0], 1e-7) || N(q.p[0], 3)) + '$ ' + CURTO[q.tipo]).join(', ') : 'nenhum']); }
           r.push('O gráfico de $f:\\mathbb R\\to\\mathbb R$ é uma curva em $\\mathbb R^2$. A reta roxa é a tangente em $c$. Na vista 3D vês a mesma fórmula como função de $(x;y)$ que não depende de $y$: um cilindro.');
         } else if (I.n === 2) {
           r.push(['nível $c$', '$' + N(c) + '$', 'forte'], ['valores na janela (aprox.)', '$[' + N(I.faixa[0], 2) + ';\\,' + N(I.faixa[1], 2) + ']$']);

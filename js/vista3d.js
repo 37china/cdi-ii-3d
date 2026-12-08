@@ -46,6 +46,7 @@
 
       const r = (this.renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }));
       r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      r.localClippingEnabled = true; /* para cortar superfícies às alturas da janela (opção corteZ) */
       r.outputColorSpace = T.SRGBColorSpace;
       r.toneMapping = T.NeutralToneMapping;
       r.toneMappingExposure = 1.05;
@@ -226,6 +227,9 @@
         V.linhas.push(m);
         return m;
       };
+      /* coordenada que se pode desenhar: finita e não enorme (em Float32 um 1e300 vira infinito e estraga a cena) */
+      const fin = (x) => Number.isFinite(x) && Math.abs(x) < 1e6;
+      const ok3 = (p) => !!p && p.length >= 3 && fin(p[0]) && fin(p[1]) && fin(p[2]);
       const linhaGeo = (pts, o) => {
         const g = new T.LineGeometry();
         g.setPositions(pts.flat());
@@ -239,15 +243,16 @@
       const C = {
         ext,
         cor: (n, f) => cssVar(n, f),
-        linha(a, b, o = {}) { linhaGeo([a, b], o); },
+        linha(a, b, o = {}) { if (ok3(a) && ok3(b)) linhaGeo([a, b], o); },
         curva(pts, o = {}) {
           let seg = [];
           const fl = () => { if (seg.length > 1) linhaGeo(seg, o); seg = []; };
-          for (const p of pts) { if (!p || p.some((x) => !isFinite(x))) fl(); else seg.push(p); }
+          for (const p of pts) { if (!ok3(p)) fl(); else seg.push(p); }
           fl();
         },
         /* muitos segmentos [[a, b], …] num só objeto */
         segs(lista, o = {}) {
+          lista = lista.filter((s) => s && ok3(s[0]) && ok3(s[1]));
           if (!lista.length) return;
           const g = new T.LineSegmentsGeometry();
           g.setPositions(lista.flat(2));
@@ -256,7 +261,7 @@
         },
         param(g, a, b, n, o) { const pts = []; for (let i = 0; i <= n; i++) pts.push(g(a + ((b - a) * i) / n)); C.curva(pts, o); },
         poli(pts, o = {}) {
-          if (pts.length < 3) return;
+          if (pts.length < 3 || !pts.every(ok3)) return;
           const pos = [];
           for (let i = 1; i < pts.length - 1; i++) pos.push(...pts[0], ...pts[i], ...pts[i + 1]);
           const g = new T.BufferGeometry();
@@ -267,6 +272,7 @@
           if (o.contorno && o.contorno !== 'mesma') C.curva(pts.concat([pts[0]]), { cor: o.contorno, larg: 1, alfa: 0.7 });
         },
         ponto(p, o = {}) {
+          if (!ok3(p)) return;
           const r = 0.03 * ext * ((o.r || 5) / 5);
           const m = new T.Mesh(new T.SphereGeometry(r, 20, 14), new T.MeshStandardMaterial({ color: col(o.cor || ink), roughness: 0.35, metalness: 0.1, emissive: col(o.cor || ink), emissiveIntensity: 0.25 }));
           m.position.set(...p);
@@ -280,6 +286,7 @@
           if (o.rot) C.texto(p, o.rot, { cor: o.cor, dx: o.dx == null ? 14 : o.dx, dy: o.dy == null ? -14 : o.dy, tam: o.tam });
         },
         texto(p, txt, o = {}) {
+          if (!ok3(p)) return;
           const d = document.createElement('div');
           d.className = 'rot3';
           const s = document.createElement('span');
@@ -293,8 +300,9 @@
           G.add(l);
         },
         seta(o0, v, o = {}) {
+          if (!ok3(o0) || !ok3(v)) return;
           const L = len(v);
-          if (L < 1e-9) return;
+          if (!(L >= 1e-9)) return;
           const w = (o.larg || 2.6) / 2.6;
           const hl = Math.min((o.cab || 0.11) * ext, 0.45 * L), rr = 0.011 * ext * w;
           const d = nrm(v), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(...d));
@@ -310,7 +318,8 @@
         },
         eixos(o = {}) {
           const c = o.cor || cssVar('--st-eixo', '#6f7c93');
-          const X = o.x || [-1.3, 1.3], Y = o.y || [-1.3, 1.3], Z = o.z || [-1.1, 1.4];
+          const bom = (R, d) => (R && fin(R[0]) && fin(R[1]) && R[1] > R[0] ? R : d);
+          const X = bom(o.x, [-1.3, 1.3]), Y = bom(o.y, [-1.3, 1.3]), Z = bom(o.z, [-1.1, 1.4]);
           const nm = o.nomes || ['x', 'y', 'z'];
           [[[X[0], 0, 0], [X[1], 0, 0]], [[0, Y[0], 0], [0, Y[1], 0]], [[0, 0, Z[0]], [0, 0, Z[1]]]].forEach(([a, b], i) => {
             C.seta(a, sub(b, a), { cor: c, larg: 1.3, cab: 0.07 });
@@ -320,8 +329,10 @@
           if (o.marcas !== false) {
             [X, Y, Z].forEach((R, i) => {
               const e = (o.esc && o.esc[i]) || 1, L = (R[1] - R[0]) / e;
-              const passo = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100].find((q) => L / q <= 6) || 200;
-              for (let v = Math.ceil(R[0] / e / passo) * passo; v * e <= R[1] - 0.15 * ext; v += passo) {
+              if (!Number.isFinite(L) || !(L > 0)) return;
+              /* passo redondo (1, 2, 2,5 ou 5 × 10^k) com no máximo 6 marcas */
+              const p10 = Math.pow(10, Math.floor(Math.log10(L / 6))), passo = [1, 2, 2.5, 5, 10].map((m) => m * p10).find((q) => L / q <= 6 + 1e-9) || 10 * p10;
+              for (let v = Math.ceil(R[0] / e / passo) * passo, n = 0; v * e <= R[1] - 0.15 * ext && n < 40; v += passo, n++) {
                 if (Math.abs(v) < 1e-9) continue;
                 const q = [0, 0, 0]; q[i] = v * e;
                 const d = document.createElement('div'); d.className = 'rot3 marca';
@@ -346,6 +357,15 @@
         /* malha de triângulos já calculados (pos: x,y,z de 3 em 3 vértices) */
         tri(pos, o = {}) {
           if (!pos || !pos.length) return;
+          /* tira os triângulos com vértices impossíveis de desenhar */
+          let bom = true;
+          for (let k = 0; k < pos.length; k++) if (!fin(pos[k])) { bom = false; break; }
+          if (!bom) {
+            const q = [];
+            for (let k = 0; k + 8 < pos.length; k += 9) { let t = true; for (let j = 0; j < 9; j++) if (!fin(pos[k + j])) { t = false; break; } if (t) for (let j = 0; j < 9; j++) q.push(pos[k + j]); }
+            if (!q.length) return;
+            pos = new Float32Array(q);
+          }
           const geo = new T.BufferGeometry();
           geo.setAttribute('position', new T.BufferAttribute(pos, 3));
           geo.computeVertexNormals();
@@ -355,7 +375,7 @@
           const P = [];
           for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) P.push(g(u0 + ((u1 - u0) * i) / nu, v0 + ((v1 - v0) * j) / nv));
           const id = (i, j) => i * (nv + 1) + j;
-          const ok = (p) => p && p.every((x) => isFinite(x));
+          const ok = ok3;
           const pos = new Float32Array(P.length * 3), cores = new Float32Array(P.length * 3);
           let zmin = Infinity, zmax = -Infinity;
           P.forEach((p, k) => { if (ok(p)) { pos.set(p, 3 * k); zmin = Math.min(zmin, p[2]); zmax = Math.max(zmax, p[2]); } });
@@ -380,7 +400,9 @@
           geo.setAttribute('color', new T.BufferAttribute(cores, 3));
           geo.setIndex(idx);
           geo.computeVertexNormals();
-          const m = new T.Mesh(geo, mat(Object.assign({ alfa: 0.92 }, o, { cor: '#ffffff' }), { vertexColors: true, roughness: o.plano ? 0.85 : 0.45 }));
+          /* corteZ: [zmin, zmax] corta a superfície com dois planos, sem dentes nas bordas */
+          const cortes = o.corteZ ? [new T.Plane(new T.Vector3(0, 0, -1), o.corteZ[1]), new T.Plane(new T.Vector3(0, 0, 1), -o.corteZ[0])] : null;
+          const m = new T.Mesh(geo, mat(Object.assign({ alfa: 0.92 }, o, { cor: '#ffffff' }), Object.assign({ vertexColors: true, roughness: o.plano ? 0.85 : 0.45 }, cortes ? { clippingPlanes: cortes } : {})));
           G.add(m);
           // malha: linhas coordenadas finas
           if (o.malha !== false && !o.plano) {
@@ -392,7 +414,7 @@
             if (seg.length) {
               const lg = new T.BufferGeometry();
               lg.setAttribute('position', new T.Float32BufferAttribute(seg, 3));
-              G.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: (o.alfaMalha || 0.16) * Math.min(1, (o.alfa == null ? 0.92 : o.alfa) + 0.2), depthWrite: false })));
+              G.add(new T.LineSegments(lg, new T.LineBasicMaterial(Object.assign({ color: 0xffffff, transparent: true, opacity: (o.alfaMalha || 0.16) * Math.min(1, (o.alfa == null ? 0.92 : o.alfa) + 0.2), depthWrite: false }, cortes ? { clippingPlanes: cortes } : {}))));
             }
           }
           return m;
@@ -416,6 +438,7 @@
           C.curva(cs.concat([cs[0]]), { cor: o.cor, larg: 1.2, alfa: 0.7 });
         },
         caixa(a, b, o = {}) {
+          if (!ok3(a) || !ok3(b)) return;
           const s = sub(b, a), c = mul(add(a, b), 0.5);
           const m = new T.Mesh(new T.BoxGeometry(...s), mat(Object.assign({ alfa: 0.3 }, o)));
           m.position.set(...c);
@@ -426,6 +449,7 @@
         },
         /* prismas da soma de Riemann: lista de [x0, x1, y0, y1, z0, z1] */
         prismas(lista, o = {}) {
+          lista = lista.filter((b) => b && b.length >= 6 && b.every(fin));
           if (!lista.length) return;
           const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mat(Object.assign({ alfa: 0.85 }, o)), lista.length);
           const M4 = new T.Matrix4(), q = new T.Quaternion();

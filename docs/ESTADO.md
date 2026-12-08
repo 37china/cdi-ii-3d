@@ -89,6 +89,21 @@ Como se escreve um exercício com gerador (desde o ponto 31): no topo da matéri
 - Separadores com um só desenho: os modos da matéria (Laboratório · Aprender · Exercícios) ficam numa linha própria por baixo do título, com ícone e quantos há; Exercícios · Aquecimento e Vista 2D · 3D · Ambas usam o mesmo grupo de botões. Com um só modo ou um só modelo, não aparecem separadores nem a escolha do modelo. O item aberto no menu lateral tem uma barra de cor.
 - Barras com escala logarítmica (`log: true` em `M.barra`). A soma de Riemann do modelo «Volume debaixo de f» vai até $n=500$; acima de 100 o desenho mostra $100\times100$ prismas e a soma usa o $n$ escolhido, com a diferença para o volume.
 - O envio da resolução em foto para correção ficou de fora, a pedido do Francisco.
+- Laboratório livre: o início do painel mostra «Novo objeto» e a grelha de exemplos «O que posso escrever?»; a superfície de $z=f(x;y)$ é cortada com planos (sem dentes nas bordas); os rótulos compridos das barras já não se sobrepõem; uma conta que falha mostra a mensagem em vez de partir o desenho.
+
+## Revisão geral de erros (8/12/2026)
+
+- Funções com valores enormes (por exemplo $x^{1000}$, $e^{e^{e^x}}$) já não deixam a app presa: a grelha e os números dos eixos (2D e 3D) escolhem um passo redondo (1, 2, 2,5 ou 5 × 10ᵏ) para qualquer escala e têm um limite de linhas; a janela do desenho nunca fica com infinitos nem achatada (`limparJanela` em `js/plano.js`).
+- Desenho 3D: pontos, rótulos, setas, caixas, prismas, curvas, segmentos, polígonos e superfícies ignoram coordenadas infinitas ou enormes (acima de $10^6$), que em Float32 estragavam a cena (avisos «computed radius is NaN» do three.js).
+- Caminhos $g(t)$ sem dimensão fixa (integrais de linha) só aceitam 2 ou 3 componentes; com uma só componente a app partia.
+- Números: infinitos aparecem como ∞ e os enormes como 1,2×10¹⁵ (`CM.fmtC` e `TX.n`), em vez de «Infinity» e «1e+15»; no Laboratório livre, retas tangentes e polinómios de Taylor com coeficientes infinitos mostram «—».
+- Laboratório livre: as variáveis declaradas contam — `f(x,y) = x^2` é uma função de $x$ e $y$ (superfície que não depende de $y$), não o gráfico $y=x^2$; `g(x) = x*y` dá uma mensagem a pedir `g(x,y)`.
+- Leituras: listas compridas de zeros partem a linha em vez de saírem do cartão. No exercício gerado do tetraedro em esféricas, o integral comprido passou para uma linha própria (saía do cartão no telemóvel).
+- Exercícios: a caixa de resposta aparece sempre que há resposta (também se fosse o número 0); com o modelo aberto ao lado, mudar de tema volta a montá-lo com as cores novas.
+- Progresso: o ficheiro exportado diz `versao: 6`; um ficheiro de antes da mudança de variáveis (sem «variaveis» e com passos dos integrais que já não existem) é migrado ao importar, como o progresso guardado.
+- Telemóvel: Todos os modelos, Todas as soluções, Teste-relâmpago e Folha de revisão têm margem dos lados (o texto encostava à borda).
+- Ctrl K com a procura aberta fecha-a e devolve o foco a onde estava.
+- Verificação (scripts Playwright fora do repositório): a auditoria de layout ignora o que está dentro de um `<details>` fechado; teste com entradas extremas em todas as caixas de função de todos os modelos (sem a página presa, sem erros na consola, sem «NaN»/«Infinity» no texto) e no Laboratório livre.
 
 ## Como verificar
 

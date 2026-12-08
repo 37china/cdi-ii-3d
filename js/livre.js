@@ -279,7 +279,9 @@
      Devolve uma função que dá {g, a, b, tex, d (derivada numérica)}. */
   CDI.caminho = (M, id, o) => {
     const dim = o.dim === 0 ? 0 : o.dim || 2; /* 0: qualquer número de componentes */
-    const w = M.funcao(id, { rot: o.rot || `$g(t)=$`, vars: ['t'], componentes: dim || undefined, valor: o.valor, dica: o.dica, exemplos: (o.exemplos || []).map(([r, v, a, b, extra]) => [r, v, Object.assign({ [id + 'a']: a, [id + 'b']: b }, extra || {})]), em: o.em });
+    /* sem dimensão fixa: uma curva tem 2 componentes (no plano) ou 3 (no espaço), nunca uma só */
+    const ler = dim ? undefined : (v) => { const r = CDI.compilar(v, ['t'], {}); if (r.n !== 2 && r.n !== 3) throw new Error(r.n === 1 ? 'Uma curva tem 2 componentes (no plano) ou 3 (no espaço), entre parêntesis e separadas por «;»: por exemplo (cos t; sen t).' : 'Uma curva tem 2 ou 3 componentes; escreveste ' + r.n + '.'); return r; };
+    const w = M.funcao(id, { rot: o.rot || `$g(t)=$`, vars: ['t'], componentes: dim || undefined, ler, valor: o.valor, dica: o.dica, exemplos: (o.exemplos || []).map(([r, v, a, b, extra]) => [r, v, Object.assign({ [id + 'a']: a, [id + 'b']: b }, extra || {})]), em: o.em });
     M.S[id + 'a'] = o.a; M.S[id + 'b'] = o.b;
     CDI.intervalo(M, w, id + 'a', id + 'b', '$t$ entre');
     const val = CDI.valorConst;

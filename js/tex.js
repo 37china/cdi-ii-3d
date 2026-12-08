@@ -22,7 +22,11 @@
       .replace(/\$([^$]+?)\$/g, (_, m) => render(m, false));
   };
   /* ajudas para escrever números e matrizes em TeX */
-  const n = (x, d = 2) => CM.fmtC(x, d).replace('−', '-').replace(',', '{,}');
+  const n = (x, d = 2) => {
+    if (typeof x === 'number' && !Number.isNaN(x) && !isFinite(x)) return x > 0 ? '\\infty' : '-\\infty';
+    if (typeof x === 'number' && Math.abs(x) >= 1e9 && isFinite(x)) { const e = Math.floor(Math.log10(Math.abs(x))); return n(x / Math.pow(10, e), 2) + '\\cdot 10^{' + e + '}'; }
+    return CM.fmtC(x, d).replace('−', '-').replace(',', '{,}');
+  };
   window.TX = {
     n,
     v: (v, d) => '(' + v.map((x) => n(x, d)).join(';\\,') + ')',

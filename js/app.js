@@ -51,21 +51,24 @@
   CDI.progresso = prog;
   /* número que se mostra (7′ para a mudança de variáveis, que vem logo a seguir aos integrais) */
   const numDe = (m) => m.num || m.ordem;
-  /* v6: a mudança de variáveis saiu dos integrais; o progresso antigo muda de sítio */
-  if ((prog.v || 0) < 6) {
-    const vi = prog.vistos.integrais;
+  /* v6: a mudança de variáveis saiu dos integrais; o progresso antigo muda de sítio (o guardado e o importado) */
+  const migrarV6 = (d) => {
+    const vi = d.vistos.integrais;
     if (Array.isArray(vi)) {
-      const V = { 6: 1, 7: 2, 8: 3, 9: 4, 11: 5 }, I = new Set(), Vv = new Set(prog.vistos.variaveis || []);
+      const V = { 6: 1, 7: 2, 8: 3, 9: 4, 11: 5 }, I = new Set(), Vv = new Set(d.vistos.variaveis || []);
       vi.forEach((k) => { if (k <= 5) I.add(k); else if (k === 10) I.add(6); else if (V[k] != null) Vv.add(V[k]); });
-      prog.vistos.integrais = [...I]; prog.vistos.variaveis = [...Vv];
+      d.vistos.integrais = [...I]; d.vistos.variaveis = [...Vv];
     }
-    const ei = prog.ex.integrais;
+    const ei = d.ex.integrais;
     if (ei && typeof ei === 'object') {
-      const I = {}, Vv = Object.assign({}, prog.ex.variaveis || {});
+      const I = {}, Vv = Object.assign({}, d.ex.variaveis || {});
       const mapa = { 0: ['i', 0], 1: ['v', 0], 2: ['v', 1], 3: ['i', 1], 4: ['i', 2], 5: ['v', 2] };
-      for (const k in ei) { const d = mapa[k]; if (!d) continue; if (d[0] === 'i') I[d[1]] = ei[k]; else Vv[d[1]] = ei[k]; }
-      prog.ex.integrais = I; prog.ex.variaveis = Vv;
+      for (const k in ei) { const m = mapa[k]; if (!m) continue; if (m[0] === 'i') I[m[1]] = ei[k]; else Vv[m[1]] = ei[k]; }
+      d.ex.integrais = I; d.ex.variaveis = Vv;
     }
+  };
+  if ((prog.v || 0) < 6) {
+    migrarV6(prog);
     prog.v = 6;
     try { localStorage.setItem(GUARDA, JSON.stringify(prog)); } catch (e) { /* sem armazenamento */ }
   }
@@ -215,6 +218,8 @@
       const paraBarra = (v) => (o.log ? Math.round((1000 * Math.log(Math.max(o.min, v) / o.min)) / LG) : v);
       r.innerHTML = o.log ? `<label class="var" style="color:${o.cor || 'var(--ink)'}"></label><input type="range" min="0" max="1000" step="1"><output class="mono"></output>` : `<label class="var" style="color:${o.cor || 'var(--ink)'}"></label><input type="range" min="${o.min}" max="${o.max}" step="${o.passo || 0.01}"><output class="mono"></output>`;
       r.querySelector('label').innerHTML = autoTex(o.rot);
+      /* rótulos compridos («Janela ±L», «segmentos») ganham uma coluna mais larga, para a barra não os tapar */
+      if (String(o.rot).replace(/\$[^$]*\$/g, 'X').length > 3) r.querySelector('label').classList.add('longa');
       const inp = r.querySelector('input'), sai = r.querySelector('output');
       inp.style.setProperty('--c', o.cor || 'var(--accent)');
       inp.setAttribute('aria-label', o.nome || o.rot);
@@ -596,7 +601,7 @@
     const dados = el('div', 'dados');
     dados.innerHTML = '<button type="button" class="btn fino" data-exp>Exportar progresso</button><label class="btn fino"><input type="file" accept="application/json,.json" hidden>Importar progresso</label><span class="dmsg" role="status"></span>';
     dados.querySelector('[data-exp]').onclick = () => {
-      const blob = new Blob([JSON.stringify({ app: 'cdi-ii-ist', versao: 5, vistos: prog.vistos, ex: prog.ex, ultimo: prog.ultimo || null }, null, 1)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ app: 'cdi-ii-ist', versao: 6, vistos: prog.vistos, ex: prog.ex, ultimo: prog.ultimo || null }, null, 1)], { type: 'application/json' });
       const a = el('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'cdi-ii-ist-progresso.json';
@@ -608,7 +613,9 @@
       if (!f) return;
       f.text().then((t) => {
         const o = JSON.parse(t);
-        if (!o || typeof o.vistos !== 'object' || typeof o.ex !== 'object') throw new Error('formato');
+        if (!o || !o.vistos || !o.ex || typeof o.vistos !== 'object' || typeof o.ex !== 'object') throw new Error('formato');
+        /* ficheiro de antes da v6 (sem a matéria «variaveis» e com passos dos integrais que já não existem): muda de sítio como o guardado */
+        if ((o.versao || 0) < 6 && !('variaveis' in o.vistos) && !('variaveis' in o.ex) && (o.vistos.integrais || []).some((k) => k >= 7)) migrarV6(o);
         /* junta: passos vistos somam-se; nos exercícios fica a marca do ficheiro */
         for (const id in o.vistos) if (Array.isArray(o.vistos[id])) prog.vistos[id] = [...new Set([...(prog.vistos[id] || []), ...o.vistos[id].filter((x) => Number.isInteger(x))])];
         for (const id in o.ex) if (o.ex[id] && typeof o.ex[id] === 'object') prog.ex[id] = Object.assign(prog.ex[id] || {}, o.ex[id]);
@@ -1177,8 +1184,10 @@
     mod.hidden = true;
     grid.append(nav, cx, mod);
     corpo.append(sub, grid);
-    let exM = null;
-    const fecharModelo = () => { if (exM) exM.destruir(); exM = null; mod.hidden = true; mod.innerHTML = ''; grid.classList.remove('commod'); };
+    let exM = null, exModelo = null;
+    const fecharModelo = () => { if (exM) exM.destruir(); exM = null; exModelo = null; mod.hidden = true; mod.innerHTML = ''; grid.classList.remove('commod'); };
+    /* ao mudar de tema, o modelo aberto ao lado do exercício volta a montar-se com as cores novas */
+    atual.remontarEx = () => { if (exM && exModelo) abrirModelo(exModelo, true); };
     const ICON = { certo: '✓', errado: '✗', rever: '↻' };
     const NOMES = { certo: 'resolvido', errado: 'errado', rever: 'a rever' };
     const desenharLista = () => {
@@ -1207,10 +1216,11 @@
       desenharLista();
       desenharEx(k);
     }
-    function abrirModelo(ex) {
+    function abrirModelo(ex, semRolar) {
       fecharModelo();
       const md = m.modelos.find((x) => x.id === ex.modelo);
       if (!md) return;
+      exModelo = ex;
       mod.hidden = false;
       grid.classList.add('commod');
       const topo = el('div', 'exmod-topo', `<b>${tex(md.nome)}</b><a class="btn fino" href="#/${m.id}/lab/${md.id}">Abrir no Laboratório</a><button type="button" class="btn fino" aria-label="Fechar o modelo">✕</button>`);
@@ -1231,7 +1241,7 @@
       }
       if (ex.estado) M.definir(Object.assign({}, M.base || {}, ex.estado)); else M.atualizar();
       requestAnimationFrame(() => M.vistas.forEach((v) => v.tamanho()));
-      if (matchMedia('(max-width: 1000px)').matches) mod.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (!semRolar && matchMedia('(max-width: 1000px)').matches) mod.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
     function desenharEx(i) {
       const ex0 = lista[i];
@@ -1247,7 +1257,7 @@
       cx.innerHTML = `<article class="card exc">
         <div class="exh"><span class="exn">${i + 1}</span><div><h3 class="ext">${tex(ex.titulo)}</h3>${ex.tipo ? `<span class="extp">${esc(ex.tipo)}${s.gerado ? ' · gerado' : ''}</span>` : ''}</div></div>
         <div class="exe">${tex(ex.enunciado)}</div>
-        ${ex.resposta ? `<div class="exresp"><input type="text" class="finp" spellcheck="false" autocomplete="off" placeholder="A tua resposta" aria-label="A tua resposta" aria-describedby="exfmt-${i}" value="${esc(s.resp)}"><button type="button" class="btn" data-a="ver">Verificar</button><p class="exfmt" id="exfmt-${i}">${formatoDe(ex)}</p><div class="fbw" role="status">${fb}</div></div>` : ''}
+        ${ex.resposta != null && ex.resposta !== '' ? `<div class="exresp"><input type="text" class="finp" spellcheck="false" autocomplete="off" placeholder="A tua resposta" aria-label="A tua resposta" aria-describedby="exfmt-${i}" value="${esc(s.resp)}"><button type="button" class="btn" data-a="ver">Verificar</button><p class="exfmt" id="exfmt-${i}">${formatoDe(ex)}</p><div class="fbw" role="status">${fb}</div></div>` : ''}
         <div class="exb"><div class="seg3" role="group" aria-label="Ajuda"><button type="button" data-a="dicas" aria-pressed="${s.modo === 'dicas'}">Dicas</button><button type="button" data-a="passos" aria-pressed="${s.modo === 'passos'}">Passo a passo</button><button type="button" data-a="sol" aria-pressed="${s.modo === 'sol'}">Solução</button></div>
           <div class="exb2">${ex.modelo ? '<button type="button" class="btn fino" data-a="modelo">Abrir no modelo</button>' : ''}${gerador ? '<button type="button" class="btn fino" data-a="gerar">Gerar outro</button>' : ''}${s.hist.length ? '<button type="button" class="btn fino" data-a="voltar">← Anterior</button>' : ''}</div></div>
         ${res}
@@ -1323,6 +1333,7 @@
   function remontar() {
     corMeta();
     if (atual && atual.M && (atual.modo === 'lab' || atual.modo === 'aprender')) { atual.forcar = true; abrir(rota()); }
+    else if (atual && atual.modo === 'exercicios' && atual.remontarEx) atual.remontarEx();
   }
   /* ---------------- procura global (Ctrl K) ---------------- */
   const semAc = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -1369,6 +1380,7 @@
     };
     const ir = (i) => { const x = itens[i]; if (!x) return; fechar(); if (location.hash === x.h) abrir(rota()); else location.hash = x.h; };
     const fechar = () => { d.hidden = true; if (d._antes && d._antes.focus) d._antes.focus(); };
+    d._fechar = fechar;
     d._antes = document.activeElement;
     d.hidden = false;
     inp.value = '';
@@ -1395,7 +1407,7 @@
     const clicar = (sel) => { const b = document.querySelector(sel); if (b && !b.disabled) { b.click(); return true; } return false; };
     $('#bproc').addEventListener('click', abrirProcura);
     document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if ($('#procura').hidden) abrirProcura(); else $('#procura').hidden = true; return; }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if ($('#procura').hidden) abrirProcura(); else $('#procura')._fechar(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
       if (!$('#procura').hidden) return;
       const alvo = e.target, escrever = alvo.closest && alvo.closest('input, textarea, select, [contenteditable="true"]');

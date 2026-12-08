@@ -5,12 +5,12 @@
   const G = {
     tetra3(p) {
       p = p || { k: C.ri(1, 3) };
-      const { k } = p, kk = k === 1 ? '' : k, V = C.frac(k ** 3, 6), den = R`\operatorname{sen}\varphi\cos\theta+\operatorname{sen}\varphi\operatorname{sen}\theta+\cos\varphi`;
+      const { k } = p, V = C.frac(k ** 3, 6), den = R`\operatorname{sen}\varphi\cos\theta+\operatorname{sen}\varphi\operatorname{sen}\theta+\cos\varphi`;
       return { titulo: 'O tetraedro em três coordenadas', tipo: 'limites de integração', resposta: fr(k ** 3, 6), modelo: 'limites', _p: p,
         estado: { sis: 'esf', ua: '0', ub: 'pi/2', lc: '0', ld: 'pi/2', le: '0', lh: `${k}/(sen(phi)cos(theta)+sen(phi)sen(theta)+cos(phi))`, f: '1', ref: `x ≥ 0 e y ≥ 0 e z ≥ 0 e x+y+z ≤ ${k}` },
         enunciado: R`<p>Seja $T=\{x,y,z\ge0,\ x+y+z\le${k}\}$. Escreva $\operatorname{vol}(T)$ como integral triplo em coordenadas cartesianas e em esféricas, e calcule-o.</p>`,
         dicas: [R`Cartesianas: $0\le x\le${k}$, $0\le y\le${k}-x$, $0\le z\le${k}-x-y$.`, R`Esféricas: substitui no plano $x+y+z=${k}$ e resolve em ordem a $r$.`],
-        passos: [R`Cartesianas: $\int_0^{${k}}\int_0^{${k}-x}\int_0^{${k}-x-y}dz\,dy\,dx=\int_0^{${k}}\frac{(${k}-x)^2}2dx=\frac{${k ** 3}}{6}$.`, R`O primeiro octante é $0\le\theta\le\frac\pi2$, $0\le\varphi\le\frac\pi2$.`, R`$x+y+z=${k}$ fica $r(${den})=${k}$.`, R`$\int_0^{\pi/2}\int_0^{\pi/2}\int_0^{${kk === '' ? '1' : k}/(${den})}r^2\operatorname{sen}\varphi\,dr\,d\varphi\,d\theta$ (difícil à mão; dá o mesmo $${V}$).`],
+        passos: [R`Cartesianas: $\int_0^{${k}}\int_0^{${k}-x}\int_0^{${k}-x-y}dz\,dy\,dx=\int_0^{${k}}\frac{(${k}-x)^2}2dx=\frac{${k ** 3}}{6}$.`, R`O primeiro octante é $0\le\theta\le\frac\pi2$, $0\le\varphi\le\frac\pi2$.`, R`$x+y+z=${k}$ fica $r(${den})=${k}$.`, R`Em esféricas fica $$\int_0^{\pi/2}\!\!\int_0^{\pi/2}\!\!\int_0^{R(\varphi;\theta)}r^2\operatorname{sen}\varphi\,dr\,d\varphi\,d\theta,$$ com $R(\varphi;\theta)=\dfrac{${k}}{${den}}$ (difícil à mão; dá o mesmo $${V}$).`],
         solucao: R`<p>$\operatorname{vol}(T)=${V}$. Em esféricas, $0\le r\le\frac{${k}}{${den}}$, $\theta,\varphi\in[0;\frac\pi2]$.</p>` };
     },
     cmassa(p) {

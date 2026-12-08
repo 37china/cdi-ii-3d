@@ -354,6 +354,8 @@ body.apres .rot2 .r2,body.apres .rot3 span{font-size:19px}
   .ext{font-size:17px}
   .exb .btn{flex:1 1 auto;padding:0 10px;font-size:13px}
   body.home #corpo{padding:8px 14px 30px}
+  /* páginas de texto (todos os modelos, soluções, teste, revisão): margem dos lados como no início */
+  #corpo.geral,#corpo.rev,#corpo[class=""],#corpo:not([class]){padding-left:14px;padding-right:14px}
   .cards{grid-template-columns:1fr}
   .lead{font-size:17px}
   .katex-display{font-size:.95em}
@@ -900,3 +902,27 @@ body.rolado #modos.seg button{min-height:32px;padding-top:4px;padding-bottom:4px
 .gtit{margin-top:20px}
 /* os botões de ajuda e de ação dos exercícios ficam sempre por cima das fórmulas (algumas caixas do KaTeX são mais altas do que parecem) */
 .exb,.exb2,.seg3{position:relative;z-index:2}
+
+/* barras com rótulo comprido */
+.barra:has(> .var.longa){grid-template-columns:minmax(92px,max-content) minmax(0,1fr) 64px}
+.barra.com-play:has(> .var.longa){grid-template-columns:minmax(92px,max-content) minmax(0,1fr) 64px 34px}
+.barra .var.longa{text-align:left;font-size:14.5px}
+@media (max-width:640px){.barra:has(> .var.longa),.barra.com-play:has(> .var.longa){grid-template-columns:minmax(74px,max-content) minmax(0,1fr) 56px 30px}.barra .var.longa{font-size:13px}}
+
+/* Laboratório livre: o início do painel (novo objeto e o que se pode escrever) */
+.lv-acoes{align-items:center;margin:12px 0 6px}
+.lv-novo{min-height:40px;padding:0 16px;border-radius:12px;font-weight:600;background:var(--accent);color:var(--accent-ink);border:0}
+.lv-novo:hover{filter:brightness(1.06)}
+.lv-novo span{font-size:18px;line-height:1;margin-right:2px}
+.lv-dica{font-size:12.5px;color:var(--muted)}
+.lv-tipos{margin:14px 0 6px;border-top:1px solid var(--line);padding-top:12px}
+.lv-tipos summary{list-style:none;cursor:pointer;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.lv-tipos summary::-webkit-details-marker{display:none}
+.lv-tipos summary::after{content:"▾";font-size:12px;transition:transform .15s}
+.lv-tipos:not([open]) summary::after{transform:rotate(-90deg)}
+.lv-tipos .lv-exs{position:static;width:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;padding:0;margin-top:10px;background:none;border:0;box-shadow:none}
+.lv-tipos .lv-exs button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;min-width:0}
+.lv-tipos .lv-exs button:hover{border-color:var(--accent);background:var(--accent-soft)}
+.lv-tipos .lv-exs b{font-size:12.5px}
+.lv-tipos .lv-exs code{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.lv-tipos .lv-aj{margin:10px 0 2px;line-height:1.45}
