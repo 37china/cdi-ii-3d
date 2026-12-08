@@ -128,7 +128,7 @@
           M.barra('u', { rot: '$x$', cor: cor.u, min: 0, max: 1, valor: 0.45, nome: 'posição do corte', dur: 6000, fmt: (t) => '' });
           M.caixa('fatia', { rot: 'Corte com $x$ fixo', valor: true });
           M.caixa('riem', { rot: 'Prismas da soma de Riemann', valor: false });
-          M.barra('n', { rot: '$n$', cor: cor.n, min: 2, max: 40, passo: 1, valor: 8, fmt: (x) => String(Math.round(x)), nome: 'divisões da grelha' });
+          M.barra('n', { rot: '$n$', cor: cor.n, min: 2, max: 500, passo: 1, log: true, valor: 8, fmt: (x) => String(Math.round(x)), nome: 'divisões da grelha' });
           const xc = (S) => { const R = regiao(S); return R.x[0] + (R.x[1] - R.x[0]) * S.u; };
           const Acorte = (R, f, x) => CM.simpson((y) => f(x, y), R.c(x), R.d(x), 120);
           M.cena(V, (C, S) => {
@@ -138,7 +138,8 @@
             C.sup((x, t) => [x, R.c(x) + t * (R.d(x) - R.c(x)), 0.002], R.x[0], R.x[1], 0, 1, 40, 4, { cor: cor.a, alfa: 0.35, malha: false, plano: 1 });
             R.bordas.forEach((b) => C.param((t) => [...b.g(t), 0.004], b.t[0], b.t[1], 80, { cor: cor.a, larg: 2.4 }));
             if (S.riem) {
-              const n = Math.round(S.n), [x0, x1] = R.x, ys = [], lista = [];
+              /* acima de 100 divisões os prismas já não se distinguem a olho: desenham-se 100, e a soma usa o n escolhido */
+              const n = Math.min(100, Math.round(S.n)), [x0, x1] = R.x, ys = [], lista = [];
               for (let i = 0; i <= 8; i++) { const x = x0 + ((x1 - x0) * i) / 8; ys.push(R.c(x), R.d(x)); }
               const y0 = Math.min(...ys), y1 = Math.max(...ys), hx = (x1 - x0) / n, hy = (y1 - y0) / n;
               for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const cx = x0 + (i + 0.5) * hx, cy = y0 + (j + 0.5) * hy; if (R.dentro(cx, cy)) lista.push([cx - hx / 2, cx + hx / 2, cy - hy / 2, cy + hy / 2, 0, f(cx, cy)]); }
@@ -177,7 +178,9 @@
             if (S.riem) {
               const n = Math.round(S.n), [x0, x1] = R.x, ys = [];
               for (let i = 0; i <= 8; i++) { const xx = x0 + ((x1 - x0) * i) / 8; ys.push(R.c(xx), R.d(xx)); }
-              r.push(['soma de Riemann, $n=' + n + '$', '$' + TX.n(CM.riemann(R.dentro, f, x0, x1, Math.min(...ys), Math.max(...ys), n), 4) + '$']);
+              const sr = CM.riemann(R.dentro, f, x0, x1, Math.min(...ys), Math.max(...ys), n);
+              r.push(['soma de Riemann, $n=' + n + '$', '$' + TX.n(sr, 4) + '$'], ['diferença para o volume', '$' + TX.n(sr - vol, 4) + '$']);
+              if (n > 100) r.push('O desenho mostra $100\\times100$ prismas (acima disso não se distinguem); a soma usa $n=' + n + '$.');
             }
             return r;
           });

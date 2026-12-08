@@ -22,7 +22,19 @@
   CDI.esc = esc;
 
   const GRUPOS = ['Ferramentas', 'Cálculo diferencial', 'Cálculo integral', 'Extra'];
+  /* ferramentas para explorar, por esta ordem, e o que cada uma é (na página inicial) */
+  const FERR_EXPLORAR = ['livre', 'conjuntos'];
+  const FERR_TXT = {
+    livre: 'O teu caderno de rascunho: escreves funções, conjuntos, curvas, pontos e campos, todos no mesmo desenho 2D e 3D, e pedes as contas (gradiente, Taylor, pontos críticos, tabelas, integrais, trabalho…).',
+    conjuntos: 'Aprender a escrever conjuntos de $\\mathbb R^2$ e $\\mathbb R^3$ como no caderno: fronteira, interior, operações, sombras e limites de integração, com desafios e exercícios.',
+  };
   const MODOS = [['lab', 'Laboratório'], ['aprender', 'Aprender'], ['exercicios', 'Exercícios']];
+  const SVGM = (d) => `<svg class="mico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICONE_MODO = {
+    lab: SVGM('<path d="M4 4v16h16"/><path d="M7 16c2.5-5 5.5-8 12-9"/><circle cx="12.5" cy="10.6" r="1.6"/>'),
+    aprender: SVGM('<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>'),
+    exercicios: SVGM('<path d="M4 20h4L18.5 9.5l-4-4L4 16z"/><path d="M13 7l4 4"/>'),
+  };
   const CURTO = { def: 'DEF', teo: 'TEO', prop: 'PROP', ex: 'EX', contra: 'CONTRA', obs: 'OBS', met: 'MÉT', lema: 'LEMA', cor: 'COR' };
   const TIPOS = { def: 'Definição', teo: 'Teorema', prop: 'Proposição', ex: 'Exemplo', contra: 'Contraexemplo', obs: 'Observação', met: 'Método', lema: 'Lema', cor: 'Corolário' };
   /* endereços da versão anterior */
@@ -197,7 +209,11 @@
       const fmt = o.fmt || ((x) => CM.fmt(x, 2));
       M.S[id] = o.valor;
       const r = el('div', 'barra');
-      r.innerHTML = `<label class="var" style="color:${o.cor || 'var(--ink)'}"></label><input type="range" min="${o.min}" max="${o.max}" step="${o.passo || 0.01}"><output class="mono"></output>`;
+      /* com «log: true», a barra anda em [0;1000] e o valor vai de min a max em escala logarítmica (dá jeito para n de 2 a 500) */
+      const LG = o.log ? Math.log(o.max / o.min) : 0;
+      const daBarra = (t) => { if (!o.log) return t; const v = o.min * Math.exp((LG * t) / 1000); return o.passo ? Math.round(v / o.passo) * o.passo : v; };
+      const paraBarra = (v) => (o.log ? Math.round((1000 * Math.log(Math.max(o.min, v) / o.min)) / LG) : v);
+      r.innerHTML = o.log ? `<label class="var" style="color:${o.cor || 'var(--ink)'}"></label><input type="range" min="0" max="1000" step="1"><output class="mono"></output>` : `<label class="var" style="color:${o.cor || 'var(--ink)'}"></label><input type="range" min="${o.min}" max="${o.max}" step="${o.passo || 0.01}"><output class="mono"></output>`;
       r.querySelector('label').innerHTML = autoTex(o.rot);
       const inp = r.querySelector('input'), sai = r.querySelector('output');
       inp.style.setProperty('--c', o.cor || 'var(--accent)');
@@ -218,7 +234,8 @@
             const u = (t - t0) / dur;
             let v;
             if (o.circular) v = mn + ((((a0 - mn) + u * L) % L) + L) % L;
-            else { const s = (a0 - mn) / L + u * 2; const f = s % 2; v = mn + L * (f <= 1 ? f : 2 - f); }
+            else { const a = o.log ? paraBarra(a0) : a0, s = (a - mn) / L + u * 2; const f = s % 2; v = mn + L * (f <= 1 ? f : 2 - f); }
+            if (o.log) v = daBarra(v);
             M.S[id] = v;
             if (o.aoMudar) o.aoMudar(v);
             M.atualizar();
@@ -231,8 +248,8 @@
         r.appendChild(b);
         r.classList.add('com-play');
       }
-      inp.addEventListener('input', () => { if (anim) anim.parar(); M.S[id] = parseFloat(inp.value); if (o.aoMudar) o.aoMudar(M.S[id]); sai.textContent = fmt(M.S[id]); ultMexe = performance.now(); M.pedirAtualizar(); clearTimeout(M._tFim); M._tFim = setTimeout(() => { if (!M._morto) M.atualizar(); }, 330); });
-      M.sync.push(() => { const v = M.S[id]; if (parseFloat(inp.value) !== v) inp.value = v; sai.textContent = fmt(v); });
+      inp.addEventListener('input', () => { if (anim) anim.parar(); M.S[id] = daBarra(parseFloat(inp.value)); if (o.aoMudar) o.aoMudar(M.S[id]); sai.textContent = fmt(M.S[id]); ultMexe = performance.now(); M.pedirAtualizar(); clearTimeout(M._tFim); M._tFim = setTimeout(() => { if (!M._morto) M.atualizar(); }, 330); });
+      M.sync.push(() => { const v = M.S[id], b = paraBarra(v); if (parseFloat(inp.value) !== b) inp.value = b; sai.textContent = fmt(v); });
       alvo(o).appendChild(r);
       if (o.dica) alvo(o).appendChild(el('p', 'dica', tex(o.dica)));
       return r;
@@ -460,19 +477,18 @@
     GRUPOS.forEach((g) => {
       const ms = CDI.materias.filter((m) => m.grupo === g);
       if (!ms.length && g !== 'Ferramentas') return;
-      nav.appendChild(el('p', 'gtit', esc(g)));
+      /* as ferramentas dividem-se em «Explorar» (mexer sem seguir uma matéria) e «Treinar» (testar-te) */
       if (g === 'Ferramentas') {
-        const a = el('a', 'item fer');
-        a.href = '#/laboratorio';
-        a.dataset.id = 'laboratorio';
-        a.innerHTML = '<span class="num">◈</span><span>Laboratório (todos os modelos)</span>';
-        nav.appendChild(a);
-        const t = el('a', 'item fer');
-        t.href = '#/teste';
-        t.dataset.id = 'teste';
-        t.innerHTML = '<span class="num">⏱</span><span>Teste-relâmpago</span>';
-        nav.appendChild(t);
+        const item = (h, id, ic, nome) => { const a = el('a', 'item fer'); a.href = h; a.dataset.id = id; a.innerHTML = `<span class="num">${ic}</span><span>${esc(nome)}</span>`; nav.appendChild(a); return a; };
+        nav.appendChild(el('p', 'gtit', 'Explorar'));
+        FERR_EXPLORAR.forEach((id) => { const m = ms.find((x) => x.id === id); if (!m) return; item('#/' + m.id, m.id, m.icone, m.curto || m.titulo); const sub = el('div', 'subnav'); sub.dataset.id = m.id; nav.appendChild(sub); });
+        item('#/laboratorio', 'laboratorio', '◈', 'Todos os modelos');
+        nav.appendChild(el('p', 'gtit', 'Treinar'));
+        item('#/teste', 'teste', '⏱', 'Teste-relâmpago');
+        item('#/solucoes', 'solucoes', '✓', 'Todas as soluções');
+        return;
       }
+      nav.appendChild(el('p', 'gtit', esc(g)));
       ms.forEach((m) => {
         const a = el('a', 'item' + (m.icone ? ' fer' : ''));
         a.href = '#/' + m.id;
@@ -548,18 +564,24 @@
     GRUPOS.forEach((g) => {
       const ms = CDI.materias.filter((m) => m.grupo === g);
       if (!ms.length) return;
+      if (g === 'Ferramentas') {
+        const card = (grid, h, ic, nome, txt) => { const a = el('a', 'mcard'); a.href = h; a.innerHTML = `<span class="num">${ic}</span><b>${nome}</b><span>${tex(txt)}</span>`; grid.appendChild(a); };
+        w.appendChild(el('h2', 'gh', 'Explorar'));
+        w.appendChild(el('p', 'ghsub', 'Para mexer à vontade, sem seguir uma matéria.'));
+        const g1 = el('div', 'cards');
+        FERR_EXPLORAR.forEach((id) => { const m = ms.find((x) => x.id === id); if (m) card(g1, '#/' + m.id, m.icone, tex(m.titulo), FERR_TXT[id] || m.resumo); });
+        card(g1, '#/laboratorio', '◈', 'Todos os modelos', 'Os modelos de todas as matérias numa só lista, com pesquisa, para ires direto a um desenho.');
+        w.appendChild(g1);
+        w.appendChild(el('h2', 'gh', 'Treinar'));
+        w.appendChild(el('p', 'ghsub', 'Para te testares e veres as resoluções.'));
+        const g2 = el('div', 'cards');
+        card(g2, '#/teste', '⏱', 'Teste-relâmpago', 'Perguntas de várias matérias, geradas na hora e com tempo; a app corrige no fim.');
+        card(g2, '#/solucoes', '✓', 'Todas as soluções', 'Todos os exercícios com a resposta, os passos e a solução numa página, para imprimir ou rever.');
+        w.appendChild(g2);
+        return;
+      }
       w.appendChild(el('h2', 'gh', esc(g)));
       const grid = el('div', 'cards');
-      if (g === 'Ferramentas') {
-        const a = el('a', 'mcard');
-        a.href = '#/laboratorio';
-        a.innerHTML = '<span class="num">◈</span><b>Laboratório</b><span>Todos os modelos de todas as matérias, com pesquisa.</span>';
-        grid.appendChild(a);
-        const t = el('a', 'mcard');
-        t.href = '#/teste';
-        t.innerHTML = '<span class="num">⏱</span><b>Teste-relâmpago</b><span>Perguntas de várias matérias, geradas na hora e com tempo; a app corrige no fim.</span>';
-        grid.appendChild(t);
-      }
       ms.forEach((m) => {
         const a = el('a', 'mcard');
         a.href = '#/' + m.id;
@@ -612,7 +634,7 @@
     if (!m) return inicio();
     document.body.classList.remove('home');
     marcarNav(m.id);
-    $('#kicker').textContent = m.grupo === 'Ferramentas' ? 'Ferramentas' : (m.extra ? 'Extra' : 'Programa · ' + numDe(m)) + (m.paginas ? ' · ' + m.paginas : '');
+    $('#kicker').textContent = m.grupo === 'Ferramentas' ? 'Explorar' : (m.extra ? 'Extra' : 'Programa · ' + numDe(m)) + (m.paginas ? ' · ' + m.paginas : '');
     $('#titulo').innerHTML = tex(m.titulo);
     let modo = r.modo;
     if (modo === 'aprender' && !(m.aprender || []).length) modo = 'lab';
@@ -623,12 +645,19 @@
     MODOS.forEach(([k, t]) => {
       if (k === 'aprender' && !(m.aprender || []).length) return;
       if (k === 'exercicios' && !(m.aquecimento || []).length && !(m.exercicios || []).length) return;
-      const b = el('button', null, t);
+      /* separador com ícone, nome e quantos há (modelos, passos, exercícios) */
+      const n = k === 'lab' ? m.modelos.length : k === 'aprender' ? m.aprender.length : (m.exercicios || []).length;
+      const dica = k === 'lab' ? `${n} ${n === 1 ? 'modelo' : 'modelos'}` : k === 'aprender' ? `${n} passos` : `${n} exercícios` + ((m.aquecimento || []).length ? ` e ${m.aquecimento.length} de aquecimento` : '');
+      const b = el('button', null, `${ICONE_MODO[k]}<span>${t}</span>${n ? `<small>${n}</small>` : ''}`);
       b.type = 'button';
+      b.dataset.k = k;
+      b.title = dica;
       b.setAttribute('aria-pressed', k === modo);
       b.addEventListener('click', () => abrir({ id: m.id, modo: k, arg: k === 'lab' && atual && atual.m === m ? atual.modelo : null }));
       modos.appendChild(b);
     });
+    /* um só separador (o Laboratório livre) não precisa de separadores */
+    if (modos.children.length < 2) modos.hidden = true;
     fecharMenu();
     subnav(m, null);
     if (modo === 'revisao') { lembrar(m.id, 'revisao', null); return revisao(m); }
@@ -695,9 +724,10 @@
     if (atual && atual.M) atual.M.destruir();
     const corpo = $('#corpo');
     corpo.innerHTML = '';
-    corpo.className = modo === 'lab' ? 'lab' : 'apr';
+    corpo.className = modo === 'lab' ? 'lab' + (m.modelos.length > 1 ? '' : ' um') : 'apr';
     $('#modelos').innerHTML = '';
-    if (modo === 'lab') corpo.appendChild(catalogo(m, modeloId));
+    /* com um só modelo não há nada para escolher */
+    if (modo === 'lab' && m.modelos.length > 1) corpo.appendChild(catalogo(m, modeloId));
     const centro = el('section', 'centro');
     const fbar = el('div', 'fbar');
     const palcoW = el('div', 'palco');
@@ -917,7 +947,7 @@
     document.body.dataset.modo = 'geral';
     marcarNav(id);
     document.querySelectorAll('#lista .subnav').forEach((d) => (d.innerHTML = ''));
-    $('#kicker').textContent = 'Ferramentas';
+    $('#kicker').textContent = 'Treinar';
     $('#titulo').textContent = titulo;
     $('#modos').hidden = true;
     fecharMenu();
@@ -940,7 +970,7 @@
         <h3>Matérias</h3><div class="chips tmats">${ms.map((m) => `<button type="button" class="chip" data-id="${m.id}" aria-pressed="${escolhidas.has(m.id)}">${esc(m.icone ? m.curto : (m.extra ? '+ ' : numDe(m) + ' · ') + (m.curto || m.titulo))}</button>`).join('')}</div>
         <p class="tlinks"><button type="button" class="lnk" data-t="todas">todas</button> · <button type="button" class="lnk" data-t="nenhuma">nenhuma</button></p>
         <h3>Perguntas</h3><div class="chips tn">${[5, 8, 12].map((n) => `<button type="button" class="chip" data-n="${n}" aria-pressed="${(ult.n || 8) === n}">${n}</button>`).join('')}</div>
-        <h3>Tempo</h3><div class="chips tt">${[[10, '10 min'], [20, '20 min'], [30, '30 min'], [0, 'sem tempo']].map(([t, r]) => `<button type="button" class="chip" data-t="${t}" aria-pressed="${(ult.t == null ? 20 : ult.t) === t}">${r}</button>`).join('')}</div>
+        <h3>Tempo</h3><div class="chips tt">${[[10, '10 min'], [20, '20 min'], [30, '30 min'], [60, '60 min'], [0, 'sem tempo']].map(([t, r]) => `<button type="button" class="chip" data-t="${t}" aria-pressed="${(ult.t == null ? 20 : ult.t) === t}">${r}</button>`).join('')}</div>
         <label class="taq"><input type="checkbox" ${ult.aq === false ? '' : 'checked'}> Incluir perguntas de escolha múltipla (do aquecimento)</label>
         <p class="tmsg" role="status"></p>
         <button type="button" class="btn pri" data-comecar>Começar</button>
@@ -1032,7 +1062,7 @@
 
   /* ---------------- Todas as soluções, para um professor ou colega rever ---------------- */
   function solucoes() {
-    const corpo = paginaFerramenta('solucoes', 'Soluções para rever');
+    const corpo = paginaFerramenta('solucoes', 'Todas as soluções');
     const ms = PROGRAMA().filter((m) => (m.exercicios || []).length);
     const w = el('article', 'folha sols');
     w.innerHTML = `<div class="folha-topo"><button type="button" class="btn" data-imp>Imprimir ou guardar em PDF</button></div><p class="priv">Todos os exercícios da app com a resposta que ela aceita, os passos e a solução, para um professor ou um colega forte rever. Os exercícios gerados mostram um exemplo; os números mudam de cada vez, o raciocínio não. Se encontrares um erro, diz a matéria e o número do exercício.</p>
@@ -1058,8 +1088,8 @@
     document.body.dataset.modo = 'geral';
     marcarNav('laboratorio');
     document.querySelectorAll('#lista .subnav').forEach((d) => (d.innerHTML = ''));
-    $('#kicker').textContent = 'Ferramentas';
-    $('#titulo').textContent = 'Laboratório';
+    $('#kicker').textContent = 'Explorar';
+    $('#titulo').textContent = 'Todos os modelos';
     $('#modos').hidden = true;
     $('#modelos').innerHTML = '';
     const corpo = $('#corpo');
@@ -1299,10 +1329,10 @@
   const limpo = (t) => String(t).replace(/\$|\\[a-zA-Z]+|[{}^_]/g, ' ').replace(/\s+/g, ' ').trim();
   let indice = null;
   function indexar() {
-    const L = [{ t: 'Início', s: 'página inicial', h: '#/' }, { t: 'Laboratório', s: 'todos os modelos', h: '#/laboratorio' }, { t: 'Teste-relâmpago', s: 'perguntas de várias matérias com tempo', h: '#/teste' }, { t: 'Soluções para rever', s: 'todos os exercícios e resoluções numa página', h: '#/solucoes' }];
+    const L = [{ t: 'Início', s: 'página inicial', h: '#/' }, { t: 'Todos os modelos', s: 'os modelos de todas as matérias, com pesquisa', h: '#/laboratorio' }, { t: 'Teste-relâmpago', s: 'perguntas de várias matérias com tempo', h: '#/teste' }, { t: 'Todas as soluções', s: 'todos os exercícios e resoluções numa página', h: '#/solucoes' }];
     CDI.materias.forEach((m) => {
       const mt = m.curto || m.titulo;
-      L.push({ t: m.titulo, s: (m.extra ? 'Extra' : m.grupo === 'Ferramentas' ? 'Ferramentas' : 'Matéria ' + numDe(m)), h: '#/' + m.id, k: 'mat' });
+      L.push({ t: m.titulo, s: (m.extra ? 'Extra' : m.grupo === 'Ferramentas' ? 'Explorar' : 'Matéria ' + numDe(m)), h: '#/' + m.id, k: 'mat' });
       m.modelos.forEach((md) => L.push({ t: md.nome, s: 'Laboratório · ' + mt, h: `#/${m.id}/lab/${md.id}`, k: 'lab' }));
       const caps = capitulos(m);
       (m.aprender || []).forEach((p, i) => { const c = caps.find((x) => x.passos.includes(i)); L.push({ t: p.titulo, s: (TIPOS[p.tipo] || 'Passo') + ' · ' + mt + (c ? ' · ' + c.nome : ''), h: `#/${m.id}/aprender/${i + 1}`, k: p.tipo, extra: limpo(p.texto || '').slice(0, 400) }); });
@@ -1390,7 +1420,7 @@
       }
       if ('123'.includes(e.key) && e.key.length === 1) {
         const bs = document.querySelectorAll('#modos:not([hidden]) button');
-        const b = [...bs].find((x) => x.textContent === MODOS[+e.key - 1][1]);
+        const b = [...bs].find((x) => x.dataset.k === MODOS[+e.key - 1][0]);
         if (b) { e.preventDefault(); b.click(); }
         return;
       }

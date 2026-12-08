@@ -59,7 +59,7 @@ Exercícios
 29. ✓ Progresso no topo e filtro «só os que errei».
 30. ✓ Respostas que são equações, funções ou retas (`tipoResp`: `eq`, `fn`, `fnc`, `reta`), verificadas em pontos ao acaso (`CDI.confereExpr`, teste em `testes/respostas.js`). Já usadas em 6 exercícios: planos tangentes, reta tangente, Taylor e potenciais.
 31. ✓ 8 exercícios em cada uma das 14 matérias com exercícios (112), todos com «Gerar outro»; 102 têm resposta que a app corrige (os outros são demonstrações e classificações). Cada gerador devolve os parâmetros em `_p`, e `testes/geradores.js` refaz a resposta por contas numéricas independentes (quadratura, diferenças finitas, limites com k grande, amostragem). `testes/tex.js` compõe no KaTeX todas as fórmulas de muitas versões geradas. O Teste-relâmpago só tira exercícios com resposta.
-32. ✓ Teste-relâmpago (`#/teste`): matérias à escolha, 5/8/12 perguntas, 10/20/30 min ou sem tempo, com ou sem escolha múltipla; corrige no fim e mostra as resoluções; histórico neste dispositivo.
+32. ✓ Teste-relâmpago (`#/teste`): matérias à escolha, 5/8/12 perguntas, 10/20/30/60 min ou sem tempo, com ou sem escolha múltipla; corrige no fim e mostra as resoluções; histórico neste dispositivo.
 
 Início e geral
 33. ✓ Continuar onde ficaste e progresso nos cartões.
@@ -82,6 +82,13 @@ Telemóvel e iPad
 Falta só a revisão das soluções por uma pessoa (41). Os exercícios novos são originais (nenhum é enunciado de teste ou exame); os testes de 22-23 a 24-25 só serviram para acertar o estilo e a dificuldade.
 
 Como se escreve um exercício com gerador (desde o ponto 31): no topo da matéria, `const G = { nome(p) { p = p || {…ao acaso…}; …; return { titulo, tipo, enunciado, dicas, passos, solucao, resposta, _p: p } } }` e `const X = (k, p) => Object.assign({ gerar: k }, G[k](p))`; na lista, `X('nome', {…parâmetros fixos…})` dá o exercício base, e `geradores: G` (ou `Object.assign(G, {…})`) dá o «Gerar outro». Para cada gerador novo, junta uma conferência em `testes/geradores.js`.
+
+## Depois dos 44 pontos (8/12/2026)
+
+- Ferramentas divididas em dois grupos, no menu e no início: **Explorar** (Laboratório livre, Conjuntos, Todos os modelos — antes «Laboratório (todos os modelos)») e **Treinar** (Teste-relâmpago, Todas as soluções). Internamente as matérias continuam com `grupo: 'Ferramentas'`; a ordem e os textos estão em `FERR_EXPLORAR` e `FERR_TXT` (`js/app.js`).
+- Separadores com um só desenho: os modos da matéria (Laboratório · Aprender · Exercícios) ficam numa linha própria por baixo do título, com ícone e quantos há; Exercícios · Aquecimento e Vista 2D · 3D · Ambas usam o mesmo grupo de botões. Com um só modo ou um só modelo, não aparecem separadores nem a escolha do modelo. O item aberto no menu lateral tem uma barra de cor.
+- Barras com escala logarítmica (`log: true` em `M.barra`). A soma de Riemann do modelo «Volume debaixo de f» vai até $n=500$; acima de 100 o desenho mostra $100\times100$ prismas e a soma usa o $n$ escolhido, com a diferença para o volume.
+- O envio da resolução em foto para correção ficou de fora, a pedido do Francisco.
 
 ## Como verificar
 
