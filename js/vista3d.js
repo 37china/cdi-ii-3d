@@ -37,11 +37,14 @@
 
   class Vista3D {
     constructor(host, opts = {}) {
-      this.opts = Object.assign({ ext: 1.6, alvo: [0, 0, 0], yaw: 0.7, pitch: 0.42, dica: 'Arrasta para rodar · pinça ou Ctrl + roda para zoom · botão direito para deslocar' }, opts);
+      this.opts = Object.assign({ ext: 1.6, alvo: [0, 0, 0], yaw: 0.7, pitch: 0.42, dica: 'Arrasta (botão esquerdo ou carregando na roda) para rodar · Ctrl + roda para zoom · botão direito ou Ctrl + roda carregada para deslocar' }, opts);
       this.el = document.createElement('div');
       this.el.className = 'vista v3';
       this.el.innerHTML = '<div class="vdica"></div><div class="vsonda" hidden></div><div class="vbtns"><button type="button" data-z="1" aria-label="Aproximar">+</button><button type="button" data-z="-1" aria-label="Afastar">−</button><button type="button" data-r aria-label="Repor a vista">↺</button><button type="button" data-png aria-label="Guardar imagem PNG" title="Guardar imagem PNG"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>';
       this.el.querySelector('.vdica').textContent = this.opts.dica;
+      this.el._vista = this;
+      /* carregar na roda não liga o deslocamento automático do browser (no Windows) */
+      this.el.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
       host.appendChild(this.el);
 
       const r = (this.renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }));
@@ -73,6 +76,8 @@
       this._arrastos();
       this.controls = new T.OrbitControls(this.camera, r.domElement);
       Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.09, rotateSpeed: 0.75, zoomSpeed: 0.9, screenSpacePanning: true });
+      /* rato como no SolidWorks: carregar na roda e arrastar roda o modelo (Ctrl: desloca; Shift: aproxima); o botão esquerdo também roda e o direito desloca */
+      this.controls.mouseButtons = { LEFT: 0, MIDDLE: 0, RIGHT: 2 };
       this.controls.addEventListener('change', () => (this.sujo = true));
       // a roda do rato só faz zoom com Ctrl (ou na pinça do trackpad); senão deixa a página fazer scroll
       this.el.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey) e.stopPropagation(); }, { capture: true });
@@ -148,8 +153,10 @@
       let alca = null, plano = null, ini = null;
       const setNdc = (e) => { const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, this.camera); };
       cv.addEventListener('pointerdown', (e) => { this.el.querySelector('.vdica').classList.add('fora');
-        ini = [e.clientX, e.clientY];
-        if (!this.alcas.length) return;
+        /* roda carregada: roda (como no SolidWorks); com Shift aproxima; com Ctrl desloca (isso já o OrbitControls faz) */
+        if (e.button === 1 && this.controls) this.controls.mouseButtons.MIDDLE = e.shiftKey ? 1 : 0;
+        ini = e.button === 0 ? [e.clientX, e.clientY] : null;
+        if (!this.alcas.length || e.button !== 0) return;
         setNdc(e);
         const hits = ray.intersectObjects(this.alcas.map((a) => a.mesh), false);
         if (!hits.length) return;

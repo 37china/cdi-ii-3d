@@ -121,3 +121,10 @@ Os testes pedem muitas vezes derivadas como $\frac{dx}{dz}$: $x$ e $y$ como fun�
 - Exercícios novos (com gerador e conferência numérica): «Uma equação, qualquer variável dependente» e «Duas equações: funções de uma só variável e Taylor» (as variáveis trocam de papel em cada versão gerada). A regra da estrutura passa a «pelo menos 8 exercícios por matéria».
 - Aquecimento: 3 perguntas novas sobre quem depende de quem.
 - A resposta do exercício gerado da reta tangente vem simplificada (−1/2 em vez de −2/4).
+
+## Rato como no SolidWorks (12/12/2026)
+
+- 3D: carregar na roda e arrastar roda o modelo; Ctrl + roda carregada desloca; Shift + roda carregada aproxima e afasta. O botão esquerdo continua a rodar e o direito a deslocar; Ctrl + rodar a roda faz zoom (sem Ctrl, a roda continua a fazer scroll à página).
+- 2D: a roda carregada (como qualquer botão) arrasta o plano; só o botão esquerdo apanha pontos e marca cliques; o botão direito já não abre o menu do browser.
+- Carregar na roda já não liga o deslocamento automático do browser (Windows).
+- A lista de atalhos (`?`) passou a «Atalhos de teclado e rato», com os gestos do rato no 3D.

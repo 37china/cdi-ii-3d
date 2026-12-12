@@ -75,6 +75,10 @@
       const pts = new Map();
       let alca = null, pan = null, pinch = null, mov = 0;
       const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+      /* carregar na roda e arrastar desloca o plano (como no SolidWorks), sem o deslocamento automático do browser */
+      this.el.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+      /* o botão direito também arrasta o plano: sem o menu do browser no fim */
+      cv.addEventListener('contextmenu', (e) => e.preventDefault());
       cv.addEventListener('pointerdown', (e) => { this.el.querySelector('.vdica').classList.add('fora');
         cv.setPointerCapture(e.pointerId);
         pts.set(e.pointerId, [e.clientX, e.clientY]);
@@ -83,7 +87,7 @@
         const [sx, sy] = pos(e);
         const raio = e.pointerType === 'touch' ? 26 : 16;
         let melhor = null, dm = raio;
-        for (const h of this.alcas) { const d = Math.hypot(h.sx - sx, h.sy - sy); if (d < dm) { dm = d; melhor = h; } }
+        if (e.button === 0) for (const h of this.alcas) { const d = Math.hypot(h.sx - sx, h.sy - sy); if (d < dm) { dm = d; melhor = h; } }
         if (melhor) { alca = melhor; cv.style.cursor = 'grabbing'; }
         else pan = { s: [sx, sy], c: this.c.slice() };
       });
@@ -114,7 +118,7 @@
         pts.delete(e.pointerId);
         if (pts.size < 2) pinch = null;
         if (pts.size === 0) {
-          if (!alca && mov < 4 && this.aoTocar) { const [sx, sy] = pos(e); const w = this.mundo(sx, sy); this.aoTocar(w[0], w[1]); }
+          if (!alca && mov < 4 && this.aoTocar && e.button === 0) { const [sx, sy] = pos(e); const w = this.mundo(sx, sy); this.aoTocar(w[0], w[1]); }
           alca = null; pan = null; cv.style.cursor = 'default';
         }
       };
