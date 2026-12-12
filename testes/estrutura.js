@@ -60,8 +60,8 @@ for (const m of C.materias) {
   });
   const ne = (m.exercicios || []).length;
   (m.grupos || []).forEach(([g, ids]) => ids.forEach((id) => { if (!mods.has(id)) err(`${m.id}: grupo ${g} refere o modelo inexistente ${id}`); }));
-  /* ponto 31: 8 exercícios por matéria (as ferramentas sem exercícios ficam de fora), todos com gerador */
-  if (ne && ne !== 8) err(`${m.id}: ${ne} exercícios (devem ser 8)`);
+  /* ponto 31: pelo menos 8 exercícios por matéria (as ferramentas sem exercícios ficam de fora), todos com gerador */
+  if (ne && ne < 8) err(`${m.id}: ${ne} exercícios (devem ser pelo menos 8)`);
   if (!ne && !(m.grupo === 'Ferramentas')) err(`${m.id}: sem exercícios`);
   (m.exercicios || []).forEach((ex, i) => { if (!ex.gerar) err(`${m.id}: exercício ${i + 1} sem gerador`); });
   /* um exercício e o seu gerador têm (ou não têm) resposta da mesma maneira, para o Teste-relâmpago */

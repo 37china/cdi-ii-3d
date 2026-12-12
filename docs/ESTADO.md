@@ -111,3 +111,13 @@ Como se escreve um exercício com gerador (desde o ponto 31): no topo da matéri
 - `node testes/estrutura.js` (agora exige 8 exercícios por matéria, todos com gerador), `node testes/expr.js`, `node testes/contas.js`, `node testes/respostas.js`, `node testes/geradores.js` (respostas geradas certas; `SO=green` só uma matéria, `TEMPO=1` mostra os tempos) e `node testes/tex.js` (fórmulas)
 - Percorrer a app toda num browser sem ecrã (Playwright com Chrome): todos os modelos, passos do Aprender, exercícios (dicas, passos, solução, gerar, modelo) e aquecimento, sem erros na consola.
 - Capturas a 1707 e 1440 de largura, tema claro e escuro.
+
+## Função implícita com qualquer variável dependente (12/12/2026)
+
+Os testes pedem muitas vezes derivadas como $\frac{dx}{dz}$: $x$ e $y$ como funções de $z$ (2.º teste de 2024/25), $(y;z)$ como funções de $x$ (exame de 2022/23), $(y;u)$ de $(x;v)$ (2.º teste de 2022/23), e o polinómio de Taylor de uma função implícita. A app só ensinava $y=g(x)$ e $z=g(x;y)$ e tinha um exercício com $(y;z)$ de $x$.
+
+- Modelo novo «Quem é função de quem (ℝ³)» (`inversa.quem`): uma ou duas equações em $x$, $y$, $z$; escolhe-se a dependente (uma equação) ou a independente (duas); mostra a matriz $D_{\text{dep}}F$ e o determinante, as derivadas $-\big(D_{\text{dep}}F\big)^{-1}D_{\text{ind}}F$, a função implícita local a verde, a reta ou plano tangente, o conjunto todo, os polinómios de Taylor de ordem 2 (duas equações) e, em cada ponto, que escolhas de variáveis o teorema garante. A barra «mexer em …» move a independente e a função implícita segue (até o determinante se anular).
+- Aprender, «Função implícita», 4 passos novos: Quem é função de quem (regra $\frac{\partial(\text{dependente})}{\partial(\text{independente})}=-\frac{F_{\text{independente}}}{F_{\text{dependente}}}$), Duas equações: $x$ e $y$ como funções de $z$ (exemplo resolvido), Segunda derivada e polinómio de Taylor, Escolher a independente certa (contraexemplo na circunferência).
+- Exercícios novos (com gerador e conferência numérica): «Uma equação, qualquer variável dependente» e «Duas equações: funções de uma só variável e Taylor» (as variáveis trocam de papel em cada versão gerada). A regra da estrutura passa a «pelo menos 8 exercícios por matéria».
+- Aquecimento: 3 perguntas novas sobre quem depende de quem.
+- A resposta do exercício gerado da reta tangente vem simplificada (−1/2 em vez de −2/4).

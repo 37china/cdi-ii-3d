@@ -51,6 +51,44 @@
         passos: [R`$\frac{\partial(F_1;F_2)}{\partial(y;z)}=\begin{bmatrix}1&1\\2y&2z\end{bmatrix}$, com determinante $2(z-y)=${2 * dd}\ne0$ em $P$: o teorema da função implícita aplica-se.`, R`Derivando: $${a}+y'+z'=0$ e $2x+2yy'+2zz'=0$; em $P$: $y'+z'=${-a}$ e $${C.par(p2)}y'+${C.par(p3)}z'=${-p1}$.`, R`Resolvendo: $y'(${p1})=${C.frac(...y1)}$ e $z'(${p1})=${C.frac(...z1)}$.`],
         solucao: R`<p>$y'(${p1})=${C.frac(...y1)}$, $z'(${p1})=${C.frac(...z1)}$.</p>` };
     },
+    quem(p) {
+      p = p || { a: C.ri(1, 3), d: C.escolher(['x', 'y', 'z']) };
+      const { a, d } = p, aa = a === 1 ? '' : a;
+      /* F = a x²y + yz² + e^(x−z) − (a+2); em (1;1;1): F_x = 2a+1, F_y = a+1, F_z = 1 */
+      const Fv = { x: 2 * a + 1, y: a + 1, z: 1 }, Ftx = { x: R`${2 * a}xy+e^{x-z}`, y: R`${aa}x^2+z^2`, z: R`2yz-e^{x-z}` };
+      const ind = ['x', 'y', 'z'].filter((v) => v !== d), eqT = R`${aa}x^2y+yz^2+e^{x-z}=${a + 2}`;
+      const dv = (i) => C.frac(-Fv[i], Fv[d]), df = (i) => R`\frac{\partial ${d}}{\partial ${i}}`;
+      /* −F_i/F_d com os números e, se a fração simplifica, o valor simplificado */
+      const mdc = (m, n) => (n ? mdc(n, m % n) : m), conta = (i) => (Fv[d] === 1 ? R`=${-Fv[i]}` : R`=-\frac{${Fv[i]}}{${Fv[d]}}` + (mdc(Fv[i], Fv[d]) > 1 ? R`=${dv(i)}` : ''));
+      return { titulo: 'Uma equação, qualquer variável dependente', tipo: 'função implícita', resposta: `(${ind.map((i) => fr(-Fv[i], Fv[d])).join(';')})`, modelo: 'quem', estado: { F: `${a}x^2*y+y*z^2+e^(x-z)-${a + 2}`, p: [1, 1, 1], d1: d, u: 0, v: 0 }, _p: p,
+        formato: R`Escreve $\big(${df(ind[0])};\ ${df(ind[1])}\big)$ em $(1;1)$, por exemplo <code>(-1/3;2)</code>.`,
+        enunciado: R`<p>Mostre que a equação $${eqT}$ define $${d}$ como função de $(${ind[0]};${ind[1]})$ numa vizinhança de $P=(1;1;1)$ e calcule $${df(ind[0])}(1;1)$ e $${df(ind[1])}(1;1)$.</p>`,
+        dicas: [R`$F=${eqT.replace('=', '-')}$. A dependente é $${d}$: precisas de $F_${d}(P)\ne0$.`, R`Deriva $F=0$ em ordem a $${ind[0]}$, com $${d}=${d}(${ind[0]};${ind[1]})$: $F_${d}\,${df(ind[0])}+F_${ind[0]}=0$.`],
+        passos: [R`$F$ é de classe $C^1$ e $F(P)=0$. As derivadas parciais: $F_x=${Ftx.x}$, $F_y=${Ftx.y}$, $F_z=${Ftx.z}$; em $P$ valem $${Fv.x}$, $${Fv.y}$ e $${Fv.z}$.`, R`A dependente é $${d}$ e $F_${d}(P)=${Fv[d]}\ne0$: pelo teorema da função implícita há $${d}=${d}(${ind[0]};${ind[1]})$ de classe $C^1$ perto de $(1;1)$.`, R`Derivando $F=0$ em ordem a cada independente: $${df(ind[0])}=-\frac{F_${ind[0]}}{F_${d}}${conta(ind[0])}$ e $${df(ind[1])}=-\frac{F_${ind[1]}}{F_${d}}${conta(ind[1])}$.`],
+        solucao: R`<p>$${df(ind[0])}(1;1)=${dv(ind[0])}$ e $${df(ind[1])}(1;1)=${dv(ind[1])}$.</p>` };
+    },
+    sistz(p) {
+      const PAPEIS = [['x', 'y', 'z'], ['y', 'z', 'x'], ['x', 'z', 'y'], ['z', 'x', 'y'], ['y', 'x', 'z'], ['z', 'y', 'x']];
+      p = p || { a: C.ri(1, 2), b: C.escolher([1, 2, -1]), k: C.ri(0, 5) };
+      const { a, b, k } = p, [u, w, t] = PAPEIS[k];
+      /* sistema u e^(a t) + w = 1, u + w² − b t = 1, em (u;w;t) = (0;1;0): u' = −b, w' = b, u'' = 4ab + 2b², w'' = −2b² − 2ab */
+      const val = { [u]: 0, [w]: 1, [t]: 0 }, Ptx = `(${val.x};${val.y};${val.z})`;
+      const ex = R`e^{${a === 1 ? '' : a}${t}}`, exS = `e^(${a === 1 ? '' : a + '*'}${t})`;
+      const eq1 = R`${u}${ex}+${w}=1`, eq2 = R`${C.soma([[1, u], [1, w + '^2'], [-b, t]])}=1`;
+      const u1 = -b, w1 = b, u2 = 4 * a * b + 2 * b * b, w2 = -2 * b * b - 2 * a * b;
+      const d1 = (v) => R`\frac{d${v}}{d${t}}`, P2 = C.soma([[u1, t], [u2 / 2, t + '^2']]);
+      return { titulo: 'Duas equações: funções de uma só variável e Taylor', tipo: 'função implícita', resposta: `(${u1};${w1};${u2})`, modelo: 'quem',
+        estado: { F: `(${u}*${exS}+${w}-1; ${u}+${w}^2${b > 0 ? '-' : '+'}${Math.abs(b) === 1 ? '' : Math.abs(b) + '*'}${t}-1)`, p: [val.x, val.y, val.z], d2: t, u: 0 }, _p: p,
+        formato: R`Escreve $\big(${d1(u)}(0);\ ${d1(w)}(0);\ \frac{d^2${u}}{d${t}^2}(0)\big)$, por exemplo <code>(1;-2;4)</code>.`,
+        enunciado: R`<p>Mostre que o sistema $${eq1}$, $${eq2}$ define, numa vizinhança de $P=${Ptx}$, $${u}$ e $${w}$ como funções de $${t}$. Calcule $${d1(u)}(0)$ e $${d1(w)}(0)$ e escreva o polinómio de Taylor de 2.ª ordem de $${u}$ em torno de $${t}=0$.</p>`,
+        dicas: [R`Duas equações, duas dependentes ($${u}$ e $${w}$); a independente é $${t}$. A matriz da condição tem só as colunas de $${u}$ e de $${w}$.`, R`Deriva as duas equações em ordem a $${t}$ (com $${u}=${u}(${t})$, $${w}=${w}(${t})$) e resolve o sistema em $${u}'$, $${w}'$. Para $${u}''$, deriva outra vez.`],
+        passos: [R`$F=(F_1;F_2)$ com $F_1=${u}${ex}+${w}-1$ e $F_2=${C.soma([[1, u], [1, w + '^2'], [-b, t]])}-1$, de classe $C^1$, e $F(P)=(0;0)$.`,
+          R`$D_{(${u};${w})}F=\begin{bmatrix}${ex}&1\\1&2${w}\end{bmatrix}$, que em $P$ é $\begin{bmatrix}1&1\\1&2\end{bmatrix}$, com determinante $1\ne0$: pelo teorema da função implícita há $${u}(${t})$ e $${w}(${t})$ de classe $C^1$ perto de $${t}=0$.`,
+          R`Derivando em ordem a $${t}$: $${u}'${ex}+${a === 1 ? '' : a}${u}${ex}+${w}'=0$ e $${u}'+2${w}${w}'${b > 0 ? '-' : '+'}${Math.abs(b)}=0$. Em $P$: $${u}'+${w}'=0$ e $${u}'+2${w}'=${b}$, logo $${d1(u)}(0)=${u1}$ e $${d1(w)}(0)=${w1}$.`,
+          R`Derivando outra vez: $${u}''${ex}+${2 * a}${u}'${ex}+${a * a === 1 ? '' : a * a}${u}${ex}+${w}''=0$ e $${u}''+2(${w}')^2+2${w}${w}''=0$. Em $P$: $${u}''+${w}''=${2 * a * b}$ e $${u}''+2${w}''=${-2 * b * b}$ (a mesma matriz), logo $${u}''(0)=${u2}$ e $${w}''(0)=${w2}$.`,
+          R`$P_2(${t})=${u}(0)+${u}'(0)\,${t}+\frac{${u}''(0)}{2}${t}^2=${P2}$.`],
+        solucao: R`<p>$${d1(u)}(0)=${u1}$, $${d1(w)}(0)=${w1}$; o polinómio de Taylor de 2.ª ordem de $${u}$ é $${P2}$.</p>` };
+    },
     horiz(p) {
       p = p || (() => { const a = C.escolher([1, -1, 2, -2]), b = Math.abs(a) === 2 ? C.ri(2, 3) : C.ri(1, 3); return { a, b, x0: C.ri(1, 2) }; })();
       const { a, b, x0 } = p, y0 = (-2 * x0) / a, c = (x0 * x0 * (4 * b - a * a)) / (a * a), eq = C.soma([[1, 'x^2'], [a, 'xy'], [b, 'y^2']]);
@@ -78,7 +116,7 @@
     id: 'inversa', ordem: 6, grupo: 'Cálculo diferencial', curto: 'Inversa e implícita', paginas: 'pp. 28–33',
     titulo: 'Teoremas da função inversa e da função implícita',
     resumo: R`Quando uma função se pode inverter localmente, quando uma equação define uma variável em função das outras, e como derivar sem fórmula explícita.`,
-    modelos: ['inversa.uma', 'inversa.inversa', 'inversa.implicita'],
+    modelos: ['inversa.uma', 'inversa.inversa', 'inversa.implicita', 'inversa.quem'],
     aprender: [
       { cap: 'Função inversa', tipo: 'obs', titulo: 'O caso de ℝ', modelo: 'uma', estado: { f: 'exp', x: 0.5 },
         texto: R`<p>Em CDI I: se $f$ é $C^1$ e $f'(a)\ne0$, $f$ é estritamente monótona perto de $a$, tem inversa aí e $(f^{-1})'(f(a))=\frac1{f'(a)}$. O gráfico da inversa é o simétrico em relação a $y=x$, e os declives das tangentes são inversos.</p>` },
@@ -101,6 +139,18 @@
         texto: R`<p>$F:\mathbb R^n\times\mathbb R^m\to\mathbb R^m$, $F(a;b)=0$, $D_yF(a;b)$ invertível $\Rightarrow$ $y=g(x)$ perto de $(a;b)$ e $Dg=-(D_yF)^{-1}D_xF$.</p><p>O caso mais usado: $F(x;y;z)=0$ com $F_z\ne0$ define $z=g(x;y)$, com $\frac{\partial g}{\partial x}=-\frac{F_x}{F_z}$ e $\frac{\partial g}{\partial y}=-\frac{F_y}{F_z}$.</p>` },
       { tipo: 'ex', titulo: 'Derivar sem resolver', modelo: 'implicita', estado: { F: 'x+y+sen(xy)-1', p: [0, 1], d: 0.5 },
         texto: R`<p>$x+y+\operatorname{sen}(xy)=1$ em $(0;1)$: $F_y=1+x\cos(xy)=1\ne0$. Logo $y=g(x)$ perto de $0$, com</p>$$g'(0)=-\frac{1+y\cos(xy)}{1+x\cos(xy)}\Big|_{(0;1)}=-2.$$<p>Não é preciso (nem possível) escrever $g$.</p>` },
+      { tipo: 'met', titulo: 'Quem é função de quem', modelo: 'quem', estado: { F: 'x^3+x*y+x*z^2-3', p: [1, 1, 1], d1: 'x', u: 0, v: 0, d: 0.4 },
+        texto: R`<p>Nos testes a pergunta nem sempre é «$y$ em função de $x$»: pode ser $x$ em função de $(y;z)$, ou $x$ e $y$ em função de $z$. O teorema é o mesmo; só muda <b>quem faz de quê</b>.</p><ul><li><b>Dependentes</b>: as variáveis que o enunciado quer como funções. Há tantas quantas as equações.</li><li><b>Independentes</b>: as restantes.</li><li>A condição usa as derivadas de $F$ <b>só em ordem às dependentes</b>: com uma equação, $\frac{\partial F}{\partial(\text{dependente})}\ne0$; com duas, $\det D_{\text{dep}}F\ne0$.</li></ul><p>Com uma equação $F(x;y;z)=0$ e $x=x(y;z)$, deriva-se $F(x(y;z);y;z)=0$ em ordem a $z$ pela regra da cadeia: $F_x\frac{\partial x}{\partial z}+F_z=0$. Logo</p>$$\frac{\partial x}{\partial z}=-\frac{F_z}{F_x},\qquad\frac{\partial x}{\partial y}=-\frac{F_y}{F_x}.$$<p>Em geral, $\frac{\partial(\text{dependente})}{\partial(\text{independente})}=-\frac{F_{\text{independente}}}{F_{\text{dependente}}}$. Por exemplo, $x^3+xy+xz^2=3$ em $(1;1;1)$ tem $F_x=5$, $F_y=1$ e $F_z=2$, todas não nulas: qualquer das três variáveis é função das outras duas. Com $x=x(y;z)$: $\frac{\partial x}{\partial y}=-\frac15$ e $\frac{\partial x}{\partial z}=-\frac25$.</p>`,
+        experimenta: R`troca a dependente para $y$ e depois para $z$: a equação é a mesma, as derivadas mudam.` },
+      { tipo: 'ex', titulo: 'Duas equações: x e y como funções de z', modelo: 'quem', estado: { F: '(x*e^z+y-1; x+y^2-z-1)', p: [0, 1, 0], d2: 'z', u: 0, d: 0.4 },
+        texto: R`<p>O sistema $xe^z+y=1$, $x+y^2-z=1$, perto de $P=(0;1;0)$. Duas equações, logo duas dependentes, $x$ e $y$; a independente é $z$.</p><p><b>1. A condição.</b> Com $F=(xe^z+y-1;\ x+y^2-z-1)$, só as colunas de $x$ e de $y$:</p>$$D_{(x;y)}F=\begin{bmatrix}\frac{\partial F_1}{\partial x}&\frac{\partial F_1}{\partial y}\\[3pt]\frac{\partial F_2}{\partial x}&\frac{\partial F_2}{\partial y}\end{bmatrix}=\begin{bmatrix}e^z&1\\1&2y\end{bmatrix},$$<p>que em $P$ é $\begin{bmatrix}1&1\\1&2\end{bmatrix}$, com determinante $1\ne0$. Pelo teorema da função implícita há $x(z)$ e $y(z)$, de classe $C^1$, perto de $z=0$.</p><p><b>2. As derivadas.</b> Deriva cada equação em ordem a $z$, sem esquecer que $x$ e $y$ dependem de $z$: $x'e^z+xe^z+y'=0$ e $x'+2yy'-1=0$. Em $P$: $x'+y'=0$ e $x'+2y'=1$, logo</p>$$\frac{dx}{dz}(0)=-1,\qquad\frac{dy}{dz}(0)=1.$$<p>É o mesmo que a fórmula do teorema:</p>$$\begin{bmatrix}x'\\y'\end{bmatrix}=-\big(D_{(x;y)}F\big)^{-1}\frac{\partial F}{\partial z}=-\begin{bmatrix}1&1\\1&2\end{bmatrix}^{-1}\begin{bmatrix}0\\-1\end{bmatrix}=\begin{bmatrix}-1\\1\end{bmatrix}.$$<p>Escreve-se $\frac{dx}{dz}$, com $d$ e não $\partial$, porque há uma só variável independente.</p>`,
+        experimenta: R`mexe em $z$: $Q$ anda na curva e as leituras dão $\frac{dx}{dz}$ e $\frac{dy}{dz}$ em cada ponto.` },
+      { tipo: 'met', titulo: 'Segunda derivada e polinómio de Taylor', modelo: 'quem', estado: { F: '(x*e^z+y-1; x+y^2-z-1)', p: [0, 1, 0], d2: 'z', u: 0, d: 0.6 },
+        texto: R`<p>O polinómio de Taylor de 2.ª ordem de $x(z)$ em torno de $z=0$ é</p>$$P_2(z)=x(0)+x'(0)\,z+\frac{x''(0)}{2}\,z^2.$$<p>No exemplo anterior falta $x''(0)$. Deriva <b>outra vez</b> as equações já derivadas, com as regras do produto e da cadeia:</p>$$\begin{gathered}x''e^z+2x'e^z+xe^z+y''=0,\\ x''+2(y')^2+2yy''=0.\end{gathered}$$<p>Em $P$, com $x'(0)=-1$ e $y'(0)=1$: $x''+y''=2$ e $x''+2y''=-2$. A matriz deste sistema é outra vez $D_{(x;y)}F(P)$, por isso tem solução única: $x''(0)=6$ e $y''(0)=-4$. Logo</p>$$P_2(z)=-z+3z^2\ \text{ para }x,\qquad 1+z-2z^2\ \text{ para }y.$$`,
+        experimenta: R`as leituras do modelo mostram os mesmos $P_2$; mexe em $z$ para os ver noutros pontos da curva.` },
+      { tipo: 'contra', titulo: 'Escolher a independente certa', modelo: 'quem', estado: { F: '(x^2+y^2+z^2-2; x-z)', p: [1, 0, 1], d2: 'z', u: 0, d: 0.4 },
+        texto: R`<p>$x^2+y^2+z^2=2$ e $x=z$ dão uma circunferência. Em $(1;0;1)$,</p>$$D_{(x;y)}F=\begin{bmatrix}2x&2y\\1&0\end{bmatrix}=\begin{bmatrix}2&0\\1&0\end{bmatrix}$$<p>tem determinante $0$: o teorema não dá $x(z)$ e $y(z)$. E de facto não existem, porque $z=1$ é o ponto mais alto da curva: para $z$ um pouco abaixo de $1$ há dois pontos, e acima nenhum.</p><p>Mas $D_{(x;z)}F=\begin{bmatrix}2x&2z\\1&-1\end{bmatrix}=\begin{bmatrix}2&2\\1&-1\end{bmatrix}$ tem determinante $-4\ne0$: perto deste ponto, $x$ e $z$ são funções de $y$. Quando uma escolha falha, experimenta as outras.</p>`,
+        experimenta: R`escolhe $y$ como independente: aparece o bocado verde, e a reta tangente.` },
     ],
     aquecimento: (A.inversa || {}).testa || [],
     exercicios: [
@@ -120,6 +170,8 @@
       X('duaseq', { a: 1, p1: 1, p2: 2, p3: 0 }),
       X('horiz', { a: 1, b: 1, x0: 1 }),
       X('polar', { x0: 3, y0: 4 }),
+      X('quem', { a: 2, d: 'x' }),
+      X('sistz', { a: 1, b: 2, k: 0 }),
     ],
     geradores: Object.assign(G, {
       inversa() {
@@ -134,7 +186,7 @@
       },
       implicita() {
         const a = C.ri(1, 4), k = a + 1, d = C.frac(-2 * a, a + 3);
-        return { titulo: 'Reta tangente a uma curva implícita', tipo: 'função implícita', _p: { a }, resposta: `${-2 * a}/${a + 3}`, modelo: 'implicita', estado: { F: `${a}x^2y+y^3-${k}`, p: [1, 1] },
+        return { titulo: 'Reta tangente a uma curva implícita', tipo: 'função implícita', _p: { a }, resposta: fr(-2 * a, a + 3), modelo: 'implicita', estado: { F: `${a}x^2y+y^3-${k}`, p: [1, 1] },
           enunciado: R`<p>Mostre que $${a === 1 ? '' : a}x^2y+y^3=${k}$ define $y=g(x)$ numa vizinhança de $(1;1)$, calcule $g'(1)$ e escreva a reta tangente.</p>`,
           dicas: [R`$F_y=${a === 1 ? '' : a}x^2+3y^2$.`],
           passos: [R`$F(1;1)=0$, $F_y(1;1)=${a + 3}\ne0$.`, R`$F_x=${2 * a}xy$, logo $g'(1)=-\frac{${2 * a}}{${a + 3}}=${d}$.`, R`Reta: $y=1+(${d})(x-1)$.`],
