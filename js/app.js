@@ -181,6 +181,36 @@
   CDI.aMexer = () => performance.now() - ultMexe < 300;
 
   /* ---------------- contexto de um modelo ---------------- */
+  /* barra de teclas com os símbolos que não estão no teclado: cada tecla escreve onde está o cursor
+     da última caixa usada dentro de «raiz» (ou na caixa «padrao»); √ abre sqrt() com o cursor lá dentro */
+  function barraTeclas(teclas, raiz, padrao) {
+    const tb = el('div', 'fteclas');
+    tb.setAttribute('role', 'toolbar'); tb.setAttribute('aria-label', 'Símbolos');
+    let alvoT = padrao || null;
+    raiz.addEventListener('focusin', (e) => { if (e.target.classList && e.target.classList.contains('finp')) alvoT = e.target; });
+    const visivel = (x) => x && raiz.contains(x) && !x.hidden && !x.closest('[hidden]') && x.offsetParent !== null;
+    teclas.forEach(([rot, ins, nome]) => {
+      const b = el('button', 'tecla'); b.type = 'button';
+      b.textContent = rot; b.title = nome || 'escrever ' + ins.trim(); b.setAttribute('aria-label', nome || 'escrever ' + ins.trim());
+      /* carregar na tecla não tira o cursor da caixa */
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => {
+        let i = alvoT;
+        if (!visivel(i)) i = [...raiz.querySelectorAll('.finp')].find(visivel) || padrao;
+        if (!i) return;
+        const a = i.selectionStart != null ? i.selectionStart : i.value.length, z = i.selectionEnd != null ? i.selectionEnd : a;
+        i.value = i.value.slice(0, a) + ins + i.value.slice(z);
+        const pos = a + ins.length - (/\(\)$/.test(ins) ? 1 : 0);
+        i.focus();
+        try { i.setSelectionRange(pos, pos); } catch (e) { /* alguns tipos de caixa não deixam */ }
+        i.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      tb.appendChild(b);
+    });
+    return tb;
+  }
+  CDI.barraTeclas = barraTeclas;
+
   function criarContexto(palco, legenda) {
     const ctl = el('div', 'ctl'), out = el('div', 'out'), info = el('div', 'info');
     const M = { S: {}, F: {}, vistas: [], sync: [], leit: [], leitCards: [], infos: [], loops: [], ctl, out, info, palco, legenda };
@@ -404,30 +434,7 @@
         M.sync.push(() => { bVolta.hidden = pecasEl.hidden; });
       }
       /* teclas para os símbolos que não estão no teclado (≤, ≥, ≠, ∈, …): escrevem onde está o cursor */
-      if (o.teclas) {
-        const tb = el('div', 'fteclas');
-        tb.setAttribute('role', 'toolbar'); tb.setAttribute('aria-label', 'Símbolos');
-        let alvoT = inp;
-        w.addEventListener('focusin', (e) => { if (e.target.classList && e.target.classList.contains('finp')) alvoT = e.target; });
-        o.teclas.forEach(([rot, ins, nome]) => {
-          const b = el('button', 'tecla'); b.type = 'button';
-          b.textContent = rot; b.title = nome || 'escrever ' + ins.trim(); b.setAttribute('aria-label', nome || 'escrever ' + ins.trim());
-          /* carregar na tecla não tira o cursor da caixa */
-          b.addEventListener('mousedown', (e) => e.preventDefault());
-          b.addEventListener('click', () => {
-            let i = alvoT;
-            if (!i || !w.contains(i) || i.closest('[hidden]')) i = [...w.querySelectorAll('.finp')].find((x) => !x.closest('[hidden]')) || inp;
-            const a = i.selectionStart != null ? i.selectionStart : i.value.length, z = i.selectionEnd != null ? i.selectionEnd : a;
-            i.value = i.value.slice(0, a) + ins + i.value.slice(z);
-            const pos = a + ins.length - (/\(\)$/.test(ins) ? 1 : 0);
-            i.focus();
-            try { i.setSelectionRange(pos, pos); } catch (e) { /* alguns tipos de caixa não deixam */ }
-            i.dispatchEvent(new Event('input', { bubbles: true }));
-          });
-          tb.appendChild(b);
-        });
-        w.insertBefore(tb, prev);
-      }
+      if (o.teclas) w.insertBefore(barraTeclas(o.teclas, w, inp), prev);
       if (o.ramos) {
         const b = el('button', 'btn fino', 'Definir por ramos'); b.type = 'button';
         b.addEventListener('click', () => { if (ramosEl.hidden) { ligarRamos({ r: [[inp.value, '(x;y)≠(0;0)']], z: '0' }); aoEscrever(); } else desligarRamos(); });
@@ -556,7 +563,6 @@
         const item = (h, id, ic, nome) => { const a = el('a', 'item fer'); a.href = h; a.dataset.id = id; a.innerHTML = `<span class="num">${ic}</span><span>${esc(nome)}</span>`; nav.appendChild(a); return a; };
         nav.appendChild(el('p', 'gtit', 'Explorar'));
         FERR_EXPLORAR.forEach((id) => { const m = ms.find((x) => x.id === id); if (!m) return; item('#/' + m.id, m.id, m.icone, m.curto || m.titulo); const sub = el('div', 'subnav'); sub.dataset.id = m.id; nav.appendChild(sub); });
-        item('#/laboratorio', 'laboratorio', '◈', 'Todos os modelos');
         nav.appendChild(el('p', 'gtit', 'Treinar'));
         item('#/teste', 'teste', '⏱', 'Teste-relâmpago');
         item('#/solucoes', 'solucoes', '✓', 'Todas as soluções');
@@ -644,7 +650,6 @@
         w.appendChild(el('p', 'ghsub', 'Para mexer à vontade, sem seguir uma matéria.'));
         const g1 = el('div', 'cards');
         FERR_EXPLORAR.forEach((id) => { const m = ms.find((x) => x.id === id); if (m) card(g1, '#/' + m.id, m.icone, tex(m.titulo), FERR_TXT[id] || m.resumo); });
-        card(g1, '#/laboratorio', '◈', 'Todos os modelos', 'Os modelos de todas as matérias numa só lista, com pesquisa, para ires direto a um desenho.');
         w.appendChild(g1);
         w.appendChild(el('h2', 'gh', 'Treinar'));
         w.appendChild(el('p', 'ghsub', 'Para te testares e veres as resoluções.'));
@@ -703,7 +708,8 @@
   }
 
   function abrir(r) {
-    if (r.id === 'laboratorio') return labGeral();
+    /* a antiga página «Todos os modelos» já não existe: as ligações guardadas vão para o início */
+    if (r.id === 'laboratorio') { location.replace('#/'); return; }
     if (r.id === 'teste') return teste();
     if (r.id === 'solucoes') return solucoes();
     const m = CDI.materias.find((x) => x.id === r.id);
@@ -822,6 +828,8 @@
     const md = m.modelos.find((x) => x.id === modeloId);
     atual = { m, modelo: modeloId, modo, passo: 0, M, painel, fbar, ajuda: !!(atual && atual.ajuda) };
     try { md.montar(M); } catch (e) { console.error(e); painel.appendChild(el('p', 'err', 'Erro ao montar o modelo: ' + esc(e.message))); }
+    /* «caderno» (Laboratório livre): a lista de objetos à esquerda e o desenho a ocupar o resto */
+    if (M.caderno) corpo.classList.add('caderno');
     /* vistas: 2D, 3D ou as duas */
     M.vistas.forEach((v, i) => { const d = vistas.children[i]; if (d) { d.setAttribute('role', 'group'); d.setAttribute('aria-label', nomeVista(v)); } });
     atual.verVista = () => {};
@@ -845,7 +853,7 @@
         troca.appendChild(b);
       });
       /* as duas lado a lado quando cabem; senão uma (no Aprender, cada passo escolhe a sua) */
-      vistas.dataset.sel = larg >= 860 ? 'ambas' : '0';
+      vistas.dataset.sel = M.caderno ? (palcoW.getBoundingClientRect().width >= 1000 ? 'ambas' : '0') : larg >= 860 ? 'ambas' : '0';
       troca.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', ops[j][0] === vistas.dataset.sel));
     }
     /* um modelo pode pôr o seu próprio editor por cima do desenho (ex.: os limites no próprio integral) */
@@ -875,6 +883,21 @@
   function organizarPainel() {
     const { M, painel, modo, m } = atual;
     painel.innerHTML = '';
+    if (modo === 'lab' && M.caderno) {
+      /* caderno: cabeçalho, ajuda e a lista de objetos, sem gaveta nem cartão à volta */
+      const ajuda = el('div', 'card ajuda');
+      ajuda.id = 'ajuda-modelo';
+      ajuda.innerHTML = '<h3>Como se usa</h3>';
+      ajuda.appendChild(M.info);
+      ajuda.hidden = !atual.ajuda;
+      const cab = el('div', 'pcab');
+      cab.innerHTML = `<span>${esc(M.caderno.titulo || 'Objetos')}</span><button type="button" class="btn fino" data-repor title="Apagar tudo e voltar ao início">↺ Repor</button><button type="button" class="btn fino redondo" data-ajuda aria-controls="ajuda-modelo" aria-expanded="${!ajuda.hidden}" aria-label="Como se usa">?</button>`;
+      cab.querySelector('[data-ajuda]').onclick = (e) => { atual.ajuda = ajuda.hidden; ajuda.hidden = !ajuda.hidden; e.currentTarget.setAttribute('aria-expanded', !ajuda.hidden); };
+      cab.querySelector('[data-repor]').onclick = repor;
+      painel.append(cab, ajuda, M.ctl);
+      if (M.out.childElementCount) painel.appendChild(M.out);
+      return;
+    }
     if (modo === 'lab') {
       const usos = (m.aprender || []).map((p, i) => [p, i]).filter(([p]) => p.modelo === atual.modelo);
       const ajuda = el('div', 'card ajuda');
@@ -1158,44 +1181,6 @@
     window.scrollTo(0, 0);
   }
 
-  /* ---------------- Laboratório geral: todos os modelos ---------------- */
-  function labGeral() {
-    if (atual && atual.M) atual.M.destruir();
-    atual = null;
-    document.body.classList.remove('home');
-    document.body.dataset.modo = 'geral';
-    marcarNav('laboratorio');
-    document.querySelectorAll('#lista .subnav').forEach((d) => (d.innerHTML = ''));
-    $('#kicker').textContent = 'Explorar';
-    $('#titulo').textContent = 'Todos os modelos';
-    $('#modos').hidden = true;
-    $('#modelos').innerHTML = '';
-    const corpo = $('#corpo');
-    corpo.innerHTML = '';
-    corpo.className = 'geral';
-    const w = el('div', 'geral-w');
-    w.innerHTML = '<input type="search" class="cat-proc grande" placeholder="Procurar: limite, Taylor, esféricas, trabalho…" aria-label="Procurar modelo">';
-    GRUPOS.forEach((g) => CDI.materias.filter((m) => m.grupo === g).forEach((m) => {
-      const sec = el('section', 'gsec');
-      sec.innerHTML = `<h2 class="gh"><span class="num">${m.icone || (m.extra ? '+' : numDe(m))}</span> ${esc(m.curto || m.titulo)}</h2>`;
-      const grid = el('div', 'gmods');
-      m.modelos.forEach((md) => {
-        const u = (m.aprender || []).find((p) => p.modelo === md.id);
-        const a = el('a', 'gmod');
-        a.href = `#/${m.id}/lab/${md.id}`;
-        a.innerHTML = `<b>${tex(md.nome)}</b>${u ? `<span>${tex(u.titulo)}</span>` : ''}`;
-        a.dataset.txt = (md.nome + ' ' + (u ? u.titulo : '') + ' ' + m.titulo).toLowerCase();
-        grid.appendChild(a);
-      });
-      sec.appendChild(grid);
-      w.appendChild(sec);
-    }));
-    w.querySelector('input').oninput = (e) => { const q = e.target.value.toLowerCase().trim(); w.querySelectorAll('.gsec').forEach((s) => { let n = 0; s.querySelectorAll('.gmod').forEach((a) => { a.hidden = !!q && !a.dataset.txt.includes(q); if (!a.hidden) n++; }); s.hidden = !n; }); };
-    corpo.appendChild(w);
-    fecharMenu();
-    window.scrollTo(0, 0);
-  }
-
   /* ---------------- Exercícios ---------------- */
   /* resposta do aluno: valores separados por «;» (fora de parêntesis) ou «e»; tuplos (1;2) */
   function lerValores(txt) {
@@ -1411,7 +1396,7 @@
   const limpo = (t) => String(t).replace(/\$|\\[a-zA-Z]+|[{}^_]/g, ' ').replace(/\s+/g, ' ').trim();
   let indice = null;
   function indexar() {
-    const L = [{ t: 'Início', s: 'página inicial', h: '#/' }, { t: 'Todos os modelos', s: 'os modelos de todas as matérias, com pesquisa', h: '#/laboratorio' }, { t: 'Teste-relâmpago', s: 'perguntas de várias matérias com tempo', h: '#/teste' }, { t: 'Todas as soluções', s: 'todos os exercícios e resoluções numa página', h: '#/solucoes' }];
+    const L = [{ t: 'Início', s: 'página inicial', h: '#/' }, { t: 'Teste-relâmpago', s: 'perguntas de várias matérias com tempo', h: '#/teste' }, { t: 'Todas as soluções', s: 'todos os exercícios e resoluções numa página', h: '#/solucoes' }];
     CDI.materias.forEach((m) => {
       const mt = m.curto || m.titulo;
       L.push({ t: m.titulo, s: (m.extra ? 'Extra' : m.grupo === 'Ferramentas' ? 'Explorar' : 'Matéria ' + numDe(m)), h: '#/' + m.id, k: 'mat' });
@@ -1427,7 +1412,7 @@
   function procurar(q) {
     indice = indice || indexar();
     const ts = semAc(q).split(/\s+/).filter(Boolean);
-    if (!ts.length) return indice.filter((x) => x.k === 'mat' || x.h === '#/laboratorio').slice(0, 20);
+    if (!ts.length) return indice.filter((x) => x.k === 'mat').slice(0, 20);
     const res = [];
     for (const x of indice) {
       let p = 0, ok = true;
@@ -1497,7 +1482,8 @@
       if (escrever || !dlg.hidden && e.key !== '?') return;
       if (e.key === '?') { e.preventDefault(); if (dlg.hidden) { dlg._antes = document.activeElement; dlg.hidden = false; dlg.querySelector('[data-fechar]').focus(); } else fecharDlg(); return; }
       if (e.key === '/') {
-        const i = document.querySelector('.fbar .finp') || document.querySelector('.geral-w .cat-proc') || document.querySelector('.painel .finp') || document.querySelector('.exresp .finp');
+        const vis = (x) => x && x.offsetParent !== null;
+        const i = [...document.querySelectorAll('.fbar .finp, .painel .finp, .exresp .finp')].find(vis);
         if (i) { e.preventDefault(); i.focus(); i.select && i.select(); }
         return;
       }

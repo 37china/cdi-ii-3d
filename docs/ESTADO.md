@@ -137,3 +137,18 @@ Os testes pedem muitas vezes derivadas como $\frac{dx}{dz}$: $x$ e $y$ como fun�
 - Aberto, fechado e compacto deixaram de enganar-se nas uniões e nos cantos: um bocado de fronteira só conta para o átomo de que o conjunto depende nesse ponto (no plano e no espaço). Exemplos: semidisco fechado ∪ retângulo semiaberto que o completa → fechado; semibola ∪ cilindro com $z<0$ → fechado.
 - Na reta real, aberto e fechado passaram a decidir-se pelos extremos dos intervalos e pelos pontos isolados, em vez de ficarem sem resposta numérica.
 - Lista de verificação: testes de node todos certos; auditoria das 21 rotas de Conjuntos a 1366, 820 e 390 sem problemas; fuzz nas caixas de Conjuntos e nas linhas por peças (vazias, a meio, misturas de dimensão, números enormes) sem erros nem «NaN» no ecrã.
+
+## Laboratório livre como caderno e fim de «Todos os modelos» (12/12/2026)
+
+- «Todos os modelos» saiu do menu, do início e da procura (Ctrl K). Uma ligação antiga para `#/laboratorio` vai para o início. A procura continua a encontrar cada modelo pelo nome.
+- O Laboratório livre passou a ser um caderno, ao estilo do Desmos:
+  - PC: a lista de objetos à esquerda (coluna com rolar próprio) e o desenho a ocupar o resto do ecrã, com «Vista 2D», «Vista 3D» e «Ambas» (uma por cima da outra; lado a lado quando o desenho tem 1000 px ou mais). A página cabe no ecrã sem rolar.
+  - Telemóvel e iPad: o desenho preso em cima e a lista por baixo, sem gaveta; ao escrever, o desenho encolhe e as teclas dos símbolos ficam por cima do teclado.
+- Cada linha mostra a fórmula tal como a app a leu (KaTeX) e o tipo («função de x e y», «curva em ℝ²»…). A linha aberta mostra a caixa de texto, a fórmula lida por baixo e os botões das contas que fazem sentido para esse objeto; as outras linhas mostram só a fórmula (tocar abre). Enter cria uma linha nova, ↑ e ↓ mudam de linha.
+- A conta escolhida aparece por baixo da sua linha, num cartão dourado (a mesma cor do desenho da conta), com os parâmetros e o resultado. No PC o resultado já não se repete por cima do desenho; no telemóvel aparece em baixo no desenho, sem tapar os botões.
+- «+ Novo objeto» e «Exemplos ▾» (menu que abre para cima quando não há espaço); a grelha fixa «O que posso escrever?» saiu e o texto foi para a ajuda (?).
+- Teclas ≤ ≥ ≠ ∈ √ ² π θ ρ φ presas ao fundo da lista. A barra de teclas passou a ser uma função partilhada (`CDI.barraTeclas`), usada também em Conjuntos.
+- Janela ±L e corte z = c passaram para o rodapé do desenho; o corte só aparece quando há conjuntos ou campos em ℝ³.
+- «Cónica ou quádrica» só aparece para conjuntos dados por uma só condição (com várias, a conta não se faz).
+- Modo Apresentar: lista estreita e desenho largo.
+- Verificação: testes de node certos; auditoria do Laboratório livre a 1440, 1366, 1024, 820 e 390 (e 1440 escuro) sem problemas; auditoria de todas as rotas a 1366 sem problemas; passeio pela app toda (2072 ecrãs) sem problemas; todas as contas do Laboratório livre sobre objetos normais e extremos sem erros.

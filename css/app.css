@@ -369,7 +369,7 @@ body.apres .rot2 .r2,body.apres .rot3 span{font-size:19px}
   .exb .btn{flex:1 1 auto;padding:0 10px;font-size:13px}
   body.home #corpo{padding:8px 14px 30px}
   /* páginas de texto (todos os modelos, soluções, teste, revisão): margem dos lados como no início */
-  #corpo.geral,#corpo.rev,#corpo[class=""],#corpo:not([class]){padding-left:14px;padding-right:14px}
+  #corpo.rev,#corpo[class=""],#corpo:not([class]){padding-left:14px;padding-right:14px}
   .cards{grid-template-columns:1fr}
   .lead{font-size:17px}
   .katex-display{font-size:.95em}
@@ -462,17 +462,6 @@ ol.conv li > b { font-weight: 600; }
 .sw-l{list-style:none;padding:0;margin:6px 0 0}
 .sw-l li{margin:4px 0}
 .sw-l li span{color:var(--muted);font-size:12.5px}
-/* Laboratório geral */
-#corpo.geral{display:block}
-.geral-w{max-width:1120px}
-.cat-proc.grande{max-width:560px;min-height:46px;font-size:16px;padding:0 14px;margin:4px 0 6px}
-.gsec .gh{display:flex;align-items:center;gap:10px}
-.gsec .gh .num{font:italic 500 22px/1 var(--serif);color:var(--accent)}
-.gmods{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.gmod{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 13px;color:var(--ink);text-decoration:none;box-shadow:var(--shadow)}
-.gmod b{display:block;font-weight:600;font-size:14px}
-.gmod span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
-.gmod:hover{border-color:var(--accent)}
 /* Folha de revisão */
 #corpo.rev{display:block}
 .folha{max-width:860px}
@@ -566,7 +555,6 @@ ol.conv li > b { font-weight: 600; }
   .exb2 .btn{flex:1}
   .exsub{margin:0 10px 12px}
   .exgrid{padding:0 10px}
-  .geral-w{padding:0 4px}
   .fbox.na-barra{padding:8px 10px}
   .na-barra .frot{display:none}
 }
@@ -750,58 +738,6 @@ a.scap.on{color:var(--ink)}
 .ie-aj{margin:6px 0 0;font-size:12px;color:var(--muted)}
 .ie-aj code{font:11.5px var(--mono);background:var(--soft);padding:0 4px;border-radius:4px}
 /* laboratório livre */
-.lv-lista{display:flex;flex-direction:column;gap:8px}
-.lv-obj{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) 26px;gap:4px 8px;align-items:center;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--paper)}
-.lv-obj .lv-info{grid-column:2/4;grid-row:2;padding-right:96px}
-.lv-obj .lv-calc{grid-column:2/4;grid-row:2;justify-self:end;align-self:start}
-.lv-obj.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.lv-cor{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--c);background:var(--c);padding:0;cursor:pointer}
-.lv-cor.oco{background:transparent}
-.lv-campo{min-width:0}
-.lv-obj .lv-in{width:100%;min-height:36px;font:14px var(--mono)}
-.lv-obj .lv-in.mal{border-color:var(--bad)}
-.lv-info{font-size:12px;color:var(--muted);min-height:16px}
-.lv-info .ferr{font-size:12px}
-.lv-obj .lv-calc{margin:0;white-space:nowrap;min-height:30px;font-size:12.5px}
-.lv-x{border:0;background:none;color:var(--muted);font-size:14px;cursor:pointer;padding:8px 4px;border-radius:8px}
-.lv-x:hover{color:var(--bad);background:var(--soft)}
-.lv-ops{grid-column:1/-1;grid-row:3;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
-.lv-ops button{text-align:left;border:0;background:none;padding:7px 9px;border-radius:8px;font-size:13.5px;color:var(--ink);cursor:pointer}
-.lv-ops button:hover,.lv-ops button[aria-pressed="true"]{background:var(--accent-soft)}
-.lv-ops .lv-limpa{color:var(--muted)}
-.lv-ops p{margin:4px 8px;font-size:13px;color:var(--muted)}
-.lv-acoes{display:flex;gap:8px;align-items:flex-start;margin:10px 0 4px;flex-wrap:wrap}
-.lv-acoes .btn.fino{margin:0}
-.lv-ex{position:relative}
-.lv-ex summary{list-style:none;cursor:pointer}
-.lv-ex summary::-webkit-details-marker{display:none}
-.lv-exs{position:absolute;z-index:20;top:40px;left:0;width:300px;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
-.lv-exs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;background:none;padding:7px 9px;border-radius:8px;cursor:pointer;color:var(--ink)}
-.lv-exs button:hover{background:var(--soft)}
-.lv-exs b{font-weight:600;font-size:13px}
-.lv-exs code,.lv-aj code{font:11.5px var(--mono);color:var(--muted)}
-.lv-aj{font-size:12px;color:var(--muted);margin:6px 0 10px}
-.lv-aj code{background:var(--soft);padding:0 4px;border-radius:4px;color:var(--ink)}
-.lv-calcw{margin:6px 0 12px;padding:10px 12px;border-radius:12px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
-.lv-ct{position:relative;margin:0 0 6px;padding-right:28px;font-weight:600;font-size:14px}
-.lv-ct span{font-weight:400;color:var(--muted)}
-.lv-ct .lv-x{position:absolute;right:-6px;top:-6px}
-.lv-par{margin:6px 0 0;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.lv-par.aviso{color:var(--muted)}
-.lv-par .finp{width:86px;min-height:30px;padding:0 7px;font:13px var(--mono)}
-.lv-par .lv-t[data-k="v"]{width:110px}
-.lv-par select{min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 6px;font:13px var(--font);max-width:100%}
-.lv-par input[type=range]{flex:1;min-width:120px}
-.lv-tab{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
-.lv-tab th,.lv-tab td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
-.lv-tab th{font-weight:600;color:var(--muted)}
-.lv-tabw{overflow-x:auto;max-width:100%}
-.lv-grelha{font-size:12px}
-.lv-grelha th,.lv-grelha td{padding:3px 5px;white-space:nowrap}
-.lv-grelha tbody th{border-right:1px solid var(--line)}
-.lv-par>span{flex:1 1 100%}
-.lv-res .card.leit{margin:10px 0 0;background:var(--surface)}
-.lv-res .box{margin-top:8px}
 /* Aprender: as duas vistas lado a lado quando há largura (em vez de empilhadas) */
 @container (min-width:860px){
   #corpo.apr .vistas[data-n="2"][data-sel="ambas"]{grid-template-rows:none;grid-template-columns:1fr 1fr;height:min(calc(100vh - 170px),52cqw);min-height:420px}
@@ -927,19 +863,134 @@ body.rolado #modos.seg button{min-height:32px;padding-top:4px;padding-bottom:4px
 @media (max-width:640px){.barra:has(> .var.longa),.barra.com-play:has(> .var.longa){grid-template-columns:minmax(74px,max-content) minmax(0,1fr) 56px 30px}.barra .var.longa{font-size:13px}}
 
 /* Laboratório livre: o início do painel (novo objeto e o que se pode escrever) */
-.lv-acoes{align-items:center;margin:12px 0 6px}
-.lv-novo{min-height:40px;padding:0 16px;border-radius:12px;font-weight:600;background:var(--accent);color:var(--accent-ink);border:0}
-.lv-novo:hover{filter:brightness(1.06)}
+
+/* ---------- Laboratório livre como caderno (v6): a lista de objetos à esquerda, o desenho a ocupar o resto ---------- */
+#corpo.lab.caderno{grid-template-columns:minmax(330px,400px) minmax(0,1fr);gap:16px;align-items:start;padding-bottom:12px}
+@media (min-width:1900px){#corpo.lab.caderno{grid-template-columns:430px minmax(0,1fr)}}
+body.apres #corpo.lab.caderno{grid-template-columns:minmax(320px,380px) minmax(0,1fr)}
+#corpo.caderno .fbar:empty{display:none}
+#corpo.caderno .painel{order:-1;position:sticky;top:calc(var(--topo-h,0px) + 12px);height:calc(100vh - var(--topo-h,0px) - 28px);min-height:520px;display:flex;flex-direction:column;gap:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+#corpo.caderno .pcab{padding:12px 12px 10px 16px;border-bottom:1px solid var(--line)}
+#corpo.caderno .painel>.ajuda{margin:10px 12px 0;padding:12px 14px;max-height:45%;overflow:auto;flex:0 0 auto;box-shadow:none;background:var(--paper);gap:10px}
+#corpo.caderno .painel>.ajuda .box{margin:0;font-size:13.5px;line-height:1.5}
+#corpo.caderno .painel>.ctl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:0;padding:12px 12px 0}
+#corpo.caderno .centro{gap:0}
+#corpo.caderno .palco{display:flex;flex-direction:column;height:calc(100vh - var(--topo-h,0px) - 28px);min-height:520px}
+#corpo.caderno .vistas,#corpo.caderno .vistas[data-n="2"],#corpo.caderno .vistas[data-n="2"]:not([data-sel="ambas"]){flex:1;min-height:0;height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#corpo.caderno .vista,#corpo.caderno .vistas[data-n="2"] .vista,#corpo.caderno .vistas[data-n="2"]:not([data-sel="ambas"]) .vista,#corpo.caderno .vistas[data-n="2"][data-sel="ambas"] .vista{height:100%;min-height:0;max-height:none;aspect-ratio:auto;overflow:hidden}
+#corpo.caderno .vistas[data-n="2"][data-sel="ambas"]{grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+#corpo.caderno .vistas[data-n="2"][data-sel="ambas"] .vista+.vista{border-left:0;border-top:1px solid var(--st-line)}
+@container (min-width:1000px){
+  #corpo.caderno .vistas[data-n="2"][data-sel="ambas"]{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #corpo.caderno .vistas[data-n="2"][data-sel="ambas"] .vista+.vista{border-top:0;border-left:1px solid var(--st-line)}
+}
+#corpo.caderno .legenda:empty{display:none}
+/* o resultado já está ao lado, na lista: no desenho ficam só as notas das vistas (ex.: o corte) */
+@media (min-width:901px){#corpo.caderno .etq-f{display:none}}
+/* rodapé do desenho: janela e corte */
+.lv-rodape{display:flex;flex-wrap:wrap;gap:4px 26px;padding:8px 16px 10px;border-top:1px solid var(--st-line);color:var(--st-ink)}
+.lv-rodape .barra{flex:1 1 240px;max-width:440px;grid-template-columns:max-content minmax(90px,1fr) 52px 30px;gap:10px}
+.lv-rodape .barra[hidden]{display:none}
+.lv-rodape .barra .var{font-size:13.5px;color:var(--st-ink)!important}
+.lv-rodape .barra output{font-size:13px}
+.lv-rodape .play{width:30px;height:30px}
+/* as linhas */
+.lv-lista{display:flex;flex-direction:column;gap:6px}
+.lv-obj{--c:var(--accent);border:1px solid var(--line);border-radius:14px;background:var(--paper);transition:border-color .15s,box-shadow .15s}
+.lv-obj:hover{border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
+.lv-obj.aberta{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset;background:var(--surface)}
+.lv-obj.mal{border-color:color-mix(in srgb,var(--bad) 60%,var(--line))}
+.lv-linha{display:grid;grid-template-columns:20px minmax(0,1fr) 28px;gap:10px;align-items:start;padding:10px 6px 10px 12px;cursor:pointer}
+.lv-obj.aberta .lv-linha{cursor:default}
+.lv-cor{margin-top:4px;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--c);background:var(--c);padding:0;cursor:pointer}
+.lv-obj.aberta .lv-cor{margin-top:10px}
+.lv-cor.oco{background:transparent}
+.lv-corpo{min-width:0;display:flex;flex-direction:column;gap:5px}
+.lv-in{width:100%;min-height:38px;font:14px var(--mono)}
+.lv-in[hidden]{display:none}
+.lv-in.mal{border-color:var(--bad)}
+.lv-ver{font-size:16px;line-height:1.5;overflow-x:auto;overflow-y:hidden;min-height:24px;scrollbar-width:thin;border-radius:8px;outline-offset:2px}
+.lv-ver .katex{font-size:1.06em}
+.lv-obj.aberta .lv-ver{font-size:14px;background:var(--soft);padding:3px 8px}
+.lv-obj.aberta.vazio .lv-ver{display:none}
+.lv-obj.mal .lv-ver{display:none}
+.lv-obj.mal:not(.aberta) .lv-ver{display:block}
+.lv-ver code{font:13.5px var(--mono);color:var(--ink);white-space:pre}
+.lv-vazio{font-size:13px;color:var(--muted);font-style:italic}
+.lv-info{font-size:12px;color:var(--muted);line-height:1.4}
+.lv-info:empty{display:none}
+.lv-info .ferr{font-size:12.5px;color:var(--bad)}
+.lv-x{border:0;background:none;color:var(--muted);font-size:14px;line-height:1;cursor:pointer;padding:7px;border-radius:8px}
+.lv-x:hover{color:var(--bad);background:var(--soft)}
+/* os botões das contas e o resultado, por baixo da linha */
+.lv-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 11px 42px}
+.lv-chips[hidden]{display:none}
+.lv-chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 11px;font:500 12.5px/1.2 var(--font);cursor:pointer}
+.lv-chip:hover{border-color:var(--ouro);background:color-mix(in srgb,var(--ouro) 8%,var(--surface))}
+.lv-chip[aria-pressed="true"]{background:color-mix(in srgb,var(--ouro) 20%,var(--surface));border-color:var(--ouro);font-weight:600}
+.lv-calcw{margin:0 10px 10px 42px;padding:10px 12px 12px;border-radius:12px;background:color-mix(in srgb,var(--ouro) 6%,var(--surface));border:1px solid color-mix(in srgb,var(--ouro) 35%,var(--line));border-left:3px solid var(--ouro)}
+.lv-calcw[hidden]{display:none}
+.lv-ct{position:relative;margin:0 0 4px;padding-right:26px;font-weight:600;font-size:13.5px}
+.lv-ct .lv-x{position:absolute;right:-8px;top:-7px}
+.lv-par{margin:6px 0 0;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lv-par>span{flex:1 1 100%;color:var(--muted)}
+.lv-par.aviso{color:var(--muted)}
+.lv-par .finp{width:86px;min-height:30px;padding:0 7px;font:13px var(--mono)}
+.lv-par .lv-t[data-k="v"]{width:110px}
+.lv-par select{min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 6px;font:13px var(--font);max-width:100%}
+.lv-par input[type=range]{flex:1;min-width:120px}
+.lv-res .card.leit{margin:8px 0 0;padding:0;background:transparent;border:0;box-shadow:none}
+.lv-res .box{margin-top:8px}
+.lv-tab{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.lv-tab th,.lv-tab td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
+.lv-tab th{font-weight:600;color:var(--muted)}
+.lv-tabw{overflow-x:auto;max-width:100%}
+.lv-grelha{font-size:12px}
+.lv-grelha th,.lv-grelha td{padding:3px 5px;white-space:nowrap}
+.lv-grelha tbody th{border-right:1px solid var(--line)}
+/* novo objeto e exemplos */
+.lv-mais{position:relative;display:flex;gap:8px;align-items:center;margin:10px 0 14px}
+.lv-novo{min-height:38px;padding:0 14px;border-radius:12px;font-weight:600;background:var(--accent);color:var(--accent-ink);border:0;margin:0}
 .lv-novo span{font-size:18px;line-height:1;margin-right:2px}
-.lv-dica{font-size:12.5px;color:var(--muted)}
-.lv-tipos{margin:14px 0 6px;border-top:1px solid var(--line);padding-top:12px}
-.lv-tipos summary{list-style:none;cursor:pointer;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
-.lv-tipos summary::-webkit-details-marker{display:none}
-.lv-tipos summary::after{content:"▾";font-size:12px;transition:transform .15s}
-.lv-tipos:not([open]) summary::after{transform:rotate(-90deg)}
-.lv-tipos .lv-exs{position:static;width:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;padding:0;margin-top:10px;background:none;border:0;box-shadow:none}
-.lv-tipos .lv-exs button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;min-width:0}
-.lv-tipos .lv-exs button:hover{border-color:var(--accent);background:var(--accent-soft)}
-.lv-tipos .lv-exs b{font-size:12.5px}
-.lv-tipos .lv-exs code{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
-.lv-tipos .lv-aj{margin:10px 0 2px;line-height:1.45}
+.lv-novo:hover{filter:brightness(1.06)}
+.lv-mais .btn.fino{margin:0;min-height:38px}
+.lv-exw{position:static}
+.lv-exs{position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;max-width:420px;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.lv-exs[hidden]{display:none}
+.lv-exs.acima{top:auto;bottom:calc(100% + 6px)}
+.lv-exs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;background:none;padding:7px 9px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.lv-exs button:hover{background:var(--soft)}
+.lv-exs b{font-weight:600;font-size:13px}
+.lv-exs code{font:11.5px var(--mono);color:var(--muted)}
+/* teclas dos símbolos, presas ao fundo da lista */
+.lv-teclas{position:sticky;bottom:0;z-index:3;margin:auto -12px 0;padding:8px 12px 10px;background:var(--surface);border-top:1px solid var(--line)}
+.lv-teclas .fteclas{gap:4px;margin:0;flex-wrap:nowrap}
+.lv-teclas .tecla{flex:1 1 0;min-width:0;height:34px;padding:0}
+/* iPad e telemóvel: o desenho em cima (preso), a lista por baixo; as teclas sobem com o teclado */
+@media (max-width:900px){
+  #corpo.lab.caderno{grid-template-columns:minmax(0,1fr);padding-bottom:20px;gap:12px}
+  #corpo.lab.caderno .centro{position:sticky;top:0;z-index:20;display:flex}
+  #corpo.lab.caderno .palco{position:relative;top:auto;height:54vh;min-height:300px;border-radius:0 0 18px 18px}
+  #corpo.lab.caderno .painel{order:0;position:static;inset:auto;transform:none;transition:none;height:auto;min-height:0;max-height:none;overflow:visible;margin:0 10px;padding:0;border-radius:18px;box-shadow:none;z-index:auto;background:var(--surface)}
+  #corpo.lab.caderno .gaveta-pega{display:none}
+  #corpo.lab.caderno .painel>.ctl{overflow:visible}
+  #corpo.caderno .lv-teclas{position:static;margin:4px -12px 0}
+  #corpo.caderno .lv-teclas .fteclas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  #corpo.caderno .lv-teclas .tecla{flex:1 1 0;min-width:30px;height:40px;font-size:16px}
+  body.teclado #corpo.caderno .lv-teclas{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:60;margin:0;padding:6px 10px 7px;box-shadow:0 -6px 20px rgba(0,0,0,.14)}
+  body.teclado #corpo.lab.caderno .centro{position:static}
+  body.teclado #corpo.lab.caderno .palco{height:30vh;min-height:170px}
+  body.teclado #corpo.caderno .painel{margin-bottom:60px}
+  .lv-rodape{padding:6px 12px 8px;gap:2px 18px}
+  #corpo.caderno .vdica{display:none}
+  /* no telemóvel o resultado fica por baixo, fora de vista: mostra-se em baixo no desenho, sem tapar os botões */
+  #corpo.caderno .etq{top:auto!important;bottom:62px;left:8px;right:8px;max-width:none}
+  #corpo.caderno .etq>span,#corpo.caderno .etq-f>span{max-width:100%;overflow-x:auto;white-space:nowrap}
+}
+@media (max-width:640px){
+  #corpo.lab.caderno .palco{height:46vh;min-height:260px}
+  #corpo.lab.caderno .vtroca .ambas{display:none}
+  .lv-rodape .barra{grid-template-columns:max-content minmax(70px,1fr) 46px 30px;gap:8px}
+  .lv-chips{padding:0 10px 11px 12px}
+  .lv-calcw{margin:0 10px 10px}
+}

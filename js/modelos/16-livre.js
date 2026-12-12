@@ -152,138 +152,210 @@
   ];
   const INICIO = [{ t: 'f(x,y) = x^2 - y^2', c: 0, v: 1 }, { t: 'r(t) = (cos t; sen t)', c: 1, v: 1 }];
 
+  /* nomes curtos das contas, para os botões por baixo de cada linha (o nome comprido fica na dica) */
+  const CURTO = {
+    grad: 'Gradiente', dir: 'Derivada direcional', plano: 'Plano tangente', taylor2: 'Taylor', crit: 'Pontos críticos', tabela: 'Aproximar de P', grelha: 'Grelha de valores', integral2: 'Integral duplo',
+    deriv: 'Derivada e tangente', notaveis: 'Zeros e extremos', integral1: 'Integral', taylor1: 'Taylor', tabela1: 'Tabela de valores',
+    tangente: 'Vetor tangente', comp: 'Comprimento', trabalho: 'Trabalho', linha: 'Integral de linha',
+    medida: 'Área ou volume', topo: 'Aberto? Fechado?', divrot: 'Divergência e rotacional', fluxo: 'Linhas de campo', valores: 'Valores neste ponto',
+  };
+  const curtoDe = (tipo, k) => (k === 'detalhes' ? (tipo === 'f2' ? 'É uma quádrica?' : 'Cónica ou quádrica') : CURTO[k] || k);
+  const semTex = (t) => String(t).replace(/\$([^$]*)\$/g, '$1').replace(/\\/g, '');
+  /* teclas com os símbolos que não estão no teclado */
+  const TECLAS = [['≤', ' ≤ ', 'menor ou igual'], ['≥', ' ≥ ', 'maior ou igual'], ['≠', ' ≠ ', 'diferente'], ['∈', ' ∈ ', 'pertence a'], ['√', 'sqrt()', 'raiz quadrada'], ['²', '^2', 'ao quadrado'], ['π', 'π', 'pi'], ['θ', 'θ', 'teta'], ['ρ', 'ρ', 'ró'], ['φ', 'φ', 'fi']];
+
   const livre = {
     id: 'livre', nome: 'Laboratório livre',
     montar(M) {
       const cor = M.cores(), PAL = [cor.b, cor.u, cor.v, cor.n, cor.a, cor.ouro, cor.r];
       const corDe = (o) => PAL[(o.c || 0) % PAL.length];
-      const P = M.plano({ janela: [-2, 2, -2, 2], nomeVista: 'Vista 2D', dica: 'Arrasta P · arrasta o fundo para mover' });
+      const P = M.plano({ janela: [-2, 2, -2, 2], nomeVista: 'Vista 2D', dica: 'Arrasta o ponto dourado · arrasta o fundo para mover' });
       const V = M.vista3d({ ext: 1.9, alvo: [0, 0, 0], yaw: -0.7, pitch: 0.5, dica: 'Arrasta para rodar', nomeVista: 'Vista 3D' });
       Object.assign(M.S, { obj: INICIO.map((o) => Object.assign({}, o)), sel: 0, op: '', a: 0.5, b: 0.5, v: '(1;1)', t0: 0.25, ia: '0', ib: '1', ord: '2', alvo: -1, m: '1', cam: 'reta', hg: '0,5', ng: '5', L: 2, zc: 0 });
       M.semBarra = true;
+      M.caderno = { titulo: 'Objetos' };
 
       /* cache: texto → objeto lido */
       const lidos = new Map();
       const ler = (t) => { if (!lidos.has(t)) { if (lidos.size > 200) lidos.clear(); lidos.set(t, lerObjeto(t)); } return lidos.get(t); };
       const objs = () => M.S.obj.map((o, i) => Object.assign({ i, o, cor: corDe(o), vis: !!o.v }, ler(o.t)));
       const rot = (O, i) => (O.nome ? (/[a-zA-Z]/.test(O.nome) ? O.nome.replace(/^([A-Za-z])(\d+)/, '$1_$2') : O.nome) : String.fromCharCode(97 + (i % 26)) + "'");
-      const nomeTex = (O) => (O.nome ? '$' + rot(O, O.i).replace(/\(.*$/, '') + '$' : 'objeto ' + (O.i + 1));
+      /* a fórmula tal como a app a leu, em TeX */
+      const formula = (O) => {
+        if (!O || O.tipo === 'vazio' || O.tipo === 'erro' || !O.tex) return '';
+        const nm = O.nome ? rot(O, O.i).replace(/;/g, ';\\,') + '=' : '';
+        if (O.tipo === 'curva') return nm + O.tex + ',\\ t\\in[' + EXs(O.a) + ';\\,' + EXs(O.b) + ']';
+        if (O.tipo === 'conj' && O.nome) return nm + '\\{\\,' + O.tex + '\\,\\}';
+        return nm + O.tex;
+      };
+      const tipoTxt = (O) => {
+        let t = TIPOS[O.tipo];
+        if (O.tipo === 'conj') t += ' em $\\mathbb R' + (O.dim > 1 ? '^' + O.dim : '') + '$';
+        if (O.tipo === 'curva' || O.tipo === 'campo' || O.tipo === 'ponto') t += ' em $\\mathbb R^' + O.k + '$';
+        return t;
+      };
 
-      /* ---------- lista de objetos ---------- */
+      /* ---------- a lista de objetos ---------- */
       const lista = document.createElement('div');
       lista.className = 'lv-lista';
       M.ctl.appendChild(lista);
-      const acoes = document.createElement('div');
-      acoes.className = 'lv-acoes';
-      acoes.innerHTML = '<button type="button" class="btn lv-novo" data-novo><span aria-hidden="true">+</span> Novo objeto</button><span class="lv-dica">ou escolhe um exemplo em baixo</span>';
-      M.ctl.appendChild(acoes);
+      let aberta = M.S.sel || 0; // a linha que se está a editar (só interface, não vai para o estado)
+      const mais = document.createElement('div');
+      mais.className = 'lv-mais';
+      mais.innerHTML = '<button type="button" class="btn lv-novo"><span aria-hidden="true">+</span> Novo objeto</button>' +
+        '<div class="lv-exw"><button type="button" class="btn fino lv-exb" aria-haspopup="true" aria-expanded="false">Exemplos ▾</button>' +
+        '<div class="lv-exs" hidden>' + EXEMPLOS.map(([n, t], k) => `<button type="button" data-k="${k}"><b>${tex(n)}</b><code>${esc(t)}</code></button>`).join('') + '</div></div>';
+      M.ctl.appendChild(mais);
+      const exb = mais.querySelector('.lv-exb'), exs = mais.querySelector('.lv-exs');
+      const menuEx = (v) => {
+        exs.hidden = !v; exb.setAttribute('aria-expanded', v);
+        if (!v) return;
+        /* no PC a lista tem a sua própria barra de rolar: abre para cima quando não há espaço por baixo;
+           no telemóvel e no iPad abre para baixo e a página rola até ele */
+        exs.classList.remove('acima');
+        if (getComputedStyle(M.ctl).overflowY !== 'auto') { exs.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+        const r = exb.getBoundingClientRect(), caixa = M.ctl.getBoundingClientRect();
+        if (Math.min(caixa.bottom, window.innerHeight) - r.bottom < exs.offsetHeight + 70 && r.top - caixa.top > exs.offsetHeight + 10) exs.classList.add('acima');
+      };
+      exb.onclick = () => menuEx(exs.hidden);
+      exs.onclick = (e) => { const b = e.target.closest('button[data-k]'); if (b) { menuEx(false); novo(EXEMPLOS[+b.dataset.k][1]); } };
+      const foraEx = (e) => { if (!exs.hidden && !e.target.closest('.lv-exw')) menuEx(false); };
+      document.addEventListener('pointerdown', foraEx);
+      mais.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !exs.hidden) { e.stopPropagation(); menuEx(false); exb.focus(); } });
       const novo = (t) => {
         const usados = new Set(M.S.obj.map((o) => o.c));
         let c = 0; while (usados.has(c) && c < PAL.length) c++;
         M.S.obj.push({ t, c: c % PAL.length, v: 1 });
+        aberta = M.S.obj.length - 1;
         M.atualizar();
-        const ins = lista.querySelectorAll('.lv-in');
-        if (ins.length) ins[ins.length - 1].focus();
+        const d = lista.children[aberta];
+        if (d) { const i = d.querySelector('.lv-in'); i.focus(); if (!t) return; i.setSelectionRange(i.value.length, i.value.length); }
       };
-      acoes.querySelector('[data-novo]').onclick = () => novo('');
-      /* a conta escolhida: parâmetros e resultado juntos, logo a seguir à lista */
+      mais.querySelector('.lv-novo').onclick = () => novo('');
+      /* teclas dos símbolos, presas ao fundo da lista */
+      const teclas = document.createElement('div');
+      teclas.className = 'lv-teclas';
+      teclas.appendChild(CDI.barraTeclas(TECLAS, lista));
+      M.ctl.appendChild(teclas);
+
+      /* a conta escolhida: parâmetros e resultado, por baixo da linha do objeto */
       const calcBox = document.createElement('div');
       calcBox.className = 'lv-calcw';
       calcBox.hidden = true;
       const calc = document.createElement('div'), resBox = document.createElement('div');
       resBox.className = 'lv-res';
       calcBox.append(calc, resBox);
-      M.ctl.appendChild(calcBox);
-      /* o que se pode escrever: exemplos de cada tipo, que se juntam à lista com um clique */
-      const tipos = document.createElement('details');
-      tipos.className = 'lv-tipos';
-      tipos.open = true;
-      tipos.innerHTML = '<summary>O que posso escrever?</summary><div class="lv-exs">' + EXEMPLOS.map(([n, t], k) => `<button type="button" data-k="${k}" title="Juntar à lista"><b>${tex(n)}</b><code>${esc(t)}</code></button>`).join('') + '</div><p class="lv-aj">Escreve como no caderno: a app descobre sozinha o tipo de cada objeto. O ponto colorido mostra ou esconde o objeto; com Shift, muda a cor.</p>';
-      tipos.querySelector('.lv-exs').onclick = (e) => { const b = e.target.closest('button'); if (b) novo(EXEMPLOS[+b.dataset.k][1]); };
-      M.ctl.appendChild(tipos);
 
+      const abrir = (i, foco) => {
+        aberta = i;
+        [...lista.children].forEach((d, j) => mostrar(d, j));
+        if (foco) { const inp = lista.children[i] && lista.children[i].querySelector('.lv-in'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } }
+      };
+      const mostrar = (d, j) => {
+        const ab = j === aberta;
+        d.classList.toggle('aberta', ab);
+        d.querySelector('.lv-in').hidden = !ab;
+        d.querySelector('.lv-chips').hidden = !ab || !d.querySelector('.lv-chips').childElementCount;
+        d.querySelector('.lv-ver').tabIndex = ab ? -1 : 0;
+      };
       let tEsc = null;
       const linha = (i) => {
         const d = document.createElement('div');
         d.className = 'lv-obj';
         d.dataset.i = i;
-        d.innerHTML = '<button type="button" class="lv-cor" aria-label="Mostrar ou esconder (Shift: mudar a cor)"></button><input class="finp lv-in" spellcheck="false" autocomplete="off" aria-label="Objeto ' + (i + 1) + '"><button type="button" class="lv-x" aria-label="Apagar este objeto">✕</button><div class="lv-info"></div><button type="button" class="btn fino lv-calc" aria-haspopup="true" aria-expanded="false" title="Calcular com este objeto">Calcular ▾</button><div class="lv-ops" hidden></div>';
+        d.innerHTML = '<div class="lv-linha"><button type="button" class="lv-cor" aria-label="Mostrar ou esconder (Shift: mudar a cor)"></button>' +
+          '<div class="lv-corpo"><input class="finp lv-in" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="escreve aqui: f(x,y) = …, x^2+y^2 ≤ 1, (cos t; sen t)…" aria-label="Objeto ' + (i + 1) + '">' +
+          '<div class="lv-ver" role="button" aria-label="Editar o objeto ' + (i + 1) + '"></div><div class="lv-info"></div></div>' +
+          '<button type="button" class="lv-x" aria-label="Apagar este objeto">✕</button></div>' +
+          '<div class="lv-chips" role="group" aria-label="Contas com este objeto" hidden></div>';
         const inp = d.querySelector('.lv-in');
         inp.value = M.S.obj[i].t;
-        inp.addEventListener('input', () => { clearTimeout(tEsc); tEsc = setTimeout(() => { M.S.obj[i].t = inp.value; M.atualizar(); }, 260); });
-        inp.addEventListener('focus', () => { if (M.S.sel !== i) { M.S.sel = i; marcar(); } });
+        inp.addEventListener('input', () => { clearTimeout(tEsc); tEsc = setTimeout(() => { M.S.obj[i].t = inp.value; M.atualizar(); }, 220); });
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tEsc); M.S.obj[i].t = inp.value; if (i === M.S.obj.length - 1 && inp.value.trim()) novo(''); else { M.atualizar(); if (i + 1 < M.S.obj.length) abrir(i + 1, true); } }
+          if (e.key === 'ArrowDown' && i + 1 < M.S.obj.length) { e.preventDefault(); abrir(i + 1, true); }
+          if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); abrir(i - 1, true); }
+        });
+        const ver = d.querySelector('.lv-ver');
+        const abreEsta = (e) => { if (e.target.closest('.lv-cor, .lv-x, .lv-chips, .lv-calcw, .lv-in')) return; if (aberta !== i) abrir(i, true); };
+        d.querySelector('.lv-linha').addEventListener('click', abreEsta);
+        ver.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(i, true); } });
         d.querySelector('.lv-cor').onclick = (e) => { if (e.shiftKey) M.S.obj[i].c = ((M.S.obj[i].c || 0) + 1) % PAL.length; else M.S.obj[i].v = M.S.obj[i].v ? 0 : 1; M.atualizar(); };
         d.querySelector('.lv-x').onclick = () => {
           M.S.obj.splice(i, 1);
           if (M.S.sel === i) { M.S.op = ''; M.S.sel = 0; } else if (M.S.sel > i) M.S.sel--;
           if (M.S.alvo === i) M.S.alvo = -1; else if (M.S.alvo > i) M.S.alvo--;
+          if (aberta >= i) aberta = Math.max(0, aberta - 1);
+          calcBox.remove();
           lista.innerHTML = '';
           M.atualizar();
         };
-        const bc = d.querySelector('.lv-calc'), ops = d.querySelector('.lv-ops');
-        bc.onclick = () => {
-          const O = ler(M.S.obj[i].t), lst = OPS[O.tipo] || [];
-          const abre = ops.hidden;
-          lista.querySelectorAll('.lv-ops').forEach((x) => { x.hidden = true; });
-          lista.querySelectorAll('.lv-calc').forEach((x) => x.setAttribute('aria-expanded', 'false'));
-          if (!abre) return;
-          ops.innerHTML = lst.length ? lst.map(([k, t]) => `<button type="button" data-op="${k}"${M.S.sel === i && M.S.op === k ? ' aria-pressed="true"' : ''}>${tex(t)}</button>`).join('') + (M.S.sel === i && M.S.op ? '<button type="button" data-op="" class="lv-limpa">Não calcular nada</button>' : '') : '<p>Escreve primeiro um objeto válido.</p>';
-          ops.hidden = false;
-          bc.setAttribute('aria-expanded', 'true');
-        };
-        ops.onclick = (e) => {
+        d.querySelector('.lv-chips').onclick = (e) => {
           const b = e.target.closest('button[data-op]');
           if (!b) return;
-          ops.hidden = true; bc.setAttribute('aria-expanded', 'false');
           const op = b.dataset.op, O = ler(M.S.obj[i].t);
+          if (M.S.sel === i && M.S.op === op) { M.definir({ op: '' }); return; }
           const S2 = { sel: i, op };
-          /* o ponto P, o a do 1D e o alvo começam em sítios que fazem sentido */
+          /* o alvo (campo, curva, região) começa num objeto que faça sentido */
           const tipoAlvo = ALVO[op] && ALVO[op][O.tipo];
           if (tipoAlvo) S2.alvo = objs().findIndex((x) => x.tipo === tipoAlvo && (tipoAlvo !== 'conj' || x.dim <= 2));
           M.definir(S2);
         };
         return d;
       };
-      const marcar = () => lista.querySelectorAll('.lv-obj').forEach((d) => d.classList.toggle('sel', +d.dataset.i === M.S.sel));
       M.sync.push(() => {
-        if (lista.children.length !== M.S.obj.length) { lista.innerHTML = ''; M.S.obj.forEach((_, i) => lista.appendChild(linha(i))); }
+        if (lista.children.length !== M.S.obj.length) { calcBox.remove(); lista.innerHTML = ''; M.S.obj.forEach((_, i) => lista.appendChild(linha(i))); if (aberta >= M.S.obj.length) aberta = M.S.obj.length - 1; }
         const OS = objs();
         [...lista.children].forEach((d, i) => {
           const o = M.S.obj[i], O = OS[i], inp = d.querySelector('.lv-in');
           if (document.activeElement !== inp && inp.value !== o.t) inp.value = o.t;
           const c = d.querySelector('.lv-cor');
-          c.style.setProperty('--c', corDe(o));
+          d.style.setProperty('--c', corDe(o));
           c.classList.toggle('oco', !o.v);
           c.setAttribute('aria-pressed', !!o.v);
           d.classList.toggle('mal', O.tipo === 'erro');
+          d.classList.toggle('vazio', O.tipo === 'vazio');
           inp.classList.toggle('mal', O.tipo === 'erro');
-          let info = '';
-          if (O.tipo === 'erro') info = '<span class="ferr">' + tex(O.msg) + '</span>';
-          else if (O.tipo !== 'vazio') {
-            let t = TIPOS[O.tipo];
-            if (O.tipo === 'conj') t += ' em $\\mathbb R' + (O.dim > 1 ? '^' + O.dim : '') + '$';
-            if (O.tipo === 'curva') t += ' em $\\mathbb R^' + O.k + '$, $t\\in[' + EXs(O.a) + ';\\,' + EXs(O.b) + ']$';
-            if (O.tipo === 'campo' || O.tipo === 'ponto') t += ' em $\\mathbb R^' + O.k + '$';
-            info = '<span class="lv-tipo">' + tex(t) + '</span>';
-          }
+          /* a fórmula lida (ou o texto, se ainda não se percebe) e, por baixo, o tipo ou o erro */
+          const f = formula(O);
+          const hv = f ? tex('$' + f + '$') : O.tipo === 'vazio' ? '<span class="lv-vazio">vazio · toca para escrever</span>' : '<code>' + esc(o.t) + '</code>';
+          const ver = d.querySelector('.lv-ver');
+          if (ver._h !== hv) { ver.innerHTML = hv; ver._h = hv; }
+          const hi = O.tipo === 'erro' ? '<span class="ferr">' + tex(O.msg) + '</span>' : O.tipo === 'vazio' ? '' : '<span class="lv-tipo">' + tex(tipoTxt(O)) + '</span>';
           const di = d.querySelector('.lv-info');
-          if (di._h !== info) { di.innerHTML = info; di._h = info; }
-          d.querySelector('.lv-calc').disabled = !(OPS[O.tipo] || []).length;
+          if (di._h !== hi) { di.innerHTML = hi; di._h = hi; }
+          /* botões das contas que fazem sentido para este objeto */
+          /* «cónica ou quádrica» só para conjuntos dados por uma só condição (senão a conta não se faz) */
+          const lst = (OPS[O.tipo] || []).filter(([k]) => !(k === 'detalhes' && O.tipo === 'conj' && O.C.atomos.length !== 1));
+          const hc = lst.map(([k, t]) => `<button type="button" class="lv-chip" data-op="${k}" title="${esc(semTex(t))}" aria-pressed="${M.S.sel === i && M.S.op === k}">${esc(curtoDe(O.tipo, k))}</button>`).join('');
+          const ch = d.querySelector('.lv-chips');
+          if (ch._h !== hc) { ch.innerHTML = hc; ch._h = hc; }
+          mostrar(d, i);
         });
-        marcar();
       });
 
-      /* ---------- janela e corte ---------- */
-      M.barra('L', { rot: 'Janela $\\pm L$', cor: cor.m, min: 0.5, max: 10, passo: 0.1, valor: 2, nome: 'tamanho da janela' });
-      M.barra('zc', { rot: 'Corte $z=c$', cor: cor.n, min: -1, max: 1, valor: 0, nome: 'altura do corte dos conjuntos em ℝ³', fmt: (t) => CM.fmtC(t * M.S.L, 2) });
+      /* ---------- janela e corte: no rodapé do desenho ---------- */
+      const rodape = document.createElement('div');
+      rodape.className = 'lv-rodape';
+      M.barra('L', { rot: 'Janela $\\pm L$', cor: cor.m, min: 0.5, max: 10, passo: 0.1, valor: 2, nome: 'tamanho da janela', em: rodape });
+      M.barra('zc', { rot: 'Corte $z=c$', cor: cor.n, min: -1, max: 1, valor: 0, nome: 'altura do corte dos conjuntos em ℝ³', fmt: (t) => CM.fmtC(t * M.S.L, 2), em: rodape });
+      const bCorte = rodape.lastElementChild;
+      if (M.palco && M.palco.parentNode) M.palco.parentNode.appendChild(rodape); else M.ctl.appendChild(rodape);
       let Lant = null;
-      M.sync.push(() => { if (M.S.L !== Lant) { Lant = M.S.L; P.janela([-M.S.L, M.S.L, -M.S.L, M.S.L]); } });
+      M.sync.push(() => {
+        if (M.S.L !== Lant) { Lant = M.S.L; P.janela([-M.S.L, M.S.L, -M.S.L, M.S.L]); }
+        /* o corte só interessa quando há conjuntos ou campos em ℝ³ */
+        const precisa = objs().some((O) => O.vis && ((O.tipo === 'conj' && O.dim === 3) || (O.tipo === 'campo' && O.k === 3)));
+        bCorte.hidden = !precisa;
+      });
 
-      /* ---------- cartão «Calcular» (parâmetros da conta escolhida) ---------- */
+      /* ---------- a conta escolhida (parâmetros), por baixo da linha ---------- */
       let kCalc = null;
       M.sync.push(() => {
         const OS = objs(), O = OS[M.S.sel], op = M.S.op;
         const valido = O && op && (OPS[O.tipo] || []).some(([k]) => k === op);
+        const casa = valido && lista.children[M.S.sel];
+        if (casa && calcBox.parentNode !== casa) casa.appendChild(calcBox);
         const tipoAlvo = valido && ALVO[op] && ALVO[op][O.tipo];
         const k = JSON.stringify([valido, M.S.sel, op, O && O.tipo, tipoAlvo && OS.map((x) => x.tipo + (x.dim || ''))]);
         if (k === kCalc) return;
@@ -291,7 +363,7 @@
         if (!valido) { calc.innerHTML = ''; calcBox.hidden = true; return; }
         calcBox.hidden = false;
         const nomeOp = OPS[O.tipo].find(([kk]) => kk === op)[1];
-        let h = `<p class="lv-ct">${tex(nomeOp)} <span>· ${tex(nomeTex(O))}</span><button type="button" class="lv-x" data-fecha aria-label="Não calcular nada">✕</button></p>`;
+        let h = `<p class="lv-ct">${tex(nomeOp)}<button type="button" class="lv-x" data-fecha aria-label="Fechar esta conta">✕</button></p>`;
         if (['grad', 'dir', 'plano', 'taylor2', 'tabela', 'grelha', 'divrot'].includes(op)) h += `<p class="lv-par"><span>Arrasta $P$ na vista 2D ou escreve $a$ e $b$:</span> <input class="finp lv-p" data-k="a" value="${esc(CM.fmtC(M.S.a, 3))}" aria-label="a"> <input class="finp lv-p" data-k="b" value="${esc(CM.fmtC(M.S.b, 3))}" aria-label="b"></p>`;
         if (op === 'dir') h += `<p class="lv-par">Direção $v=$ <input class="finp lv-t" data-k="v" value="${esc(M.S.v)}" aria-label="direção v"></p>`;
         if (op === 'tabela') h += `<p class="lv-par">Caminho: <select data-k="cam"><option value="reta"${M.S.cam === 'reta' ? ' selected' : ''}>reta y − b = m(x − a)</option><option value="parab"${M.S.cam === 'parab' ? ' selected' : ''}>parábola y − b = m(x − a)²</option><option value="vert"${M.S.cam === 'vert' ? ' selected' : ''}>reta vertical x = a</option></select> m = <input class="finp lv-t" data-k="m" value="${esc(M.S.m)}" aria-label="m"></p>`;
@@ -697,8 +769,9 @@
       };
       P.sonda = (x, y) => { const O = objs().find((o) => o.vis && (o.tipo === 'f2' || o.tipo === 'f1')); if (!O) return null; return O.tipo === 'f2' ? O.f(x, y) : null; };
 
-      M.legenda([[cor.ouro, 'a conta escolhida ($P$, setas, plano tangente, pontos críticos)']]);
-      M.texto('<b>Como funciona.</b> Cada linha é um objeto: a app descobre se é uma função, um conjunto, uma curva, um ponto ou um campo, e desenha-o nas duas vistas com a mesma escala. «Calcular ▾» mostra as contas que fazem sentido para esse objeto. Quando um resultado tem uma forma exata clara, aparece ao lado do decimal ($\\frac{\\pi}{2}\\approx1{,}5708$); as contas numéricas (áreas, volumes, integrais duplos) aparecem só com $\\approx$.');
+      M.texto('<b>Cada linha é um objeto.</b> Escreve como no caderno e a app descobre sozinha o que é: função ($f(x,y)=x^2-y^2$, $y=\\operatorname{sen}x$), conjunto ($x^2+y^2\\le 1,\\ y\\ge 0$), superfície ($x^2+y^2-z^2=1$), curva ($(\\cos t;\\,\\operatorname{sen} t)$), ponto ($P=(1;1)$) ou campo ($F=(-y;\\,x)$). Por baixo aparece a fórmula tal como foi lida: confirma que é o que querias.');
+      M.texto('<b>Contas.</b> Os botões por baixo da linha aberta fazem as contas que têm sentido para esse objeto. O resultado aparece logo ali e, no desenho, a dourado; arrasta o ponto dourado $P$ para mudar o sítio. Quando há forma exata clara, aparece ao lado do decimal ($\\frac{\\pi}{2}\\approx1{,}5708$); áreas, volumes e integrais duplos são numéricos ($\\approx$).');
+      M.texto('<b>Teclas.</b> Enter cria uma linha nova; ↑ e ↓ mudam de linha; a bolinha colorida mostra ou esconde o objeto (com Shift, muda a cor). Os símbolos que não estão no teclado (≤, ≥, ≠, ∈, √, π, θ…) estão nas teclas por baixo da lista.');
     },
   };
 
