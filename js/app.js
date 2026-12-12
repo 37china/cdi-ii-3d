@@ -309,9 +309,10 @@
       w.innerHTML = `<label class="frot">${tex(o.rot || '$f(' + vs + ')=$')}</label>
         <div class="fsimples"><input type="text" class="finp" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="text"></div>
         <div class="framos" hidden></div>
+        <div class="fpecas" hidden></div>
         <div class="fprev"></div><p class="ferr" hidden></p>
         <div class="facoes"></div>`;
-      const inp = w.querySelector('.finp'), prev = w.querySelector('.fprev'), err = w.querySelector('.ferr'), ramosEl = w.querySelector('.framos'), simples = w.querySelector('.fsimples'), acoes = w.querySelector('.facoes');
+      const inp = w.querySelector('.finp'), prev = w.querySelector('.fprev'), err = w.querySelector('.ferr'), ramosEl = w.querySelector('.framos'), simples = w.querySelector('.fsimples'), acoes = w.querySelector('.facoes'), pecasEl = w.querySelector('.fpecas');
       inp.setAttribute('aria-label', 'Escreve a função');
       inp.placeholder = o.exemplo || 'ex.: x^2 + y^2';
       let ultimo = null;
@@ -330,6 +331,7 @@
         }
       };
       const lerUI = () => {
+        if (!pecasEl.hidden) return { u: [...pecasEl.querySelectorAll('.fpeca .finp')].map((i) => i.value) };
         if (ramosEl.hidden) return inp.value;
         const r = [...ramosEl.querySelectorAll('.framo')].map((d) => [d.querySelector('.fe').value, d.querySelector('.fc').value]);
         return { r, z: ramosEl.querySelector('.fz').value };
@@ -362,7 +364,70 @@
       };
       const ligarRamos = (v) => { simples.hidden = true; ramosEl.hidden = false; desenharRamos(v); };
       const desligarRamos = () => { const z = ramosEl.querySelector('.fz'); inp.value = z ? z.value : inp.value; simples.hidden = false; ramosEl.hidden = true; aoEscrever(); };
+      /* conjunto feito de vários conjuntos (a união), um por linha, como uma função por ramos */
+      const linhaPeca = (v = '', k = 0) => {
+        const d = el('div', 'fpeca');
+        d.innerHTML = `<i class="fsw" aria-hidden="true"></i><span class="fop">${k ? '∪' : ''}</span><input type="text" class="finp fp" spellcheck="false" autocomplete="off" aria-label="Conjunto ${k + 1}"><button type="button" class="fx" aria-label="Tirar este conjunto">×</button>`;
+        d.querySelector('.fp').value = v;
+        d.querySelector('.fp').placeholder = o.exemplo || '';
+        d.querySelector('.fx').addEventListener('click', () => { d.remove(); renumerar(); if (pecasEl.querySelectorAll('.fpeca').length < 2) desligarPecas(); else aoEscrever(); });
+        return d;
+      };
+      const renumerar = () => pecasEl.querySelectorAll('.fpeca').forEach((d, k) => {
+        d.querySelector('.fop').textContent = k ? '∪' : '';
+        d.querySelector('.fp').setAttribute('aria-label', 'Conjunto ' + (k + 1));
+        d.querySelector('.fsw').style.background = o.corPeca ? o.corPeca(k) : '';
+      });
+      const desenharPecas = (v) => {
+        pecasEl.innerHTML = '';
+        v.u.forEach((x, k) => pecasEl.appendChild(linhaPeca(x, k)));
+        const mais = el('button', 'btn fino', '+ outro conjunto (∪)'); mais.type = 'button';
+        mais.addEventListener('click', () => { const d = linhaPeca('', 1); pecasEl.insertBefore(d, mais); renumerar(); d.querySelector('.fp').focus(); });
+        pecasEl.appendChild(mais);
+        renumerar();
+      };
+      /* com várias linhas, a caixa única esconde-se mas a linha dela fica (na barra do laboratório tem os «Exemplos») */
+      let bJunta = null;
+      const umaSo = (sim) => { inp.hidden = !sim; if (bJunta) bJunta.hidden = !sim; };
+      const ligarPecas = (v) => { simples.hidden = false; ramosEl.hidden = true; umaSo(false); pecasEl.hidden = false; desenharPecas(v); };
+      const desligarPecas = () => { const i = pecasEl.querySelector('.fp'); inp.value = i ? i.value : inp.value; umaSo(true); pecasEl.hidden = true; pecasEl.innerHTML = ''; aoEscrever(); };
       w.addEventListener('input', aoEscrever);
+      if (o.pecas) {
+        /* ao lado da caixa: juntar outro conjunto (fica visível mesmo na barra fechada do laboratório) */
+        bJunta = el('button', 'btn fino fjunta', '+ conjunto (∪)'); bJunta.type = 'button';
+        bJunta.title = 'Juntar outro conjunto: a figura passa a ser a união, como uma função por ramos';
+        bJunta.addEventListener('click', () => { ligarPecas({ u: [inp.value, ''] }); const ps = pecasEl.querySelectorAll('.fp'); ps[ps.length - 1].focus(); });
+        inp.after(bJunta);
+        const bVolta = el('button', 'btn fino', 'Voltar a um só conjunto'); bVolta.type = 'button';
+        bVolta.addEventListener('click', desligarPecas);
+        acoes.appendChild(bVolta);
+        M.sync.push(() => { bVolta.hidden = pecasEl.hidden; });
+      }
+      /* teclas para os símbolos que não estão no teclado (≤, ≥, ≠, ∈, …): escrevem onde está o cursor */
+      if (o.teclas) {
+        const tb = el('div', 'fteclas');
+        tb.setAttribute('role', 'toolbar'); tb.setAttribute('aria-label', 'Símbolos');
+        let alvoT = inp;
+        w.addEventListener('focusin', (e) => { if (e.target.classList && e.target.classList.contains('finp')) alvoT = e.target; });
+        o.teclas.forEach(([rot, ins, nome]) => {
+          const b = el('button', 'tecla'); b.type = 'button';
+          b.textContent = rot; b.title = nome || 'escrever ' + ins.trim(); b.setAttribute('aria-label', nome || 'escrever ' + ins.trim());
+          /* carregar na tecla não tira o cursor da caixa */
+          b.addEventListener('mousedown', (e) => e.preventDefault());
+          b.addEventListener('click', () => {
+            let i = alvoT;
+            if (!i || !w.contains(i) || i.closest('[hidden]')) i = [...w.querySelectorAll('.finp')].find((x) => !x.closest('[hidden]')) || inp;
+            const a = i.selectionStart != null ? i.selectionStart : i.value.length, z = i.selectionEnd != null ? i.selectionEnd : a;
+            i.value = i.value.slice(0, a) + ins + i.value.slice(z);
+            const pos = a + ins.length - (/\(\)$/.test(ins) ? 1 : 0);
+            i.focus();
+            try { i.setSelectionRange(pos, pos); } catch (e) { /* alguns tipos de caixa não deixam */ }
+            i.dispatchEvent(new Event('input', { bubbles: true }));
+          });
+          tb.appendChild(b);
+        });
+        w.insertBefore(tb, prev);
+      }
       if (o.ramos) {
         const b = el('button', 'btn fino', 'Definir por ramos'); b.type = 'button';
         b.addEventListener('click', () => { if (ramosEl.hidden) { ligarRamos({ r: [[inp.value, '(x;y)≠(0;0)']], z: '0' }); aoEscrever(); } else desligarRamos(); });
@@ -386,8 +451,12 @@
         const v = M.S[id], k = JSON.stringify(v);
         if (k === ultimo) return;
         ultimo = k;
-        if (v && typeof v === 'object') ligarRamos(v);
-        else { simples.hidden = false; ramosEl.hidden = true; if (document.activeElement !== inp) inp.value = v; }
+        if (v && typeof v === 'object' && Array.isArray(v.u)) {
+          /* só redesenha as linhas se o que lá está não for já isto (assim não se perde o cursor) */
+          const agora = [...pecasEl.querySelectorAll('.fp')].map((i) => i.value);
+          if (pecasEl.hidden || JSON.stringify(agora) !== JSON.stringify(v.u)) ligarPecas(v);
+        } else if (v && typeof v === 'object') { pecasEl.hidden = true; umaSo(true); ligarRamos(v); }
+        else { simples.hidden = false; ramosEl.hidden = true; pecasEl.hidden = true; umaSo(true); if (document.activeElement !== inp) inp.value = v; }
         compilar(v);
       });
       compilar(o.valor);

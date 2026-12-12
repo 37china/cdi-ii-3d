@@ -219,6 +219,20 @@ body.home #corpo{display:block}
 .framo{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,1fr) 30px;gap:6px;align-items:center}
 .framo span{font-size:13px;color:var(--muted)}
 .framo.fresto{grid-template-columns:minmax(0,1.4fr) auto}
+/* vários conjuntos (a união), um por linha */
+.fpecas{display:flex;flex-direction:column;gap:6px}
+.fpeca{display:grid;grid-template-columns:12px 14px minmax(0,1fr) 30px;gap:6px;align-items:center}
+.fpeca .fsw{width:12px;height:12px;border-radius:4px;background:var(--muted)}
+.fpeca .fop{font-size:15px;color:var(--muted);text-align:center}
+.fpecas>.btn{align-self:flex-start}
+.fsimples:has(.fjunta){display:flex;gap:8px;align-items:center}
+.fsimples .finp:not([hidden])+.fjunta{flex:0 0 auto}
+.fsimples:has(.fjunta)>.finp{flex:1;min-width:0}
+/* teclas com os símbolos que não estão no teclado */
+.fteclas{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0}
+.tecla{min-width:32px;height:30px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font:500 15px var(--font);line-height:1;cursor:pointer}
+.tecla:hover{border-color:var(--accent);color:var(--accent)}
+.tecla:active{transform:translateY(1px)}
 .fx{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}
 .fprev{min-height:28px;font-size:16px;overflow-x:auto;padding:2px 0}
 .ferr{margin:0;font-size:13px;color:var(--bad);font-weight:500}

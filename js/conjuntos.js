@@ -158,6 +158,8 @@
         if (at.igual) fr = C.pert(m[0], m[1], m[2], { [i]: true });
         else fr = C.pert(m[0] + nn[0], m[1] + nn[1], m[2] + nn[2]) !== C.pert(m[0] - nn[0], m[1] - nn[1], m[2] - nn[2]);
         if (!fr) continue;
+        /* se, neste ponto, o conjunto não depende deste átomo, a fronteira aqui é de outro (cantos, uniões) */
+        if (!at.igual && C.pert(m[0], m[1], m[2], { [i]: true }) === C.pert(m[0], m[1], m[2], { [i]: false })) continue;
         const inc = C.pert(m[0], m[1], m[2], { [i]: !!FECHA[at.o] });
         (inc ? sim : nao).push(...a, ...b, ...c);
       }
@@ -245,5 +247,23 @@
     return { dif: uni ? (uni - nAB) / uni : 0, vazioA: !nA, vazioB: !nB };
   }
 
-  window.CJ = { VARS, normalizar, ler, marchar, fronteira3, intersecoes, extensao, componentes, comparar, halton, FECHA };
+  /* ---------- um conjunto feito de vários (como uma função por ramos): a união dos pedaços ----------
+     Cada pedaço é lido à parte (para as cores e para os erros dizerem qual é) e depois junta-se tudo
+     numa só fonte já normalizada, «(…) ou (…)», que também serve ao Worker. Os átomos ficam pela ordem
+     dos pedaços: o pedaço k tem os átomos i0 … i0 + n − 1. */
+  function lerUniao(fontes) {
+    const fs = (fontes || []).map((f) => String(f == null ? '' : f).trim()).filter(Boolean);
+    if (!fs.length) throw new Error('Escreve pelo menos um conjunto.');
+    const sep = fs.map((f, k) => { try { return ler(f); } catch (e) { throw new Error(`Conjunto ${k + 1}: ${e.message || 'não percebi.'}`); } });
+    const C = fs.length === 1 ? sep[0] : ler(fs.map((f) => '(' + normalizar(f) + ')').join(' ou '));
+    let i0 = 0;
+    C.pecas = sep.map((P, k) => { const r = { i0, n: P.atomos.length, src: fs[k], tex: P.tex, dim: P.dim, C: P }; i0 += P.atomos.length; return r; });
+    if (i0 !== C.atomos.length) C.pecas = null;
+    if (fs.length > 1) C.tex = sep.map((P) => `\\{${P.tex}\\}`).join('\\ \\cup\\ ');
+    /* de que pedaço é o átomo i */
+    C.pecaDe = (i) => { if (!C.pecas) return 0; for (let k = C.pecas.length - 1; k >= 0; k--) if (i >= C.pecas[k].i0) return k; return 0; };
+    return C;
+  }
+
+  window.CJ = { VARS, normalizar, ler, lerUniao, marchar, fronteira3, intersecoes, extensao, componentes, comparar, halton, FECHA };
 })();

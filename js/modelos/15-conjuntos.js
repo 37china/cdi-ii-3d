@@ -4,7 +4,12 @@
   const fin = (v) => typeof v === 'number' && isFinite(v);
   const N = (x, d = 3) => (fin(x) ? TX.n(x, d) : '\\text{—}');
   const PAL = (cor) => [cor.b, cor.u, cor.v, cor.n, cor.a, cor.ouro, cor.r];
-  const lerConj = (src) => { const C = CJ.ler(src); C.f = C.pert; return C; };
+  /* um conjunto, ou vários (a união), quando o valor é { u: [ … ] } */
+  const lerConj = (src) => { const C = src && typeof src === 'object' && Array.isArray(src.u) ? CJ.lerUniao(src.u) : CJ.ler(src); C.f = C.pert; return C; };
+  /* símbolos que não estão no teclado */
+  const TECLAS = [['≤', '≤', 'menor ou igual'], ['≥', '≥', 'maior ou igual'], ['<', '<', 'menor'], ['>', '>', 'maior'], ['≠', '≠', 'diferente'], ['∈', ' ∈ ', 'pertence a'], ['ou', ' ou ', 'ou'], ['não', 'não ', 'não (complementar)'], ['[', '[', 'parêntese reto'], [']', ']', 'parêntese reto'], ['×', ' × ', 'produto cartesiano'], ['√', 'sqrt()', 'raiz quadrada'], ['²', '^2', 'ao quadrado'], ['π', 'pi', 'pi'], ['θ', 'θ', 'teta (polares)'], ['ρ', 'ρ', 'ró (cilíndricas)'], ['φ', 'φ', 'fi (esféricas)']];
+  /* mais do que um conjunto: de que pedaço é cada átomo, e a cor de cada pedaço */
+  const variosDe = (C) => !!(C && C.pecas && C.pecas.length > 1);
   const NOTA = 'Escreve como no caderno: $x^2+y^2\\le1,\\ y>0$ (a vírgula quer dizer «e»), $0\\le z\\le1-x-y$, $\\{(x;y): \\dots\\}$, $[0;1]\\times\\,]0;2[$, $B_1(0)$, «ou», «não», e também $r$, $\\rho$, $\\theta$, $\\varphi$. Só com $x$: em $\\mathbb R$; com $y$: em $\\mathbb R^2$; com $z$: em $\\mathbb R^3$.';
   const BIB = [
     ['$]0;1]$ ou $\\{2\\}$', 'x ∈ ]0;1] ou x = 2'],
@@ -13,6 +18,12 @@
     ['bola', 'x^2+y^2+z^2 ≤ 1'], ['cone de gelado', 'x^2+y^2 ≤ z^2, x^2+y^2+z^2 ≤ 1, z ≥ 0'], ['tetraedro', 'x ≥ 0, y ≥ 0, z ≥ 0, x+y+z ≤ 1'],
     ['parabolóide até $z=1$', 'x^2+y^2 ≤ z ≤ 1'], ['cilindro cortado', 'x^2+y^2 ≤ 1, 0 ≤ z ≤ 2-x'], ['bola furada', 'x^2+y^2+z^2 ≤ 1, x^2+y^2 ≥ 0,25'],
     ['entre parabolóides', 'x^2+y^2 ≤ z ≤ 2-x^2-y^2'], ['meio cilindro (cilíndricas)', 'ρ ≤ 1, 0 ≤ θ ≤ pi, 0 ≤ z ≤ 1'],
+  ];
+  /* exemplos feitos de vários conjuntos (a união) */
+  const PECAS = [
+    ['vários: casinha', { u: ['-1 ≤ x ≤ 1, -1 ≤ y ≤ 0', '|x| ≤ 1 - y, 0 < y ≤ 1'] }],
+    ['vários: gelado', { u: ['x^2+y^2 ≤ 1, y ≥ 0', '|x| - 1 ≤ y/2, y < 0, y ≥ -2'] }],
+    ['vários: intervalos', { u: ['x ∈ [-2;-1]', 'x ∈ ]0;1[', 'x = 2'] }],
   ];
 
   /* ---------- desenho em 2D (também o corte z = zc de um conjunto de ℝ³) ---------- */
@@ -26,6 +37,9 @@
         let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx = (nx / l) * e; ny = (ny / l) * e;
         const fr = at.igual ? C.pert(m[0], m[1], zc, { [i]: true }) : C.pert(m[0] + nx, m[1] + ny, zc) !== C.pert(m[0] - nx, m[1] - ny, zc);
         if (!fr) return;
+        /* só é fronteira «deste» átomo se a pertença em m depender dele (evita falsos pedaços perto de tangências,
+           por exemplo onde dois conjuntos juntos se tocam) */
+        if (!at.igual && C.pert(m[0], m[1], zc, { [i]: true }) === C.pert(m[0], m[1], zc, { [i]: false })) return;
         (C.pert(m[0], m[1], zc, { [i]: !!CJ.FECHA[at.o] }) ? sim : nao).push(sg);
       });
       return { i, sim, nao };
@@ -34,34 +48,48 @@
   function plano2(G, C, cor, o = {}) {
     const pal = PAL(cor), zc = o.zc || 0, base = hexRgb(o.cor || cor.b);
     const al = o.alfa != null ? o.alfa : 75;
-    if (al > 0) G.mapa((x, y) => (C.pert(x, y, zc, null, o.modo) ? [base[0], base[1], base[2], al] : null), 2);
+    /* vários conjuntos: cada ponto com a cor do primeiro conjunto a que pertence */
+    const varios = !o.umaCor && !o.modo && variosDe(C), rgb = varios ? C.pecas.map((q, k) => hexRgb(pal[k % pal.length])) : null;
+    if (al > 0) G.mapa(varios ? (x, y) => { for (let k = 0; k < C.pecas.length; k++) if (C.pecas[k].C.pert(x, y, zc)) return [rgb[k][0], rgb[k][1], rgb[k][2], al]; return null; } : (x, y) => (C.pert(x, y, zc, null, o.modo) ? [base[0], base[1], base[2], al] : null), 2);
     if (o.semFronteira) return [];
     const ps = pecas2(C, o.lim, zc);
     ps.forEach((p) => {
-      const c = o.umaCor || pal[p.i % pal.length];
+      const c = o.umaCor || pal[(varios ? C.pecaDe(p.i) : p.i) % pal.length];
       G.segs(p.sim, { cor: c, larg: 2.8 });
       G.segs(p.nao, { cor: c, larg: 2.4, trac: [6, 5] });
     });
     return ps;
   }
   /* reta real: intervalos, extremos abertos/fechados e pontos isolados */
-  function reta(G, C, L, cor) {
+  function analisar1(C, L) {
     const n = 1600, h = (2 * L) / n, xs = [];
     for (let i = 0; i <= n; i++) xs.push(-L + i * h);
     const p = xs.map((x) => C.pert(x));
-    const extremo = (a, b) => CM.bissecao((x) => (C.pert(x) === p[xs.indexOf(a)] ? -1 : 1), a, b, 50);
+    const extremo = (i) => CM.bissecao((x) => (C.pert(x) === p[i - 1] ? -1 : 1), xs[i - 1], xs[i], 50);
+    /* um extremo está no conjunto? decide o átomo que se anula lá (com a sua desigualdade, fechada ou não) */
     const incl = (x) => { let best = 0, bd = Infinity; C.atomos.forEach((at, i) => { const d = Math.abs(C.atomo(i, x, 0, 0)); if (d < bd) { bd = d; best = i; } }); return C.pert(x, 0, 0, { [best]: !!CJ.FECHA[C.atomos[best].o] }); };
     let ini = p[0] ? -L : null;
     const runs = [], pts = [];
     for (let i = 1; i <= n; i++) {
-      if (p[i] !== p[i - 1]) { const x = extremo(xs[i - 1], xs[i]); if (p[i]) ini = x; else { runs.push([ini, x]); ini = null; } }
+      if (p[i] !== p[i - 1]) { const x = extremo(i); if (p[i]) ini = x; else { runs.push([ini, x]); ini = null; } }
     }
     if (ini != null) runs.push([ini, L]);
-    C.atomos.forEach((at, i) => { if (!at.igual) return; for (let k = 1; k <= n; k++) { const a = C.atomo(i, xs[k - 1], 0, 0), b = C.atomo(i, xs[k], 0, 0); if (fin(a) && fin(b) && a * b <= 0 && a !== b) { const r = CM.bissecao((x) => C.atomo(i, x, 0, 0), xs[k - 1], xs[k], 60); if (C.pert(r, 0, 0, { [i]: true })) pts.push(r); } } });
-    runs.forEach(([a, b]) => { G.curva([[a, 0], [b, 0]], { cor: cor.b, larg: 7 }); [a, b].forEach((x) => { if (Math.abs(Math.abs(x) - L) > 1e-6) G.ponto([x, 0], { cor: cor.b, oco: !incl(x), r: 6 }); }); });
-    pts.forEach((x) => G.ponto([x, 0], { cor: cor.b, r: 6 }));
-    return { runs, pts };
+    C.atomos.forEach((at, i) => { if (!at.igual) return; for (let k = 1; k <= n; k++) { const a = C.atomo(i, xs[k - 1], 0, 0), b = C.atomo(i, xs[k], 0, 0); if (fin(a) && fin(b) && a * b <= 0 && a !== b) { const r = CM.bissecao((x) => C.atomo(i, x, 0, 0), xs[k - 1], xs[k], 60); if (C.pert(r, 0, 0, { [i]: true }) && !C.pert(r - 4 * h) && !C.pert(r + 4 * h)) pts.push(r); } } });
+    /* a fronteira: os extremos dos intervalos (menos os da janela) e os pontos isolados */
+    const bordas = [];
+    runs.forEach(([a, b]) => [a, b].forEach((x) => { if (Math.abs(Math.abs(x) - L) > 1e-6) bordas.push({ x, incl: incl(x) }); }));
+    pts.forEach((x) => bordas.push({ x, incl: true }));
+    return { runs, pts, bordas };
   }
+  function reta(G, C, L, cor, corR) {
+    corR = corR || cor.b;
+    const A = analisar1(C, L);
+    A.runs.forEach(([a, b]) => G.curva([[a, 0], [b, 0]], { cor: corR, larg: 7 }));
+    A.bordas.forEach((q) => G.ponto([q.x, 0], { cor: corR, oco: !q.incl, r: 6 }));
+    return A;
+  }
+  /* para os veredictos: a fronteira em ℝ no mesmo formato das peças do plano */
+  const pecas1 = (C, L) => { const b = analisar1(C, L).bordas; return [{ sim: b.filter((q) => q.incl), nao: b.filter((q) => !q.incl) }]; };
 
   /* ---------- tudo o que depende só do conjunto e da janela (com cache) ---------- */
   function conjunto(M, id, zoom = 'zoom') {
@@ -97,17 +125,19 @@
     const { C, L, s } = I, pal = PAL(cor);
     C3.eixos({ x: [-1.7, 1.7], y: [-1.7, 1.7], z: [-1.6, 1.7], esc: [s, s, s] });
     if (C.dim === 1) { reta1(C3, I, cor); return; }
+    const varios = !o.umaCor && !o.modo && variosDe(C), corAt = (i) => pal[(varios ? C.pecaDe(i) : i) % pal.length];
     if (C.dim === 2) {
-      C3.sup((u, v) => (C.pert(u, v, 0, null, o.modo) ? [s * u, s * v, 0] : null), -L, L, -L, L, 110, 110, { cor: o.cor || cor.b, alfa: 0.5, malha: false, plano: true });
+      if (varios) C.pecas.forEach((q, k) => C3.sup((u, v) => (q.C.pert(u, v, 0) ? [s * u, s * v, 0.001 * k] : null), -L, L, -L, L, 110, 110, { cor: pal[k % pal.length], alfa: 0.45, malha: false, plano: true }));
+      else C3.sup((u, v) => (C.pert(u, v, 0, null, o.modo) ? [s * u, s * v, 0] : null), -L, L, -L, L, 110, 110, { cor: o.cor || cor.b, alfa: 0.5, malha: false, plano: true });
       pecas2(C, [-L, L, -L, L], 0, 110).forEach((p) => {
-        C3.segs(p.sim.map(([a, b]) => [[s * a[0], s * a[1], 0.004], [s * b[0], s * b[1], 0.004]]), { cor: pal[p.i % pal.length], larg: 2.6 });
-        C3.segs(p.nao.map(([a, b]) => [[s * a[0], s * a[1], 0.004], [s * b[0], s * b[1], 0.004]]), { cor: pal[p.i % pal.length], larg: 1.6, alfa: 0.6 });
+        C3.segs(p.sim.map(([a, b]) => [[s * a[0], s * a[1], 0.004], [s * b[0], s * b[1], 0.004]]), { cor: corAt(p.i), larg: 2.6 });
+        C3.segs(p.nao.map(([a, b]) => [[s * a[0], s * a[1], 0.004], [s * b[0], s * b[1], 0.004]]), { cor: corAt(p.i), larg: 1.6, alfa: 0.6 });
       });
       return;
     }
     const esc = (arr) => { const out = new Float32Array(arr.length); for (let i = 0; i < arr.length; i++) out[i] = arr[i] * s; return out; };
     superficies(I).forEach((p) => {
-      const c = o.umaCor || pal[p.i % pal.length];
+      const c = o.umaCor || corAt(p.i);
       C3.tri(esc(p.sim), { cor: c, alfa: o.alfa || 0.8 });
       C3.tri(esc(p.nao), { cor: c, alfa: 0.4, arame: true });
     });
@@ -144,6 +174,7 @@
   }
   const legendaAtomos = (C, cor) => {
     const pal = PAL(cor);
+    if (variosDe(C)) return '<b class="t">Os conjuntos</b><ul class="sw-l">' + C.pecas.map((q, k) => `<li><i class="sw" style="background:${pal[k % pal.length]}"></i>$\\{${q.tex}\\}$</li>`).join('') + '</ul><p>A figura é a <b>união</b>: um ponto está nela se estiver em pelo menos um. Na fronteira, linha cheia: incluída; tracejada: não incluída. A fronteira entre dois conjuntos que se tocam por dentro desaparece.</p>';
     return '<b class="t">Pedaços da fronteira</b><ul class="sw-l">' + C.atomos.map((a, i) => `<li><i class="sw" style="background:${pal[i % pal.length]}"></i>$${a.tex}$ <span>${a.igual ? '(o próprio conjunto)' : CJ.FECHA[a.o] ? '· incluída (linha cheia)' : '· não incluída (tracejado)'}</span></li>`).join('') + '</ul>';
   };
 
@@ -154,7 +185,7 @@
       const cor = M.cores();
       const P = M.plano({ janela: [-1.5, 1.5, -1.5, 1.5], nomeVista: 'Vista 2D' });
       const V = M.vista3d({ ext: 2.1, alvo: [0, 0, 0], yaw: -0.75, pitch: 0.5, nomeVista: 'Vista 3D' });
-      M.funcao('A', { rot: 'Conjunto $A=$', vars: CJ.VARS, valor: 'x^2+y^2 ≤ z^2, x^2+y^2+z^2 ≤ 1, z ≥ 0', ler: lerConj, exemplos: BIB, ajuda: false, dica: NOTA, exemplo: 'x^2+y^2 ≤ 1, y > 0' });
+      M.funcao('A', { rot: 'Conjunto $A=$', vars: CJ.VARS, valor: 'x^2+y^2 ≤ z^2, x^2+y^2+z^2 ≤ 1, z ≥ 0', ler: lerConj, exemplos: BIB.concat(PECAS), ajuda: false, dica: NOTA + ' Para juntar vários conjuntos (como numa função por ramos), usa «+ Juntar outro conjunto».', exemplo: 'x^2+y^2 ≤ 1, y > 0', pecas: true, teclas: TECLAS, corPeca: (k) => PAL(cor)[k % 7] });
       M.escolha('v2', { rot: 'Vista 2D de um conjunto de $\\mathbb R^3$', opcoes: [['corte', 'corte $z=c$'], ['sombra', 'sombra no plano $xy$']], valor: 'corte' });
       M.barra('zc', { rot: '$c$', cor: cor.n, min: -1, max: 1, valor: 0.3, nome: 'altura do corte', fmt: (t) => { const I = info(M.S); return CM.fmtC(I ? t * I.L : t, 2); } });
       M.barra('zoom', { rot: 'janela', cor: cor.m, min: 0.5, max: 2.5, valor: 1, nome: 'tamanho da janela' });
@@ -174,7 +205,7 @@
         const I = info(S); if (!I) return;
         janela(I);
         const C = I.C;
-        if (C.dim === 1) { G.eixos(['x', '']); reta(G, C, I.L, cor); return; }
+        if (C.dim === 1) { G.eixos(['x', '']); if (variosDe(C)) C.pecas.forEach((q, k) => reta(G, q.C, I.L, cor, PAL(cor)[k % 7])); else reta(G, C, I.L, cor); return; }
         if (C.dim === 2) { plano2(G, C, cor, { lim: P.limites() }); G.eixos(); return; }
         if (S.v2 === 'sombra') {
           const sb = sombraDe(I), b = hexRgb(cor.v);
@@ -195,8 +226,9 @@
       M.leituras('O conjunto', (S) => {
         const I = info(S); if (!I) return [];
         const C = I.C, r = [['está em', ['$\\mathbb R$', '$\\mathbb R^2$', '$\\mathbb R^3$'][C.dim - 1]]];
+        if (variosDe(C)) r.push(['feito de', C.pecas.length + ' conjuntos (a união)']);
         if (C.dim === 3) superficies(I);
-        return r.concat(veredictos(I, C.dim === 3 ? I.p3 : C.dim === 2 ? pecas2(C, [-I.L, I.L, -I.L, I.L], 0, 90) : null));
+        return r.concat(veredictos(I, C.dim === 3 ? I.p3 : C.dim === 2 ? pecas2(C, [-I.L, I.L, -I.L, I.L], 0, 90) : pecas1(C, I.L)));
       });
       M.texto((S) => { const I = info(S); return I ? legendaAtomos(I.C, cor) : ''; }, 'nota');
     },
@@ -210,7 +242,7 @@
       const P = M.plano({ janela: [-1.5, 1.5, -1.5, 1.5], nomeVista: 'Vista 2D', dica: 'Arrasta o ponto P' });
       const V = M.vista3d({ ext: 2.1, alvo: [0, 0, 0], yaw: -0.75, pitch: 0.5, nomeVista: 'Vista 3D' });
       M.S.p = [0.6, 0.02];
-      M.funcao('A', { rot: 'Conjunto $A=$', vars: CJ.VARS, valor: '0 < x^2+y^2 ≤ 1, y ≥ 0', ler: lerConj, exemplos: BIB, ajuda: false, dica: NOTA });
+      M.funcao('A', { rot: 'Conjunto $A=$', vars: CJ.VARS, valor: '0 < x^2+y^2 ≤ 1, y ≥ 0', ler: lerConj, exemplos: BIB, ajuda: false, dica: NOTA, teclas: TECLAS });
       M.escolha('ver', { rot: 'Mostrar', opcoes: [['conj', 'o conjunto'], ['int', 'interior'], ['fr', 'fronteira'], ['fecho', 'fecho']], valor: 'conj' });
       M.barra('eps', { rot: '$\\varepsilon$', cor: cor.n, min: 0.01, max: 0.6, valor: 0.2, nome: 'raio da bola' });
       M.barra('pz', { rot: '$P_3$ (em $\\mathbb R^3$)', cor: cor.m, min: -1, max: 1, valor: 0, nome: 'terceira coordenada de P' });
@@ -259,7 +291,7 @@
         return [['$P\\in A$?', c.em ? 'sim' : 'não'], ['com esta bola, $P$ parece', { int: 'interior', ext: 'exterior', fr: 'fronteiro' }[c.tipo], 'forte'],
           { int: 'A bola cabe toda dentro de $A$.', ext: 'A bola fica toda fora de $A$.', fr: 'A bola tem pontos de $A$ e pontos fora de $A$. Se isto acontecer para <b>todo</b> o $\\varepsilon$, $P\\in\\partial A$: diminui $\\varepsilon$ para confirmar.' }[c.tipo]];
       });
-      M.leituras('O conjunto', (S) => { const I = info(S); if (!I) return []; const C = I.C; if (C.dim === 3) superficies(I); return veredictos(I, C.dim === 3 ? I.p3 : C.dim === 2 ? pecas2(C, [-I.L, I.L, -I.L, I.L], 0, 90) : null); });
+      M.leituras('O conjunto', (S) => { const I = info(S); if (!I) return []; const C = I.C; if (C.dim === 3) superficies(I); return veredictos(I, C.dim === 3 ? I.p3 : C.dim === 2 ? pecas2(C, [-I.L, I.L, -I.L, I.L], 0, 90) : pecas1(C, I.L)); });
       M.legenda([[cor.v, 'interior'], [cor.r, 'fronteira'], [cor.m, 'exterior']]);
     },
   };
@@ -272,8 +304,8 @@
       const cor = M.cores();
       const P = M.plano({ janela: [-2, 2, -2, 2], nomeVista: 'Vista 2D' });
       const V = M.vista3d({ ext: 2.1, alvo: [0, 0, 0], yaw: -0.75, pitch: 0.5, nomeVista: 'Vista 3D' });
-      M.funcao('A', { rot: '$A=$', vars: CJ.VARS, valor: 'x^2+y^2 ≤ 1', ler: lerConj, exemplos: BIB.slice(1, 10), ajuda: false });
-      M.funcao('B', { rot: '$B=$', vars: CJ.VARS, valor: '(x-1)^2+y^2 < 1', ler: lerConj, exemplos: BIB.slice(1, 10), ajuda: false, dica: NOTA });
+      M.funcao('A', { rot: '$A=$', vars: CJ.VARS, valor: 'x^2+y^2 ≤ 1', ler: lerConj, exemplos: BIB.slice(1, 10), ajuda: false, teclas: TECLAS });
+      M.funcao('B', { rot: '$B=$', vars: CJ.VARS, valor: '(x-1)^2+y^2 < 1', ler: lerConj, exemplos: BIB.slice(1, 10), ajuda: false, dica: NOTA, teclas: TECLAS });
       M.escolha('op', { rot: 'Operação', opcoes: Object.keys(OPS).map((k) => [k, OPS[k][0]]), valor: 'inter' });
       M.barra('zoom', { rot: 'janela', cor: cor.m, min: 0.5, max: 2.5, valor: 1, nome: 'tamanho da janela' });
       let ck = null, R = null;
@@ -321,7 +353,7 @@
       const V = M.vista3d({ ext: 2.1, alvo: [0, 0, 0], yaw: -0.75, pitch: 0.5, nomeVista: 'Vista 3D' });
       const novo = () => { const [src, nome] = FAMILIAS[Math.floor(Math.random() * FAMILIAS.length)](); return { alvo: src, nomeAlvo: nome, resp: '', _viu: false }; };
       Object.assign(M.S, { alvo: 'x^2 ≤ y ≤ 2', nomeAlvo: 'entre uma parábola e uma reta', resp: '', _viu: false });
-      M.funcao('resp', { rot: 'As tuas desigualdades:', vars: CJ.VARS, valor: '', ler: lerConj, opcional: true, ajuda: false, dica: NOTA, exemplo: 'x^2 ≤ y, y ≤ 2' });
+      M.funcao('resp', { rot: 'As tuas desigualdades:', vars: CJ.VARS, valor: '', ler: lerConj, opcional: true, ajuda: false, dica: NOTA, exemplo: 'x^2 ≤ y, y ≤ 2', teclas: TECLAS });
       M.botoes([['Gerar outro', () => M.definir(novo())], ['Mostrar a resposta', () => M.definir({ _viu: true })]]);
       let ck = null, A = null, L = 2;
       const alvo = (S) => { if (S.alvo !== ck) { ck = S.alvo; A = CJ.ler(S.alvo); L = CJ.extensao(A).L * 1.15; P.janela([-L, L, -L, L]); } return A; };
