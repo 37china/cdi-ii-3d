@@ -132,7 +132,7 @@ Os testes pedem muitas vezes derivadas como $\frac{dx}{dz}$: $x$ e $y$ como fun�
 ## Conjuntos por ramos e teclas de símbolos (12/12/2026)
 
 - «Desenha o teu conjunto»: o botão «+ conjunto (∪)» ao lado da caixa abre linhas, uma por conjunto, como as funções por ramos da NumWorks. O conjunto desenhado é a união das linhas. Cada linha tem a sua cor no 2D, no 3D, na reta real e na legenda, e um × para a tirar; «Voltar a um só conjunto» junta tudo de novo. Os erros dizem em que linha estão («Conjunto 2: …»).
-- Exemplos novos feitos por peças: casinha (quadrado com telhado), gelado (cone com bola em cima) e intervalos na reta real.
+- Exemplos novos feitos por peças: casinha (quadrado com telhado), gelado (triângulo com meio disco em cima) e intervalos na reta real.
 - Barra de teclas por baixo das caixas de conjuntos (desenhar, topologia, operações, desafio): ≤ ≥ < > ≠ ∈ ou não [ ] × √ ² π θ ρ φ. A tecla escreve onde está o cursor da última caixa usada; √ abre `sqrt()` com o cursor lá dentro.
 - Aberto, fechado e compacto deixaram de enganar-se nas uniões e nos cantos: um bocado de fronteira só conta para o átomo de que o conjunto depende nesse ponto (no plano e no espaço). Exemplos: semidisco fechado ∪ retângulo semiaberto que o completa → fechado; semibola ∪ cilindro com $z<0$ → fechado.
 - Na reta real, aberto e fechado passaram a decidir-se pelos extremos dos intervalos e pelos pontos isolados, em vez de ficarem sem resposta numérica.
