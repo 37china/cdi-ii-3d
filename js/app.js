@@ -160,8 +160,8 @@
     };
     return {
       disponivel: () => ok,
-      superficies(src, L, n, depois) {
-        const k = src + '|' + L + '|' + n;
+      superficies(src, L, n, depois, par) {
+        const k = src + '|' + L + '|' + n + '|' + JSON.stringify(par || {});
         const c = cache.get(k);
         if (c) return c.erro ? null : c;
         if (!ok) return null;
@@ -170,7 +170,7 @@
         if (!w) novo();
         if (!w) return null;
         pend = { id: ++seq, k, depois };
-        w.postMessage({ id: pend.id, src, L, n });
+        w.postMessage({ id: pend.id, src, L, n, par: par || {} });
         return null;
       },
     };
@@ -346,14 +346,43 @@
       inp.setAttribute('aria-label', 'Escreve a função');
       inp.placeholder = o.exemplo || 'ex.: x^2 + y^2';
       let ultimo = null;
+      /* parâmetros (a, b, R…): uma barra por cada letra que não é variável; os valores ficam em M.S['par' + id] */
+      const parId = 'par' + id;
+      let parEl = null, parK = null, parRaf = 0;
+      const chave = () => JSON.stringify([M.S[id], o.parametros ? M.S[parId] : 0]);
+      const condTex = (c) => String(c || '').replace(/<=|≤/g, '\\le ').replace(/>=|≥/g, '\\ge ').replace(/,\s*/g, ',\\ ');
+      const desenharPar = (r) => {
+        if (!parEl) return;
+        const ps = (r && r.par) || [];
+        parEl.hidden = !ps.length;
+        if (!ps.length) { parEl.innerHTML = ''; parK = null; return; }
+        const k = JSON.stringify(ps.map((p) => [p.n, p.lo, p.hi])) + (r.parCond || '');
+        if (k !== parK) {
+          parK = k;
+          parEl.innerHTML = '<p class="fpart">' + (ps.length > 1 ? 'Parâmetros' : 'Parâmetro') + (r.parCond ? ' ' + tex('$(' + condTex(r.parCond) + ')$') : '') + '</p>' +
+            ps.map((p) => `<div class="fparl" data-n="${esc(p.n)}"><label>${tex('$' + p.n + '$')}</label><input type="range" min="${p.lo}" max="${p.hi}" step="0.05" aria-label="valor de ${esc(p.n)}"><input type="text" class="fpv" inputmode="decimal" spellcheck="false" aria-label="valor de ${esc(p.n)}"></div>`).join('') +
+            '<p class="fparav" hidden></p>';
+        }
+        ps.forEach((p) => {
+          const d = [...parEl.querySelectorAll('.fparl')].find((x) => x.dataset.n === p.n);
+          if (!d) return;
+          const rg = d.querySelector('input[type=range]'), tx = d.querySelector('.fpv');
+          if (document.activeElement !== rg) rg.value = p.v;
+          if (document.activeElement !== tx) tx.value = CM.fmtC(p.v, 2);
+        });
+        const av = parEl.querySelector('.fparav');
+        av.hidden = r.parOk !== false;
+        if (!av.hidden) av.innerHTML = tex('Com estes valores, $' + condTex(r.parCond) + '$ não se verifica: o conjunto pode não ser o do enunciado.');
+      };
       const compilar = (v, mostrar = true) => {
         if (o.opcional && typeof v === 'string' && !v.trim()) { M.F[id] = null; err.hidden = true; w.classList.remove('mal'); prev.innerHTML = '<span class="fvazio">(vazio)</span>'; return true; }
         try {
-          const r = o.ler ? o.ler(v) : CDI.compilar(v, o.vars, { componentes: o.componentes, condicao: o.condicao });
+          const r = o.ler ? o.ler(v, o.parametros ? M.S[parId] : undefined) : CDI.compilar(v, o.vars, { componentes: o.componentes, condicao: o.condicao });
           M.F[id] = r;
           err.hidden = true;
           w.classList.remove('mal');
           prev.innerHTML = tex('$' + (o.prefixo || '') + r.tex + '$');
+          desenharPar(r);
           return true;
         } catch (e) {
           if (mostrar) { err.textContent = e.message || 'Não percebi a expressão.'; err.hidden = false; w.classList.add('mal'); }
@@ -371,7 +400,7 @@
         clearTimeout(t);
         t = setTimeout(() => {
           const v = lerUI();
-          if (compilar(v)) { M.S[id] = v; ultimo = JSON.stringify(v); if (o.aoMudar) o.aoMudar(v); M.atualizar(); }
+          if (compilar(v)) { M.S[id] = v; ultimo = chave(); if (o.aoMudar) o.aoMudar(v); M.atualizar(); }
         }, 280);
       };
       const linhaRamo = (e = '', c = '') => {
@@ -435,6 +464,46 @@
       }
       /* teclas para os símbolos que não estão no teclado (≤, ≥, ≠, ∈, …): escrevem onde está o cursor */
       if (o.teclas) w.insertBefore(barraTeclas(o.teclas, w, inp), prev);
+      if (o.parametros) {
+        if (!M.S[parId] || typeof M.S[parId] !== 'object') M.S[parId] = {};
+        parEl = el('div', 'fpar'); parEl.hidden = true;
+        prev.after(parEl);
+        const refazer = () => { ultimo = chave(); if (compilar(lerUI())) M.atualizar(); };
+        parEl.addEventListener('input', (e) => {
+          e.stopPropagation();
+          const d = e.target.closest('.fparl'); if (!d) return;
+          const v = e.target.type === 'range' ? +e.target.value : parseFloat(String(e.target.value).replace(',', '.').replace('−', '-'));
+          if (!Number.isFinite(v)) return;
+          M.S[parId] = Object.assign({}, M.S[parId], { [d.dataset.n]: v });
+          if (e.target.type === 'range') { ultMexe = performance.now(); const tx = d.querySelector('.fpv'); tx.value = CM.fmtC(v, 2); }
+          if (!parRaf) parRaf = requestAnimationFrame(() => { parRaf = 0; refazer(); });
+        });
+        parEl.addEventListener('change', () => { ultMexe = 0; refazer(); });
+      }
+      /* colar de um PDF ou de LaTeX: converte para a escrita da app e diz que converteu (em todas as caixas) */
+      const colarF = o.colar === false ? null : o.colar || (window.CJ && CJ.colar);
+      if (colarF) {
+        const nota = el('p', 'fcolado'); nota.hidden = true;
+        prev.before(nota);
+        w.addEventListener('paste', (e) => {
+          const i = e.target;
+          if (!i.classList || !i.classList.contains('finp') || i.closest('.fpar')) return;
+          const t = (e.clipboardData || window.clipboardData).getData('text');
+          if (!t) return;
+          let c;
+          try { c = colarF(t); } catch (er) { return; }
+          if (c == null || c === t) return;
+          e.preventDefault();
+          const a = i.selectionStart != null ? i.selectionStart : i.value.length, z = i.selectionEnd != null ? i.selectionEnd : a;
+          i.value = i.value.slice(0, a) + c + i.value.slice(z);
+          try { i.setSelectionRange(a + c.length, a + c.length); } catch (er) { /* sem cursor */ }
+          if (o.parametros) M.S[parId] = {};
+          nota.hidden = false;
+          nota.textContent = 'Convertido do que colaste. Confirma a fórmula por baixo.';
+          i.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        w.addEventListener('input', (e) => { if (e.isTrusted && e.inputType && e.inputType !== 'insertFromPaste') nota.hidden = true; });
+      }
       if (o.ramos) {
         const b = el('button', 'btn fino', 'Definir por ramos'); b.type = 'button';
         b.addEventListener('click', () => { if (ramosEl.hidden) { ligarRamos({ r: [[inp.value, '(x;y)≠(0;0)']], z: '0' }); aoEscrever(); } else desligarRamos(); });
@@ -455,7 +524,7 @@
       if (o.ajuda !== false) w.appendChild(el('p', 'fajuda', 'Escreve como no caderno: <code>2x</code>, <code>xy</code>, <code>x^2</code> ou <code>x²</code>, <code>sen</code>/<code>sin</code>, <code>√</code> ou <code>sqrt</code>, <code>|x|</code>, <code>pi</code>, <code>e</code>, decimais com vírgula ou ponto' + (o.componentes > 1 ? ', componentes separadas por <code>;</code>' : '') + '.' + (!o.condicao && !o.ler && !(o.componentes > 1) ? ' Por ramos numa linha: <code>x^2 se x>0; -x senão</code>.' : '')));
       /* quando o valor muda de fora (passos, exemplos, link) */
       M.sync.push(() => {
-        const v = M.S[id], k = JSON.stringify(v);
+        const v = M.S[id], k = chave();
         if (k === ultimo) return;
         ultimo = k;
         if (v && typeof v === 'object' && Array.isArray(v.u)) {

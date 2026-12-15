@@ -5,7 +5,7 @@
   const N = (x, d = 3) => (fin(x) ? TX.n(x, d) : '\\text{—}');
   const PAL = (cor) => [cor.b, cor.u, cor.v, cor.n, cor.a, cor.ouro, cor.r];
   /* um conjunto, ou vários (a união), quando o valor é { u: [ … ] } */
-  const lerConj = (src) => { const C = src && typeof src === 'object' && Array.isArray(src.u) ? CJ.lerUniao(src.u) : CJ.ler(src); C.f = C.pert; return C; };
+  const lerConj = (src, par, o) => { const C = src && typeof src === 'object' && Array.isArray(src.u) ? CJ.lerUniao(src.u, par, o) : CJ.ler(src, par, o); C.f = C.pert; return C; };
   /* símbolos que não estão no teclado */
   const TECLAS = [['≤', '≤', 'menor ou igual'], ['≥', '≥', 'maior ou igual'], ['<', '<', 'menor'], ['>', '>', 'maior'], ['≠', '≠', 'diferente'], ['∈', ' ∈ ', 'pertence a'], ['ou', ' ou ', 'ou'], ['não', 'não ', 'não (complementar)'], ['[', '[', 'parêntese reto'], [']', ']', 'parêntese reto'], ['×', ' × ', 'produto cartesiano'], ['√', 'sqrt()', 'raiz quadrada'], ['²', '^2', 'ao quadrado'], ['π', 'pi', 'pi'], ['θ', 'θ', 'teta (polares)'], ['ρ', 'ρ', 'ró (cilíndricas)'], ['φ', 'φ', 'fi (esféricas)']];
   /* mais do que um conjunto: de que pedaço é cada átomo, e a cor de cada pedaço */
@@ -15,7 +15,7 @@
     ['$]0;1]$ ou $\\{2\\}$', 'x ∈ ]0;1] ou x = 2'],
     ['disco fechado', 'x^2+y^2 ≤ 1'], ['disco furado', '0 < x^2+y^2 ≤ 1'], ['meio disco', '{(x;y): x^2+y^2 ≤ 1, y > 0}'], ['coroa', '1 ≤ x^2+y^2 < 4'],
     ['entre parábola e reta', 'x^2 ≤ y ≤ x'], ['setor (polares)', 'r ≤ 1, 0 ≤ θ ≤ pi/3'], ['quadrado aberto', ']0;1[×]0;1['], ['$xy\\ge1$', 'xy ≥ 1'], ['curva $y=x^2$', 'y = x^2'],
-    ['bola', 'x^2+y^2+z^2 ≤ 1'], ['cone de gelado', 'x^2+y^2 ≤ z^2, x^2+y^2+z^2 ≤ 1, z ≥ 0'], ['tetraedro', 'x ≥ 0, y ≥ 0, z ≥ 0, x+y+z ≤ 1'],
+    ['bola', 'x^2+y^2+z^2 ≤ 1'], ['semiesfera de raio $a$', 'S = {(x;y;z) ∈ ℝ³ : z = sqrt(a^2 - x^2 - y^2)} (a > 0)'], ['cone de gelado', 'x^2+y^2 ≤ z^2, x^2+y^2+z^2 ≤ 1, z ≥ 0'], ['tetraedro', 'x ≥ 0, y ≥ 0, z ≥ 0, x+y+z ≤ 1'],
     ['parabolóide até $z=1$', 'x^2+y^2 ≤ z ≤ 1'], ['cilindro cortado', 'x^2+y^2 ≤ 1, 0 ≤ z ≤ 2-x'], ['bola furada', 'x^2+y^2+z^2 ≤ 1, x^2+y^2 ≥ 0,25'],
     ['entre parabolóides', 'x^2+y^2 ≤ z ≤ 2-x^2-y^2'], ['meio cilindro (cilíndricas)', 'ρ ≤ 1, 0 ≤ θ ≤ pi, 0 ≤ z ≤ 1'],
   ];
@@ -93,15 +93,18 @@
 
   /* ---------- tudo o que depende só do conjunto e da janela (com cache) ---------- */
   function conjunto(M, id, zoom = 'zoom') {
-    let ck = null, cv = null, ke = null, ev = null;
+    let ck = null, cv = null, ke = null, ev = null, kp = null;
     return (S) => {
-      const k = JSON.stringify([S[id], S[zoom]]);
+      const k = JSON.stringify([S[id], S[zoom], S['par' + id]]);
       if (k === ck && cv) return cv;
       const C = M.F[id];
       if (!C) return null;
       /* a extensão só depende do conjunto: mudar o zoom não a volta a calcular */
-      const kE = JSON.stringify(S[id]);
-      if (kE !== ke || !ev) { ev = CJ.extensao(C); ke = kE; }
+      /* a janela segue o texto; ao mexer num parâmetro fica parada (para se ver o conjunto crescer),
+         a não ser que o conjunto deixe de caber ou fique muito pequeno */
+      const kE = JSON.stringify(S[id]), kP = JSON.stringify(S['par' + id]);
+      if (kE !== ke || !ev) { ev = CJ.extensao(C); ke = kE; kp = kP; }
+      else if (kP !== kp) { kp = kP; const e2 = CJ.extensao(C); ev = e2.L > ev.L * 1.02 || e2.L < ev.L * 0.3 ? e2 : Object.assign(e2, { L: ev.L }); }
       const ext = ev, L = ext.L * (S[zoom] || 1);
       cv = { C, ext, L, s: 1.5 / L, p3: null, int3: null, comp: null, M };
       ck = k;
@@ -114,7 +117,7 @@
     if (I.p3 && (I.p3n || 32) >= n) return I.p3;
     const usaW = I.M && CDI.calc && CDI.calc.disponivel() && I.C.src;
     if (usaW) {
-      const r = CDI.calc.superficies(I.C.src, I.L, n, () => { if (!I.M._morto) I.M.atualizar(); });
+      const r = CDI.calc.superficies(I.C.src, I.L, n, () => { if (!I.M._morto) I.M.atualizar(); }, I.C.parV);
       if (r) { I.p3 = r.pecas; I.int3 = r.int3; I.p3n = n; return I.p3; }
       if (CDI.calc.disponivel()) { if (!I.p3) { I.p3 = CJ.fronteira3(I.C, I.L, 12); I.p3n = 12; I.int3 = CJ.intersecoes(I.C, I.p3); } return I.p3; }
     }
@@ -185,16 +188,16 @@
       const cor = M.cores();
       const P = M.plano({ janela: [-1.5, 1.5, -1.5, 1.5], nomeVista: 'Vista 2D' });
       const V = M.vista3d({ ext: 2.1, alvo: [0, 0, 0], yaw: -0.75, pitch: 0.5, nomeVista: 'Vista 3D' });
-      M.funcao('A', { rot: 'Conjunto $A=$', vars: CJ.VARS, valor: 'x^2+y^2 ≤ z^2, x^2+y^2+z^2 ≤ 1, z ≥ 0', ler: lerConj, exemplos: BIB.concat(PECAS), ajuda: false, dica: NOTA + ' Para juntar vários conjuntos (como numa função por ramos), usa «+ Juntar outro conjunto».', exemplo: 'x^2+y^2 ≤ 1, y > 0', pecas: true, teclas: TECLAS, corPeca: (k) => PAL(cor)[k % 7] });
+      M.funcao('A', { rot: 'Conjunto $A=$', vars: CJ.VARS, valor: 'x^2+y^2 ≤ z^2, x^2+y^2+z^2 ≤ 1, z ≥ 0', ler: lerConj, parametros: true, colar: CJ.colar, exemplos: BIB.concat(PECAS), ajuda: false, dica: NOTA + ' Para juntar vários conjuntos (como numa função por ramos), usa «+ Juntar outro conjunto».', exemplo: 'x^2+y^2 ≤ 1, y > 0', pecas: true, teclas: TECLAS, corPeca: (k) => PAL(cor)[k % 7] });
       M.escolha('v2', { rot: 'Vista 2D de um conjunto de $\\mathbb R^3$', opcoes: [['corte', 'corte $z=c$'], ['sombra', 'sombra no plano $xy$']], valor: 'corte' });
       M.barra('zc', { rot: '$c$', cor: cor.n, min: -1, max: 1, valor: 0.3, nome: 'altura do corte', fmt: (t) => { const I = info(M.S); return CM.fmtC(I ? t * I.L : t, 2); } });
       M.barra('zoom', { rot: 'janela', cor: cor.m, min: 0.5, max: 2.5, valor: 1, nome: 'tamanho da janela' });
       M.caixa('inter', { rot: 'Curvas onde as superfícies se cortam', valor: true });
       const info = conjunto(M, 'A');
       let kj = null, ks = null, sombra = null;
-      const janela = (I) => { const k = JSON.stringify([M.S.A, M.S.zoom]); if (k === kj) return; kj = k; P.opts.livre = I.C.dim === 1; P.janela(I.C.dim === 1 ? [-I.L, I.L, -0.6, 0.6] : [-I.L, I.L, -I.L, I.L]); };
+      const janela = (I) => { const k = JSON.stringify([M.S.A, M.S.zoom, M.S.parA]); if (k === kj) return; kj = k; P.opts.livre = I.C.dim === 1; P.janela(I.C.dim === 1 ? [-I.L, I.L, -0.6, 0.6] : [-I.L, I.L, -I.L, I.L]); };
       const sombraDe = (I) => {
-        const k = JSON.stringify([M.S.A, M.S.zoom]);
+        const k = JSON.stringify([M.S.A, M.S.zoom, M.S.parA]);
         if (k === ks) return sombra;
         const n = 90, nz = 36, L = I.L, h = (2 * L) / n, g = new Uint8Array((n + 1) * (n + 1));
         for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) for (let l = 0; l <= nz; l++) if (I.C.pert(-L + i * h, -L + j * h, -L + (2 * L * l) / nz)) { g[i * (n + 1) + j] = 1; break; }
@@ -242,7 +245,7 @@
       const P = M.plano({ janela: [-1.5, 1.5, -1.5, 1.5], nomeVista: 'Vista 2D', dica: 'Arrasta o ponto P' });
       const V = M.vista3d({ ext: 2.1, alvo: [0, 0, 0], yaw: -0.75, pitch: 0.5, nomeVista: 'Vista 3D' });
       M.S.p = [0.6, 0.02];
-      M.funcao('A', { rot: 'Conjunto $A=$', vars: CJ.VARS, valor: '0 < x^2+y^2 ≤ 1, y ≥ 0', ler: lerConj, exemplos: BIB, ajuda: false, dica: NOTA, teclas: TECLAS });
+      M.funcao('A', { rot: 'Conjunto $A=$', vars: CJ.VARS, valor: '0 < x^2+y^2 ≤ 1, y ≥ 0', ler: lerConj, parametros: true, colar: CJ.colar, exemplos: BIB, ajuda: false, dica: NOTA, teclas: TECLAS });
       M.escolha('ver', { rot: 'Mostrar', opcoes: [['conj', 'o conjunto'], ['int', 'interior'], ['fr', 'fronteira'], ['fecho', 'fecho']], valor: 'conj' });
       M.barra('eps', { rot: '$\\varepsilon$', cor: cor.n, min: 0.01, max: 0.6, valor: 0.2, nome: 'raio da bola' });
       M.barra('pz', { rot: '$P_3$ (em $\\mathbb R^3$)', cor: cor.m, min: -1, max: 1, valor: 0, nome: 'terceira coordenada de P' });
@@ -265,7 +268,7 @@
       };
       M.cena(P, (G, S) => {
         const I = info(S); if (!I) return;
-        const k = JSON.stringify([S.A, S.zoom]);
+        const k = JSON.stringify([S.A, S.zoom, S.parA]);
         if (k !== kj) { kj = k; P.opts.livre = I.C.dim === 1; P.janela(I.C.dim === 1 ? [-I.L, I.L, -0.6, 0.6] : [-I.L, I.L, -I.L, I.L]); }
         const C = I.C, zc = C.dim === 3 ? S.pz * I.L : 0;
         if (C.dim === 1) { G.eixos(['x', '']); reta(G, C, I.L, cor); }
@@ -304,17 +307,17 @@
       const cor = M.cores();
       const P = M.plano({ janela: [-2, 2, -2, 2], nomeVista: 'Vista 2D' });
       const V = M.vista3d({ ext: 2.1, alvo: [0, 0, 0], yaw: -0.75, pitch: 0.5, nomeVista: 'Vista 3D' });
-      M.funcao('A', { rot: '$A=$', vars: CJ.VARS, valor: 'x^2+y^2 ≤ 1', ler: lerConj, exemplos: BIB.slice(1, 10), ajuda: false, teclas: TECLAS });
-      M.funcao('B', { rot: '$B=$', vars: CJ.VARS, valor: '(x-1)^2+y^2 < 1', ler: lerConj, exemplos: BIB.slice(1, 10), ajuda: false, dica: NOTA, teclas: TECLAS });
+      M.funcao('A', { rot: '$A=$', vars: CJ.VARS, valor: 'x^2+y^2 ≤ 1', ler: lerConj, parametros: true, colar: CJ.colar, exemplos: BIB.slice(1, 10), ajuda: false, teclas: TECLAS });
+      M.funcao('B', { rot: '$B=$', vars: CJ.VARS, valor: '(x-1)^2+y^2 < 1', ler: lerConj, parametros: true, colar: CJ.colar, exemplos: BIB.slice(1, 10), ajuda: false, dica: NOTA, teclas: TECLAS });
       M.escolha('op', { rot: 'Operação', opcoes: Object.keys(OPS).map((k) => [k, OPS[k][0]]), valor: 'inter' });
       M.barra('zoom', { rot: 'janela', cor: cor.m, min: 0.5, max: 2.5, valor: 1, nome: 'tamanho da janela' });
       let ck = null, R = null;
       const res = (S) => {
-        const k = JSON.stringify([S.A, S.B, S.op]);
-        if (k !== ck) { ck = k; try { R = CJ.ler(OPS[S.op][1](M.F.A.txt, M.F.B.txt)); } catch (e) { R = null; } }
+        const k = JSON.stringify([S.A, S.B, S.op, S.parA, S.parB]);
+        if (k !== ck) { ck = k; try { R = CJ.ler(OPS[S.op][1](M.F.A.txt, M.F.B.txt), Object.assign({}, M.F.A.parV, M.F.B.parV), { dimMin: Math.max(M.F.A.dim, M.F.B.dim) }); } catch (e) { R = null; } }
         return R;
       };
-      const info = (() => { let kk = null, v = null, kkE = null, eL = 1, eC = null; return (S) => { const C = res(S); if (!C) return null; const k = JSON.stringify([S.A, S.B, S.op, S.zoom]); if (k !== kk) { kk = k; const kE = JSON.stringify([S.A, S.B, S.op]); if (kE !== kkE) { kkE = kE; const e1 = CJ.extensao(M.F.A), e2 = CJ.extensao(M.F.B); eL = Math.max(e1.L, e2.L); eC = CJ.extensao(C); } const L = eL * S.zoom; v = { C, ext: eC, L, s: 1.5 / L, p3: null, int3: null, comp: null }; P.janela([-L, L, -L, L]); } return v; }; })();
+      const info = (() => { let kk = null, v = null, kkE = null, eL = 1, eC = null; return (S) => { const C = res(S); if (!C) return null; const k = JSON.stringify([S.A, S.B, S.op, S.zoom, S.parA, S.parB]); if (k !== kk) { kk = k; const kE = JSON.stringify([S.A, S.B, S.op, S.parA, S.parB]); if (kE !== kkE) { kkE = kE; const e1 = CJ.extensao(M.F.A), e2 = CJ.extensao(M.F.B); eL = Math.max(e1.L, e2.L); eC = CJ.extensao(C); } const L = eL * S.zoom; v = { C, ext: eC, L, s: 1.5 / L, p3: null, int3: null, comp: null }; P.janela([-L, L, -L, L]); } return v; }; })();
       M.cena(P, (G, S) => {
         const I = info(S); if (!I) return;
         const A = M.F.A, B = M.F.B, zc = 0, ca = hexRgb(cor.b), cb = hexRgb(cor.u), cab = hexRgb(cor.n);
@@ -353,7 +356,7 @@
       const V = M.vista3d({ ext: 2.1, alvo: [0, 0, 0], yaw: -0.75, pitch: 0.5, nomeVista: 'Vista 3D' });
       const novo = () => { const [src, nome] = FAMILIAS[Math.floor(Math.random() * FAMILIAS.length)](); return { alvo: src, nomeAlvo: nome, resp: '', _viu: false }; };
       Object.assign(M.S, { alvo: 'x^2 ≤ y ≤ 2', nomeAlvo: 'entre uma parábola e uma reta', resp: '', _viu: false });
-      M.funcao('resp', { rot: 'As tuas desigualdades:', vars: CJ.VARS, valor: '', ler: lerConj, opcional: true, ajuda: false, dica: NOTA, exemplo: 'x^2 ≤ y, y ≤ 2', teclas: TECLAS });
+      M.funcao('resp', { rot: 'As tuas desigualdades:', vars: CJ.VARS, valor: '', ler: (v) => lerConj(v, null, { semPar: true }), colar: CJ.colar, opcional: true, ajuda: false, dica: NOTA, exemplo: 'x^2 ≤ y, y ≤ 2', teclas: TECLAS });
       M.botoes([['Gerar outro', () => M.definir(novo())], ['Mostrar a resposta', () => M.definir({ _viu: true })]]);
       let ck = null, A = null, L = 2;
       const alvo = (S) => { if (S.alvo !== ck) { ck = S.alvo; A = CJ.ler(S.alvo); L = CJ.extensao(A).L * 1.15; P.janela([-L, L, -L, L]); } return A; };

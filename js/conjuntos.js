@@ -56,11 +56,109 @@
     return ['a', 'b'].every((k) => continua(n[k])) && (n.args || []).every(continua) && (n.it || []).every(continua);
   }
 
-  function ler(src) {
-    const txt = normalizar(src);
-    const R = EX.ler(txt, VARS, { condicao: true });
+  /* ---------- parâmetros: «{…} (a > 0)», «S = {…}, com a, b > 0» ---------- */
+  /* separa o conjunto das condições sobre os parâmetros escritas depois da chaveta */
+  function separarPar(src) {
+    let s = String(src || '').trim().replace(/^[A-Za-z][A-Za-z0-9_']*\s*=\s*(?=\{)/, '');
+    let cond = '';
+    if (s[0] === '{') {
+      let d = 0, j = -1;
+      for (let i = 0; i < s.length; i++) { if (s[i] === '{') d++; else if (s[i] === '}') { d--; if (!d) { j = i; break; } } }
+      if (j > 0 && j < s.length - 1) { cond = s.slice(j + 1); s = s.slice(0, j + 1); }
+    }
+    cond = cond.trim().replace(/^[,;.]\s*/, '').replace(/^\(\s*([\s\S]*?)\s*\)\s*\.?$/, '$1').replace(/^(com|onde|para|em que|sendo)\s+/i, '').replace(/\.$/, '').trim();
+    return { corpo: s, cond };
+  }
+  /* «x, y ≥ 0» quer dizer «x ≥ 0, y ≥ 0»: um pedaço sem comparação recebe a do pedaço seguinte */
+  const CMP = /(≤|≥|<=|>=|≠|!=|<|>|=)/;
+  function distribuir(pecas) {
+    const out = [];
+    for (let i = 0; i < pecas.length; i++) {
+      const p = pecas[i].trim();
+      if (!p) continue;
+      if (!CMP.test(p) && /^[A-Za-zθφρ]$/.test(p)) {
+        let j = i + 1; while (j < pecas.length && !CMP.test(pecas[j]) && /^\s*[A-Za-zθφρ]\s*$/.test(pecas[j])) j++;
+        const m = j < pecas.length && /^\s*[A-Za-zθφρ]\s*((≤|≥|<=|>=|≠|!=|<|>|=)[\s\S]*)$/.exec(pecas[j]);
+        if (m) { out.push(p + ' ' + m[1].trim()); continue; }
+      }
+      out.push(p);
+    }
+    return out;
+  }
+  const num = (t) => { const v = Number(String(t).trim().replace(',', '.').replace(/^−/, '-')); return Number.isFinite(v) ? v : null; };
+  /* condições dos parâmetros → limites de cada um e relações entre eles */
+  function condPar(cond, nomes) {
+    const lim = {}, rel = [];
+    nomes.forEach((n) => { lim[n] = { lo: null, hi: null, loE: false, hiE: false }; });
+    if (!cond) return { lim, rel };
+    distribuir(cond.replace(/\s+e\s+/g, ',').split(/[,;]/)).forEach((p) => {
+      const partes = p.split(/\s*(≤|≥|<=|>=|<|>)\s*/);
+      for (let k = 0; k + 2 < partes.length; k += 2) {
+        let A = partes[k].trim(), o = partes[k + 1], B = partes[k + 2].trim();
+        if (o === '≥' || o === '>=' || o === '>') { [A, B] = [B, A]; o = o === '>' ? '<' : '≤'; } // fica A < B ou A ≤ B
+        const estrito = o === '<';
+        const vA = num(A), vB = num(B);
+        if (lim[A] && vB != null) { const L = lim[A]; if (L.hi == null || vB < L.hi) { L.hi = vB; L.hiE = estrito; } }
+        else if (lim[B] && vA != null) { const L = lim[B]; if (L.lo == null || vA > L.lo) { L.lo = vA; L.loE = estrito; } }
+        else if (lim[A] && lim[B]) rel.push({ a: A, b: B, estrito });
+      }
+    });
+    return { lim, rel };
+  }
+  /* valores iniciais: 1 se puder; com relações (a < b), 1, 2, 3 pela ordem em que aparecem */
+  function valoresPar(nomes, cond, dados) {
+    const { lim, rel } = condPar(cond, nomes);
+    const PASSO = 0.05;
+    /* a < b com a > 0 dá também b > 0 */
+    for (let k = 0; k < 3; k++) rel.forEach((r) => {
+      const A = lim[r.a], B = lim[r.b];
+      if (A.lo != null && (B.lo == null || B.lo < A.lo)) { B.lo = A.lo; B.loE = A.loE || r.estrito; }
+      if (B.hi != null && (A.hi == null || A.hi > B.hi)) { A.hi = B.hi; A.hiE = B.hiE || r.estrito; }
+    });
+    const info = nomes.map((n) => {
+      const L = lim[n];
+      const lo = L.lo != null ? L.lo + (L.loE ? PASSO : 0) : L.hi != null ? Math.min(-5, L.hi - 5) : -5;
+      const hi = L.hi != null ? L.hi - (L.hiE ? PASSO : 0) : Math.max(5, (L.lo != null ? L.lo : 0) + 5);
+      return { n, lo, hi };
+    });
+    const dentro = (v, I) => Math.min(I.hi, Math.max(I.lo, v));
+    const vals = {};
+    info.forEach((I) => { vals[I.n] = dentro(1, I); });
+    const okRel = (V) => rel.every((r) => (r.estrito ? V[r.a] < V[r.b] : V[r.a] <= V[r.b]));
+    if (!okRel(vals)) {
+      const ordem = [];
+      rel.forEach((r) => { [r.a, r.b].forEach((n) => { if (!ordem.includes(n)) ordem.push(n); }); });
+      const tenta = {}; Object.assign(tenta, vals);
+      ordem.forEach((n, k) => { tenta[n] = dentro(k + 1, info.find((I) => I.n === n)); });
+      if (okRel(tenta)) Object.assign(vals, tenta);
+    }
+    /* os valores escolhidos pelo aluno (barras) ganham aos iniciais */
+    info.forEach((I) => { const d = dados && dados[I.n]; if (Number.isFinite(d)) vals[I.n] = d; });
+    return { vals, info: info.map((I) => Object.assign(I, { v: vals[I.n] })), okRel: okRel(vals), rel };
+  }
+
+  /* dimensão declarada: «(x, y, z) ∈ ℝ³ : …» é um conjunto de ℝ³ mesmo que só use x e y */
+  function dimDeclarada(corpo) {
+    const m = /^\{?\s*\(\s*[xyz](\s*[;,]\s*[xyz]){0,2}\s*\)\s*(∈|\bem\b)/.exec(corpo);
+    const r = /(∈|\bem\b)\s*(ℝ|IR|R)\s*\^?\s*([123²³¹])/.exec(corpo);
+    const d1 = m ? m[0].split(/[;,]/).length : 0, d2 = r ? +String(r[3]).replace('²', '2').replace('³', '3').replace('¹', '1') : 0;
+    return Math.min(3, Math.max(d1, d2));
+  }
+
+  function ler(src, par, o = {}) {
+    const sp = separarPar(src);
+    const cond = [sp.cond, o.cond].filter(Boolean).join(', ');
+    const txt = normalizar(sp.corpo);
+    /* parâmetros: os valores das barras (par), os que já estão ativos (Laboratório livre) e, por fim, 1 */
+    const nomes = EX.livres(txt, VARS);
+    if (o.semPar && nomes.length) throw new Error(`«${nomes[0]}»: só posso usar as variáveis ${VARS.join(', ')}.`);
+    const ativos = EX.parAtivos();
+    const VP = valoresPar(nomes, cond, Object.assign({}, ativos, par || {}));
+    const R = EX.comPar(VP.vals, () => EX.ler(txt, VARS, { condicao: true }));
     const usa = R.usa;
-    const dim = usa.includes('z') || usa.includes('φ') ? 3 : usa.some((v) => ['y', 'r', 'ρ', 'θ'].includes(v)) ? 2 : 1;
+    if (!usa.length) throw new Error('A condição não usa x, y nem z. Se copiaste de um PDF, confirma o texto: as frações às vezes perdem-se (escreve-as com /).');
+    const dimU = usa.includes('z') || usa.includes('φ') ? 3 : usa.some((v) => ['y', 'r', 'ρ', 'θ'].includes(v)) ? 2 : 1;
+    const dim = Math.max(dimU, dimDeclarada(sp.corpo), o.dimMin || 1);
     const ast = expandir(R.ast);
     const atomos = [];
     let cont = true, fecha = true, abre = true;
@@ -69,7 +167,17 @@
       if (n.t === 'nao') { rec(n.a, !par); return; }
       n._i = atomos.length;
       const dif = { t: 'sub', a: n.a, b: n.b };
-      atomos.push({ o: n.o, d: EX.compilar(dif, VARS), tex: EX.tex(n), igual: n.o === '=' });
+      /* «z = g(x, y)», «x ≤ g(y, z)», …: a fronteira é um gráfico, desenhado como tal (sem dentes na orla) */
+      const sozinha = (A, B) => {
+        if (A.t !== 'var' || !'xyz'.includes(A.n)) return null;
+        /* o outro lado não pode depender da variável sozinha (z: nem de ρ, φ; x ou y: só das outras duas cartesianas) */
+        const permitidas = A.n === 'z' ? ['x', 'y', 'r', 'θ'] : A.n === 'x' ? ['y', 'z'] : ['x', 'z'];
+        const usa = (m, v) => !!m && typeof m === 'object' && ((m.t === 'var' && m.n === v) || Object.values(m).some((c) => (Array.isArray(c) ? c.some((q) => usa(q, v)) : c && typeof c === 'object' && usa(c, v))));
+        if (VARS.filter((v) => !permitidas.includes(v)).some((v) => usa(B, v))) return null;
+        return { v: A.n, g: EX.compilar(B, VARS) };
+      };
+      const gr = sozinha(n.a, n.b) || sozinha(n.b, n.a);
+      atomos.push({ o: n.o, d: EX.compilar(dif, VARS), tex: EX.tex(n), igual: n.o === '=', graf: gr });
       if (!continua(n.a) || !continua(n.b)) cont = false;
       const f = par ? ABRE[n.o] : FECHA[n.o], a = par ? FECHA[n.o] : ABRE[n.o];
       if (!f) fecha = false;
@@ -103,7 +211,14 @@
     };
     /* valor do átomo i (com o θ que melhor serve) */
     const atomo = (i, x, y, z) => { const v = atomos[i].d(...args(x, y, z, 0)); return v; };
-    return { src, txt, tex: R.tex, dim, atomos, pert, atomo, usa, garantido: cont ? (fecha && abre ? 'ambos' : fecha ? 'fechado' : abre ? 'aberto' : null) : null };
+    /* gráfico do átomo i: altura na direção da variável sozinha, em função das outras duas */
+    atomos.forEach((at) => {
+      if (!at.graf) return;
+      const { v, g } = at.graf;
+      at.graf.G = v === 'z' ? (p, q) => g(...args(p, q, 0, 0)) : v === 'y' ? (p, q) => g(...args(p, 0, q, 0)) : (p, q) => g(...args(0, p, q, 0));
+    });
+    const parV = VP.vals;
+    return { src, txt, tex: R.tex, dim, atomos, pert, atomo, usa, par: VP.info, parV, parOk: VP.okRel, parCond: cond, garantido: cont ? (fecha && abre ? 'ambos' : fecha ? 'fechado' : abre ? 'aberto' : null) : null };
   }
 
   /* ---------- tetraedros em marcha: superfície F = 0 em [-L;L]³ ---------- */
@@ -116,15 +231,42 @@
     const out = [];
     const P = new Array(8), W = new Array(8);
     const corta = (a, b) => { const t = W[a] / (W[a] - W[b]); return [P[a][0] + t * (P[b][0] - P[a][0]), P[a][1] + t * (P[b][1] - P[a][1]), P[a][2] + t * (P[b][2] - P[a][2])]; };
+    /* tetraedro com cantos fora do domínio de F (ex.: z = √(a² − x² − y²) fora do disco): cada canto sem valor
+       desliza na aresta até à borda do domínio; assim a superfície chega à orla sem dentes */
+    const tP = new Array(4), tW = new Array(4);
+    const cortaT = (a, b) => { const t = tW[a] / (tW[a] - tW[b]); return [tP[a][0] + t * (tP[b][0] - tP[a][0]), tP[a][1] + t * (tP[b][1] - tP[a][1]), tP[a][2] + t * (tP[b][2] - tP[a][2])]; };
+    const tetBorda = (t) => {
+      const bons = t.filter((c) => fin(W[c]));
+      if (!bons.length) return;
+      for (let u = 0; u < 4; u++) {
+        const c = t[u];
+        if (fin(W[c])) { tP[u] = P[c]; tW[u] = W[c]; continue; }
+        const f = P[bons[0]];
+        let lo = f, hi = P[c];
+        for (let it = 0; it < 12; it++) { const m = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2]; if (fin(F(m[0], m[1], m[2]))) lo = m; else hi = m; }
+        const v = F(lo[0], lo[1], lo[2]);
+        tP[u] = lo; tW[u] = fin(v) ? v : W[bons[0]];
+      }
+      const dentro = [0, 1, 2, 3].filter((u) => tW[u] < 0), fora = [0, 1, 2, 3].filter((u) => tW[u] >= 0);
+      if (dentro.length === 0 || dentro.length === 4) return;
+      if (dentro.length === 1 || dentro.length === 3) {
+        const [a] = dentro.length === 1 ? dentro : fora, outros = [0, 1, 2, 3].filter((u) => u !== a);
+        out.push(cortaT(a, outros[0]), cortaT(a, outros[1]), cortaT(a, outros[2]));
+      } else {
+        const [a, b] = dentro, [c, d] = fora;
+        const p1 = cortaT(a, c), p2 = cortaT(a, d), p3 = cortaT(b, d), p4 = cortaT(b, c);
+        out.push(p1, p2, p3, p1, p3, p4);
+      }
+    };
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) {
-      let ok = true, neg = 0;
+      let ok = true, neg = 0, nf = 0;
       for (let c = 0; c < 8; c++) {
         const q = CUBO[c], v = V[id(i + q[0], j + q[1], k + q[2])];
-        if (!fin(v)) { ok = false; break; }
         W[c] = v; P[c] = [-L + (i + q[0]) * h, -L + (j + q[1]) * h, -L + (k + q[2]) * h];
-        if (v < 0) neg++;
+        if (!fin(v)) ok = false; else { nf++; if (v < 0) neg++; }
       }
-      if (!ok || neg === 0 || neg === 8) continue;
+      if (!ok) { if (nf) for (const t of TETS) tetBorda(t); continue; }
+      if (neg === 0 || neg === 8) continue;
       for (const t of TETS) {
         const dentro = t.filter((c) => W[c] < 0), fora = t.filter((c) => W[c] >= 0);
         if (dentro.length === 0 || dentro.length === 4) continue;
@@ -142,10 +284,44 @@
   }
 
   /* pedaços da fronteira do conjunto em ℝ³: um por átomo, com incluído/excluído */
+  /* superfície «v = G(p, q)» numa grelha do plano das outras duas variáveis, cortada à caixa [−L; L]³;
+     nas células que saem do domínio de G (ou da caixa), a orla encontra-se por bissecção */
+  function grafo(G, v, L, n) {
+    const pos = (p, q, h) => (v === 'z' ? [p, q, h] : v === 'y' ? [p, h, q] : [h, p, q]);
+    const val = (p, q) => { const h = G(p, q); return fin(h) && Math.abs(h) <= L ? h : NaN; };
+    const N = Math.round(2.5 * n), H = (2 * L) / N, Z = new Float64Array((N + 1) * (N + 1));
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) Z[i * (N + 1) + j] = val(-L + i * H, -L + j * H);
+    const out = [];
+    const borda = (a, b) => { // a tem valor, b não
+      let lo = a, hi = b;
+      for (let it = 0; it < 14; it++) { const m = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2]; if (fin(val(m[0], m[1]))) lo = m; else hi = m; }
+      return pos(lo[0], lo[1], val(lo[0], lo[1]));
+    };
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const cs = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => ({ p: [-L + a * H, -L + b * H], h: Z[a * (N + 1) + b] }));
+      const ok = cs.map((c) => fin(c.h));
+      const nok = ok.filter(Boolean).length;
+      if (!nok) continue;
+      if (nok === 4) {
+        const P = cs.map((c) => pos(c.p[0], c.p[1], c.h));
+        out.push(P[0], P[1], P[2], P[0], P[2], P[3]);
+        continue;
+      }
+      const poli = [];
+      for (let k = 0; k < 4; k++) {
+        const a = cs[k], b = cs[(k + 1) % 4];
+        if (ok[k]) poli.push(pos(a.p[0], a.p[1], a.h));
+        if (ok[k] !== ok[(k + 1) % 4]) poli.push(ok[k] ? borda(a.p, b.p) : borda(b.p, a.p));
+      }
+      for (let k = 1; k + 1 < poli.length; k++) out.push(poli[0], poli[k], poli[k + 1]);
+    }
+    return out;
+  }
+
   function fronteira3(C, L, n = 34) {
     const pecas = [];
     C.atomos.forEach((at, i) => {
-      const tri = marchar((x, y, z) => C.atomo(i, x, y, z), L, n);
+      const tri = at.graf && at.graf.G ? grafo(at.graf.G, at.graf.v, L, n) : marchar((x, y, z) => C.atomo(i, x, y, z), L, n);
       const sim = [], nao = [];
       for (let t = 0; t < tri.length; t += 3) {
         const a = tri[t], b = tri[t + 1], c = tri[t + 2];
@@ -251,11 +427,16 @@
      Cada pedaço é lido à parte (para as cores e para os erros dizerem qual é) e depois junta-se tudo
      numa só fonte já normalizada, «(…) ou (…)», que também serve ao Worker. Os átomos ficam pela ordem
      dos pedaços: o pedaço k tem os átomos i0 … i0 + n − 1. */
-  function lerUniao(fontes) {
+  function lerUniao(fontes, par, o = {}) {
     const fs = (fontes || []).map((f) => String(f == null ? '' : f).trim()).filter(Boolean);
     if (!fs.length) throw new Error('Escreve pelo menos um conjunto.');
-    const sep = fs.map((f, k) => { try { return ler(f); } catch (e) { throw new Error(`Conjunto ${k + 1}: ${e.message || 'não percebi.'}`); } });
-    const C = fs.length === 1 ? sep[0] : ler(fs.map((f) => '(' + normalizar(f) + ')').join(' ou '));
+    const cond = fs.map((f) => separarPar(f).cond).filter(Boolean).join(', ');
+    const sep = fs.map((f, k) => { try { return ler(f, par, { cond, semPar: o.semPar }); } catch (e) { throw new Error(`Conjunto ${k + 1}: ${e.message || 'não percebi.'}`); } });
+    /* a fonte da união diz a dimensão e as condições dos parâmetros, para o Worker a ler igual */
+    const dimU = Math.max(...sep.map((P) => P.dim));
+    const decl = dimU === 3 ? '(x;y;z) ∈ ℝ³ : ' : dimU === 2 ? '(x;y) ∈ ℝ² : ' : '';
+    const fonte = '{' + decl + fs.map((f) => '(' + normalizar(separarPar(f).corpo) + ')').join(' ou ') + '}' + (cond ? ' (' + cond + ')' : '');
+    const C = fs.length === 1 ? sep[0] : ler(fonte, par, { semPar: o.semPar });
     let i0 = 0;
     C.pecas = sep.map((P, k) => { const r = { i0, n: P.atomos.length, src: fs[k], tex: P.tex, dim: P.dim, C: P }; i0 += P.atomos.length; return r; });
     if (i0 !== C.atomos.length) C.pecas = null;
@@ -265,5 +446,133 @@
     return C;
   }
 
-  window.CJ = { VARS, normalizar, ler, lerUniao, marchar, fronteira3, intersecoes, extensao, componentes, comparar, halton, FECHA };
+
+  /* ---------- colar de um PDF (enunciados) ou de LaTeX ----------
+     Copiado de um PDF, «S = {(x, y, z) ∈ ℝ³ : z = √(a² − x² − y²)} (a > 0)» chega como
+     «S = {(x, y, z) ∈ R3 : z = p a2 − x2 − y2} (a > 0)»: R3, expoentes soltos, a raiz como «√» ou «p» sem parênteses,
+     «6=» ou «̸=» no lugar de ≠, «x, y ≥ 0». Isto devolve a mesma coisa na escrita da app. */
+  const GREGO_TEX = { pi: 'π', theta: 'θ', vartheta: 'θ', varphi: 'φ', phi: 'φ', rho: 'ρ', lambda: 'λ', alpha: 'α', beta: 'β' };
+  function deLatex(s) {
+    let t = s.replace(/\$+/g, ' ').replace(/\\[{]/g, '⦃').replace(/\\[}]/g, '⦄');
+    for (let k = 0; k < 6; k++) t = t.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)');
+    for (let k = 0; k < 6; k++) t = t.replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)');
+    t = t.replace(/\\(left|right|big|Big|bigg|Bigg)\b\s*/g, '')
+      .replace(/\\mathbb\s*\{?\s*R\s*\}?|\\R\b/g, 'ℝ')
+      .replace(/\\(leqslant|leq|le)\b/g, '≤').replace(/\\(geqslant|geq|ge)\b/g, '≥').replace(/\\(neq|ne)\b/g, '≠')
+      .replace(/\\in\b/g, '∈').replace(/\\(cdot|times)\b/g, '*').replace(/\\(mid|vert)\b/g, '|').replace(/\\(Vert|\|)/g, '‖')
+      .replace(/\\operatorname\s*\{(\w+)\}/g, '$1').replace(/\\(sin|cos|tan|ln|log|exp|arctan|sinh|cosh|sen|tg)\b/g, '$1')
+      .replace(/\\(wedge|land)\b/g, ' e ').replace(/\\(vee|lor)\b/g, ' ou ')
+      .replace(/\\(pi|theta|vartheta|varphi|phi|rho|lambda|alpha|beta)\b/g, (m, g) => GREGO_TEX[g])
+      .replace(/\\(,|;|:|!|quad|qquad)/g, ' ').replace(/~/g, ' ')
+      .replace(/\^\s*\{([^{}]*)\}/g, (m, e) => (/^\s*-?\w\s*$/.test(e) ? '^' + e.trim() : '^(' + e + ')'))
+      .replace(/_\s*\{([^{}]*)\}/g, '$1').replace(/[{}]/g, ' ')
+      .replace(/\\[a-zA-Z]+/g, ' ');
+    return t.replace(/⦃/g, '{').replace(/⦄/g, '}');
+  }
+  /* parte em pedaços ao nível de cima (fora de parênteses, parêntesis retos e chavetas) */
+  function partirTopo(s, seps) {
+    const out = []; let d = 0, ini = 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d = Math.max(0, d - 1);
+      else if (!d && seps.includes(c)) { out.push(s.slice(ini, i)); ini = i + 1; }
+    }
+    out.push(s.slice(ini));
+    return out;
+  }
+  /* √ sem parênteses (o traço da raiz do PDF): apanha até ao fim desse lado (comparação, vírgula, fim) */
+  function raizes(s) {
+    let i = s.indexOf('√'), guarda = 0;
+    while (i >= 0 && guarda++ < 50) {
+      let j = i + 1; while (s[j] === ' ') j++;
+      if (s[j] === '(') {
+        /* √(…) já está bem se o parêntese fecha mesmo no fim do radicando; «√(x−1)2 + y» fica como está */
+        i = s.indexOf('√', i + 1); continue;
+      }
+      let d = 0, k = j;
+      for (; k < s.length; k++) {
+        const c = s[k];
+        if (c === '(' || c === '[') d++;
+        else if (c === ')' || c === ']') { if (!d) break; d--; }
+        else if (!d && /[,;:|}≤≥<>=≠]/.test(c)) break;
+        else if (!d && /^ (e|ou) /.test(s.slice(k, k + 4))) break;
+      }
+      const dentro = s.slice(j, k).trim();
+      if (!dentro) { i = s.indexOf('√', i + 1); continue; }
+      const fim = s.slice(k);
+      s = s.slice(0, i) + 'sqrt(' + dentro + ')' + (/^\s/.test(fim) || !fim ? '' : ' ') + fim;
+      i = s.indexOf('√');
+    }
+    return s;
+  }
+  /* uma expressão ou condição copiada de um PDF */
+  function exprPDF(s, semRaizP) {
+    let t = ' ' + s + ' ';
+    /* norma ‖(x, y)‖ */
+    t = t.replace(/(?:\|\||‖)\s*\(([^()]*)\)\s*(?:\|\||‖)/g, (m, c) => 'sqrt(' + c.split(/[,;]/).map((x) => (/^\s*[a-z]\s*$/.test(x) ? x.trim() + '^2' : '(' + x.trim() + ')^2')).join(' + ') + ')');
+    /* cos2 t = cos(t)², sen2 x = sen(x)² */
+    t = t.replace(/\b(sen|sin|cos|tg|tan|cotg|senh|sinh|cosh|sh|ch)\s?([2-9])\s*(\([^()]*\)|[a-zθφρ](?![a-z(]))/g, (m, f, e, a) => f + '(' + a.replace(/^\((.*)\)$/, '$1') + ')^' + e);
+    /* a raiz do PDF que chega como «p» */
+    if (!semRaizP) t = t.replace(/([\s=<>≤≥≠(,:;+\-*/])p\s+(?=[\w(√])/g, '$1√');
+    /* expoentes soltos: x2 → x^2, y 2 → y^2, (x − 1)2 → (x − 1)^2 */
+    t = t.replace(/([A-Za-zθφρπ)])\s?([2-9])(?![\d(^]|[.,]\d)(?=\s*([A-Za-z(]?))/g, (m, b, e, dep) => b + '^' + e + (dep && /[A-Za-z(]/.test(dep) ? ' ' : ''));
+    t = raizes(t);
+    /* intervalos: x ∈ [0, 1] → x ∈ [0; 1] */
+    t = t.replace(/∈\s*([\[\]])\s*([^\[\];,]+?)\s*,\s*([^\[\];,]+?)\s*([\[\]])/g, '∈ $1$2; $3$4');
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  function colar(texto) {
+    const orig = String(texto == null ? '' : texto);
+    let s = orig;
+    const latex = /\\[a-zA-Z{}]/.test(s);
+    if (latex) s = deLatex(s);
+    s = s.replace(/\r?\n/g, ' ').replace(/[     ]/g, ' ')
+      .replace(/[−–—]/g, '-').replace(/̸\s*=|=\s*̸/g, '≠').replace(/(^|[\s(])6=(?=\s|[\d(a-z-])/g, '$1≠')
+      .replace(/[≦⩽]/g, '≤').replace(/[≧⩾]/g, '≥').replace(/∣/g, '|').replace(/[ ]+/g, ' ').trim();
+    const deUmPDF = latex || /[−∈ℝ√̸]|\b(I?R)\s?[23]\b|\{\s*\(|[A-Za-z]\s?[2-9]\s*[-+=<>≤≥),]/.test(orig) || /(^|\s)6=/.test(orig);
+    if (!deUmPDF) return s;
+    /* ℝ², ℝ³ */
+    /* só depois de «∈» é que R2 é ℝ² (noutros sítios, R2 é R², como em «x² + y² ≤ R²») */
+    s = s.replace(/∈\s*(?:IR|R|ℝ)\s?\^?\s?([23²³])(?![\w])/g, (m, d) => '∈ ℝ' + (/[2²]/.test(d) ? '²' : '³')).replace(/∈\s*(?:IR|R)(?![\w²³])/g, '∈ ℝ');
+    /* nome: «S = {…}», «f (x, y) = …» */
+    let nome = '';
+    const mN = /^([A-Za-z][A-Za-z0-9_']*)\s*=\s*(?=\{)/.exec(s);
+    if (mN) { nome = mN[1]; s = s.slice(mN[0].length); }
+    s = s.replace(/^([A-Za-z])\s+\(/, '$1(');
+    if (s[0] !== '{') return (nome ? nome + ' = ' : '') + exprPDF(s);
+    /* {corpo} e o que vem depois (condições dos parâmetros) */
+    let d = 0, j = -1;
+    for (let i = 0; i < s.length; i++) { if (s[i] === '{') d++; else if (s[i] === '}') { d--; if (!d) { j = i; break; } } }
+    let corpo = j > 0 ? s.slice(1, j) : s.slice(1), depois = j > 0 ? s.slice(j + 1).trim() : '';
+    depois = depois.replace(/^[,;.]\s*/, '').replace(/\.$/, '').trim();
+    const nomesPar = (depois.match(/[A-Za-z]/g) || []);
+    const semRaizP = nomesPar.includes('p');
+    let cond = '';
+    if (depois) {
+      const c = exprPDF(depois.replace(/^\((.*)\)$/, '$1').replace(/^(com|onde|para|sendo)\s+/i, ''), true);
+      cond = c ? ' (' + distribuir(partirTopo(c, ',;')).join(', ') + ')' : '';
+    }
+    /* «(x, y, z) ∈ ℝ³ : …» ou «(tuplo com t) ∈ ℝ³ : a ≤ t ≤ b» (uma curva) */
+    const mD = /^\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*(?:∈\s*(ℝ[²³]?))?\s*[:|]\s*([\s\S]*)$/.exec(corpo);
+    if (mD) {
+      const comps = partirTopo(mD[1], ',;').map((c) => c.trim());
+      const resto = mD[3].replace(/\)\s*$/, (m) => ((mD[3].match(/\(/g) || []).length < (mD[3].match(/\)/g) || []).length ? '' : m)).trim();
+      if (comps.every((c) => /^[xyz]$/.test(c))) {
+        const decl = '(' + comps.join(';') + ') ∈ ' + (comps.length === 1 ? 'ℝ' : comps.length === 2 ? 'ℝ²' : 'ℝ³') + ' : ';
+        const conds = distribuir(partirTopo(exprPDF(resto, semRaizP), ',;')).join(', ');
+        return (nome ? nome + ' = ' : '') + '{' + decl + conds + '}' + cond;
+      }
+      /* curva: {(x(t), y(t), z(t)) : a ≤ t ≤ b} — só com um parâmetro (t, s, u ou θ) */
+      let dom = exprPDF(resto, semRaizP).replace(/\s+/g, ' ');
+      if (!/^\s*(t|s|u|θ)\s*∈|≤\s*(t|s|u|θ)\s*(≤|<)|<\s*(t|s|u|θ)\s*(≤|<)/.test(dom) || /,/.test(dom.replace(/\[[^\]]*\]/g, ''))) return orig.trim();
+      const cs = comps.map((c) => exprPDF(c, semRaizP));
+      const mI = /t\s*∈\s*([\[\]])\s*([^;]+);\s*([^\[\]]+)([\[\]])/.exec(dom);
+      if (/t\s*∈\s*ℝ(?![²³])/.test(dom) || !dom) dom = 't ∈ [-5; 5]';
+      else if (mI) dom = 't ∈ [' + mI[2].trim() + '; ' + mI[3].trim() + ']';
+      return (nome ? nome + ' = ' : '') + '(' + cs.join('; ') + '), ' + dom.replace(/^\s*,\s*/, '');
+    }
+    return (nome ? nome + ' = ' : '') + '{' + distribuir(partirTopo(exprPDF(corpo, semRaizP), ',;')).join(', ') + '}' + cond;
+  }
+
+  window.CJ = { VARS, normalizar, ler, lerUniao, separarPar, distribuir, colar, marchar, fronteira3, intersecoes, extensao, componentes, comparar, halton, FECHA };
 })();

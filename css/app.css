@@ -994,3 +994,30 @@ body.apres #corpo.lab.caderno{grid-template-columns:minmax(320px,380px) minmax(0
   .lv-chips{padding:0 10px 11px 12px}
   .lv-calcw{margin:0 10px 10px}
 }
+
+/* parâmetros (a, b, R…) e nota de «colado» nas caixas de fórmulas */
+.fpar{margin:8px 0 2px;padding:8px 10px;border-radius:12px;background:var(--soft);display:flex;flex-direction:column;gap:6px}
+.fpar[hidden]{display:none}
+.fpart{margin:0;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.fparl{display:grid;grid-template-columns:28px minmax(80px,1fr) 64px;gap:10px;align-items:center}
+.fparl label{font-size:15px;text-align:center}
+.fparl input[type=range]{width:100%}
+.fpar input[type=range]::-webkit-slider-runnable-track{background:var(--line)}
+.fpar input[type=range]::-moz-range-track{background:var(--line)}
+.fparl .fpv{min-height:30px;padding:0 6px;font:13px var(--mono);border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);text-align:right;width:100%}
+.fparav{margin:0;font-size:12.5px;color:var(--bad)}
+.fparav[hidden]{display:none}
+.fcolado{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
+.fcolado::before{content:'✓ ';color:var(--ok,#16a34a);font-weight:700}
+.fcolado[hidden]{display:none}
+/* Laboratório livre: parâmetros */
+.lv-obj.par{--c:var(--muted)}
+.lv-obj.par .lv-cor{visibility:hidden}
+.lv-slider{margin:2px 0 0;width:100%}
+.lv-slider[hidden]{display:none}
+.lv-slider::-webkit-slider-runnable-track{background:var(--line)}
+.lv-slider::-moz-range-track{background:var(--line)}
+.lv-addw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lv-addpar{border:1px dashed var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:3px 10px;font:600 12px var(--font);cursor:pointer}
+.lv-addpar:hover{background:var(--accent-soft,var(--soft))}
+.lv-info .lv-tipo{display:inline}

@@ -152,3 +152,19 @@ Os testes pedem muitas vezes derivadas como $\frac{dx}{dz}$: $x$ e $y$ como fun�
 - «Cónica ou quádrica» só aparece para conjuntos dados por uma só condição (com várias, a conta não se faz).
 - Modo Apresentar: lista estreita e desenho largo.
 - Verificação: testes de node certos; auditoria do Laboratório livre a 1440, 1366, 1024, 820 e 390 (e 1440 escuro) sem problemas; auditoria de todas as rotas a 1366 sem problemas; passeio pela app toda (2072 ecrãs) sem problemas; todas as contas do Laboratório livre sobre objetos normais e extremos sem erros.
+
+## Colar conjuntos dos enunciados e parâmetros (15/12/2026)
+
+- **Colar** (`CJ.colar`, em `js/conjuntos.js`): o que se cola numa caixa de fórmulas (todas as caixas `M.funcao` e as linhas do Laboratório livre) passa para a escrita da app quando vem de um PDF ou de LaTeX:
+  - `R3` → ℝ³ (só depois de ∈; noutros sítios `R2` é R²), `x2`, `y 2`, `(x − 1)2` → expoentes, `−` → `-`, `6=` e `̸=` → ≠;
+  - a raiz sem parênteses (`√a2 − x2 − y2` ou o `p` que os PDFs do LaTeX deixam) apanha até ao fim desse lado;
+  - `x, y ≥ 0` → `x ≥ 0, y ≥ 0`; `cos2 t` → `cos(t)^2`; `‖(x, y)‖` → raiz da soma dos quadrados; `x ∈ [0, 1]` → `[0; 1]`;
+  - `S = {(x, y, z) ∈ R3 : …} (a > 0)` fica `S = {(x;y;z) ∈ ℝ³ : …} (a > 0)`; `{(cos2 t, …) ∈ R3 : 0 ≤ t ≤ π}` vira curva `(cos(t)^2; …), 0 ≤ t ≤ π`;
+  - LaTeX: `\{ \}`, `\in`, `\mathbb{R}^3`, `\sqrt{}`, `\frac{}{}`, `\leq`, `\geq`, `\neq`, letras gregas.
+  - Testado com os 13 conjuntos dos 17 enunciados do NEEGI: 11 passam bem; as duas descrições paramétricas com dois parâmetros ficam como estão; um com frações perdidas na cópia dá a mensagem «as frações às vezes perdem-se».
+- **Dimensão declarada:** `{(x;y;z) ∈ ℝ³ : x^2+y^2 ≤ 1}` é um cilindro em ℝ³ (antes, por só usar x e y, era um disco).
+- **Parâmetros:** letras que não são variáveis (`a`, `b`, `R`, …) passam a ser parâmetros (`EX.PAR`, `EX.comPar`, `EX.livres`; nós `num` com `nome` ficam com a letra no TeX). As condições depois da chaveta, `(a > 0)`, `(0 < a < b)`, dão os limites e os valores iniciais (1, ou 1, 2, … quando há a < b).
+  - Conjuntos: uma barra por parâmetro por baixo da caixa (em `M.S.parA`, `parB`); ao mexer, a janela fica parada para se ver o conjunto crescer. O desafio continua a recusar letras desconhecidas (`semPar`).
+  - Laboratório livre: uma linha `a = 1` é um parâmetro com barra; colar um conjunto com `(a > 0)` cria a barra; uma linha que usa uma letra sem barra mostra «+ barra para a».
+  - O Worker recebe os valores dos parâmetros (`CDI.calc.superficies(…, par)`).
+- **Gráficos sem dentes:** um átomo da forma `z = g(x, y)` (ou `≤`, `x = g(y, z)`, …) é desenhado como gráfico numa grelha do plano, com a orla do domínio encontrada por bissecção, em vez dos tetraedros em marcha. A semiesfera `z = √(a² − x² − y²)` fica lisa até ao equador. Nos outros átomos, os cantos fora do domínio de F deslizam até à borda.

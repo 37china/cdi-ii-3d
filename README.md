@@ -22,7 +22,7 @@ App de Cálculo Diferencial e Integral II (IST) que parte das definições: em c
 | 11 | Campos vetoriais gradientes de campos escalares | campos fechados, potencial, vórtice |
 | + | Superfícies em ℝ³ (extra) | esfera parametrizada, gráfico, área |
 
-Em **Explorar** há o **Laboratório livre** e **Conjuntos**. Em Conjuntos escreves um conjunto de ℝ, ℝ² ou ℝ³ como no caderno e a app desenha-o (fronteira incluída a cheio, não incluída a tracejado, uma cor por condição), com cortes, sombra no plano xy, interior, fronteira e fecho, união, interseção e complementar, limites de integração verificados (a app só mostra os dela depois de tentares) e desafios.
+Em **Explorar** há o **Laboratório livre** e **Conjuntos**. Podes colar conjuntos copiados dos enunciados (PDF ou LaTeX), como `S = {(x, y, z) ∈ R3 : z = √(a² − x² − y²)} (a > 0)`: a app converte a escrita e cria uma barra para cada parâmetro. Em Conjuntos escreves um conjunto de ℝ, ℝ² ou ℝ³ como no caderno e a app desenha-o (fronteira incluída a cheio, não incluída a tracejado, uma cor por condição), com cortes, sombra no plano xy, interior, fronteira e fecho, união, interseção e complementar, limites de integração verificados (a app só mostra os dela depois de tentares) e desafios.
 
 ## Ferramentas
 

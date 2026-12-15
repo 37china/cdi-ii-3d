@@ -12,6 +12,9 @@
   const TEXV = { 'θ': '\\theta', 'φ': '\\varphi', 'ρ': '\\rho', 'λ': '\\lambda', 'π': '\\pi' };
   const SUP = { '²': '^2', '³': '^3', '⁴': '^4', '¹': '^1', '⁰': '^0', '⁵': '^5' };
   class Erro extends Error {}
+  /* parâmetros (a, b, R, …): letras que não são variáveis e valem um número dado por uma barra.
+     Ficam no TeX com o nome e nas contas com o valor (ver comPar e livres). */
+  let PAR = {};
 
   /* ---------- tokens ---------- */
   function tokens(src, vars) {
@@ -57,6 +60,7 @@
     if (lw === 'pi' || w === 'π') return [{ k: 'const', v: 'pi' }];
     if (GREGO[lw] && vars.includes(GREGO[lw])) return [{ k: 'var', v: GREGO[lw] }];
     if (vars.includes(w)) return [{ k: 'var', v: w }];
+    if (w.length === 1 && PAR[w] != null) return [{ k: 'num', v: PAR[w], nome: w }];
     /* partir: maior prefixo conhecido primeiro (sen, cos, …), senão letra a letra */
     const out = [];
     let r = w;
@@ -74,6 +78,7 @@
       if (c === 'e' && !vars.includes('e')) out.push({ k: 'const', v: 'e' });
       else if (c === 'π') out.push({ k: 'const', v: 'pi' });
       else if (vars.includes(c)) out.push({ k: 'var', v: c });
+      else if (PAR[c] != null) out.push({ k: 'num', v: PAR[c], nome: c });
       else throw new Erro(`«${w}»: só posso usar as variáveis ${vars.join(', ')}.`);
       r = r.slice(1);
     }
@@ -125,7 +130,7 @@
     function primario() {
       const t = ver();
       if (!t) throw new Erro('A expressão acaba a meio.');
-      if (t.k === 'num') { p++; return { t: 'num', v: t.v }; }
+      if (t.k === 'num') { p++; return t.nome ? { t: 'num', v: t.v, nome: t.nome } : { t: 'num', v: t.v }; }
       if (t.k === 'var') { p++; return { t: 'var', n: t.v }; }
       if (t.k === 'const') { p++; return { t: 'const', n: t.v }; }
       if (t.k === '|') { p++; dentroAbs++; const a = soma(); dentroAbs--; comer('|'); return { t: 'fn', f: 'abs', args: [a] }; }
@@ -151,7 +156,7 @@
       }
       throw new Erro(`Não esperava «${t.v || t.k}» aqui.`);
     }
-    function potenciaSimples() { const t = ver(); if (t && t.k === 'num') { p++; return { t: 'num', v: t.v }; } return primario(); }
+    function potenciaSimples() { const t = ver(); if (t && t.k === 'num') { p++; return t.nome ? { t: 'num', v: t.v, nome: t.nome } : { t: 'num', v: t.v }; } return primario(); }
     /* «sen 2x» = sen(2x); «sen x cos y» = sen(x)·cos(y) */
     function argSemParentesis() {
       let a = potencia();
@@ -223,7 +228,7 @@
     const pr = PREC[n.t];
     let s;
     switch (n.t) {
-      case 'num': s = numTex(n.v); break;
+      case 'num': s = n.nome ? TEXV[n.nome] || n.nome : numTex(n.v); break;
       case 'var': s = TEXV[n.n] || n.n; break;
       case 'const': s = n.n === 'pi' ? '\\pi' : 'e'; break;
       case 'add': s = tex(n.a, 3) + '+' + tex(n.b, 3); break;
@@ -231,7 +236,7 @@
       case 'neg': s = '-' + tex(n.a, 4.5); break;
       case 'mul': {
         const A = n.a.t === 'neg' ? par(tex(n.a)) : tex(n.a, 4), B = n.b.t === 'neg' ? par(tex(n.b)) : tex(n.b, 4);
-        const pontos = /[0-9}]$/.test(A) && /^[0-9]/.test(B) || (n.b.t === 'num');
+        const pontos = /[0-9}]$/.test(A) && /^[0-9]/.test(B) || (n.b.t === 'num' && !n.b.nome);
         s = A + (pontos ? '\\cdot ' : n.b.t === 'fn' || n.a.t === 'fn' || /\\[a-zA-Z]+$/.test(A) ? '\\,' : '') + B;
         if (n.b.t === 'num' && n.a.t !== 'num') s = tex(n.b, 4) + tex(n.a, 4);
         break;
@@ -429,7 +434,26 @@ const argTex = (a) => (['var', 'num', 'const'].includes(a.t) || (a.t === 'mul' &
     return { f, tex: R.length ? '\\begin{cases}' + linhas.join('\\\\') + '\\end{cases}' : Z.tex, R, Z, ast: R.length ? null : Z.ast, usa, n: Z ? Z.n : R[0].e.n };
   }
 
-  const API = { ler, ramos, analisar, compilar, tex, converter, simp, Erro, SIST };
+  /* corre fn com os parâmetros dados (somados aos que já estavam ativos) */
+  function comPar(par, fn) {
+    const antes = PAR;
+    PAR = Object.assign({}, antes, par || {});
+    try { return fn(); } finally { PAR = antes; }
+  }
+  const parAtivos = () => Object.assign({}, PAR);
+  /* letras que o texto usa e que não são variáveis nem nomes conhecidos: os parâmetros (por ordem de aparecimento) */
+  const LETRAS = 'abcdfghijklmnopqrstuvwABCDEFGHIJKLMNOPQRSTUVWXYZλ'.split('');
+  function livres(src, vars) {
+    const limpo = String(src || '').replace(/\b(senão|senao|se|caso|contrário|contrario|para|com|onde|em)\b/gi, ' ; ');
+    try {
+      const vv = vars.concat(LETRAS.filter((c) => !vars.includes(c)));
+      const out = [];
+      tokens(limpo, vv).forEach((t) => { if (t.k === 'var' && !vars.includes(t.v) && !out.includes(t.v)) out.push(t.v); });
+      return out;
+    } catch (e) { return []; }
+  }
+
+  const API = { ler, ramos, analisar, compilar, tex, converter, simp, Erro, SIST, comPar, parAtivos, livres };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else raiz.EX = API;
 })(typeof window !== 'undefined' ? window : globalThis);

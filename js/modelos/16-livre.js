@@ -24,7 +24,7 @@
   const fechaNoFim = (s) => { if (s[0] !== '(') return false; let n = 0; for (let i = 0; i < s.length; i++) { if (s[i] === '(') n++; if (s[i] === ')') { n--; if (n === 0) return i === s.length - 1; } } return false; };
   const valor = (txt) => { const r = CDI.compilar(String(txt), []); return r.f(); };
   const POLAR = ['x', 'y', 'z', 't', 'r', 'ρ', 'θ', 'φ'];
-  const TIPOS = { f1: 'função de $x$', f2: 'função de $x$ e $y$', conj: 'conjunto', curva: 'curva', ponto: 'ponto', campo: 'campo vetorial' };
+  const TIPOS = { f1: 'função de $x$', f2: 'função de $x$ e $y$', conj: 'conjunto', curva: 'curva', ponto: 'ponto', campo: 'campo vetorial', par: 'parâmetro' };
 
   function compilarComps(partes, vars) { return partes.map((p) => CDI.compilar(p, vars)); }
   function lerObjeto(src) {
@@ -144,6 +144,7 @@
     ['Função de $x$ e $y$', 'f(x,y) = x^2 - y^2'],
     ['Gráfico de uma função de $x$', 'y = sen(x)'],
     ['Conjunto', 'x^2+y^2 ≤ 1, y ≥ 0'],
+    ['Com parâmetro', 'S = {(x;y;z) ∈ ℝ³ : z = sqrt(a^2 - x^2 - y^2)} (a > 0)'],
     ['Superfície (quádrica)', 'x^2+y^2-z^2 = 1'],
     ['Curva', '(cos t; sen t; t/4), t ∈ [0; 4pi]'],
     ['Ponto', 'P = (1; 1)'],
@@ -176,17 +177,54 @@
       M.caderno = { titulo: 'Objetos' };
 
       /* cache: texto → objeto lido */
+      /* parâmetros: uma linha «a = 1» é uma barra; as outras linhas podem usar a letra a */
+      const PAR_RE = /^\s*([A-Za-zλ])\s*=\s*(-?\d+(?:[.,]\d+)?)\s*$/;
+      const NAO_PAR = ['x', 'y', 'z', 't', 'r', 'e'];
+      const parDe = (t) => { const m = PAR_RE.exec(t || ''); return m && !NAO_PAR.includes(m[1]) ? { n: m[1], v: parseFloat(m[2].replace(',', '.')) } : null; };
+      let parMapa = {}, parK = '{}';
+      const atualizarPar = () => { const m = {}; M.S.obj.forEach((o) => { const p = parDe(o.t); if (p && !(p.n in m)) m[p.n] = p.v; }); parMapa = m; parK = JSON.stringify(m); };
       const lidos = new Map();
-      const ler = (t) => { if (!lidos.has(t)) { if (lidos.size > 200) lidos.clear(); lidos.set(t, lerObjeto(t)); } return lidos.get(t); };
+      const ler = (t) => {
+        atualizarPar();
+        const p = parDe(t);
+        if (p) return { tipo: 'par', nome: p.n, v: p.v, tex: (p.n === 'λ' ? '\\lambda' : p.n) + '=' + String(+p.v.toFixed(4)).replace('.', '{,}') };
+        const k = t + '\u0001' + parK;
+        if (!lidos.has(k)) { if (lidos.size > 200) lidos.clear(); lidos.set(k, EX.comPar(parMapa, () => lerObjeto(t))); }
+        return lidos.get(k);
+      };
       const objs = () => M.S.obj.map((o, i) => Object.assign({ i, o, cor: corDe(o), vis: !!o.v }, ler(o.t)));
+      /* letras que a linha usa e que ainda não têm barra */
+      const VARS_L = ['x', 'y', 'z', 't', 'r', 'ρ', 'θ', 'φ'];
+      const semBarra = (t) => {
+        if (parDe(t)) return [];
+        let r = String(t || '').replace(/^\s*[A-Za-z][A-Za-z0-9_']*\s*(\([^)]*\))?\s*[:=]\s*(?=\S)/, '');
+        try { r = /^\{/.test(r) ? CJ.normalizar(CJ.separarPar(r).corpo) : r.replace(/,\s*(t\s*∈.*|[^,]*≤\s*t\s*≤.*)$/, ''); } catch (e) { return []; }
+        return EX.livres(r.replace(/∈|ℝ[²³]?/g, ' '), VARS_L).filter((c) => !(c in parMapa));
+      };
+      /* valor inicial e limites de uma barra: das condições que um conjunto escreve depois da chaveta, «(a > 0)» */
+      const limitesPar = (n) => {
+        for (const O of objs()) if (O.tipo === 'conj' && O.C && O.C.par) { const q = O.C.par.find((x) => x.n === n); if (q && O.C.parCond) return q; }
+        return null;
+      };
+      const inserir = (pos, t) => {
+        M.S.obj.splice(pos, 0, { t, c: 6, v: 1 });
+        if (M.S.sel >= pos) M.S.sel++;
+        if (M.S.alvo >= pos) M.S.alvo++;
+        if (aberta >= pos) aberta++;
+        calcBox.remove();
+        lista.innerHTML = '';
+      };
+      const novaBarra = (n, pos) => { const q = limitesPar(n); inserir(pos, n + ' = ' + CM.fmtC(q ? q.v : 1, 2)); };
       const rot = (O, i) => (O.nome ? (/[a-zA-Z]/.test(O.nome) ? O.nome.replace(/^([A-Za-z])(\d+)/, '$1_$2') : O.nome) : String.fromCharCode(97 + (i % 26)) + "'");
       /* a fórmula tal como a app a leu, em TeX */
       const formula = (O) => {
         if (!O || O.tipo === 'vazio' || O.tipo === 'erro' || !O.tex) return '';
         const nm = O.nome ? rot(O, O.i).replace(/;/g, ';\\,') + '=' : '';
         if (O.tipo === 'curva') return nm + O.tex + ',\\ t\\in[' + EXs(O.a) + ';\\,' + EXs(O.b) + ']';
-        if (O.tipo === 'conj' && O.nome) return nm + '\\{\\,' + O.tex + '\\,\\}';
-        return nm + O.tex;
+        if (O.tipo === 'par') return O.tex;
+        const cond = O.tipo === 'conj' && O.C && O.C.parCond ? '\\ \\ (' + O.C.parCond.replace(/<=|≤/g, '\\le ').replace(/>=|≥/g, '\\ge ') + ')' : '';
+        if (O.tipo === 'conj' && O.nome) return nm + '\\{' + (O.dim === 3 ? '(x;y;z)\\in\\mathbb R^3:\\ ' : O.dim === 2 ? '(x;y)\\in\\mathbb R^2:\\ ' : '') + O.tex + '\\}' + cond;
+        return nm + O.tex + cond;
       };
       const tipoTxt = (O) => {
         let t = TIPOS[O.tipo];
@@ -200,6 +238,33 @@
       lista.className = 'lv-lista';
       M.ctl.appendChild(lista);
       let aberta = M.S.sel || 0; // a linha que se está a editar (só interface, não vai para o estado)
+      /* «+ barra para a»: cria a linha «a = 1» por cima da linha que a usa */
+      lista.addEventListener('click', (e) => {
+        const b = e.target.closest('.lv-addpar'); if (!b) return;
+        const d = b.closest('.lv-obj'); if (!d) return;
+        novaBarra(b.dataset.n, +d.dataset.i);
+        M.atualizar();
+      });
+      /* colar de um PDF ou de LaTeX: converte; se o conjunto traz «(a > 0)», cria as barras que faltam */
+      lista.addEventListener('paste', (e) => {
+        const inp = e.target;
+        if (!inp.classList || !inp.classList.contains('lv-in')) return;
+        const t = (e.clipboardData || window.clipboardData).getData('text');
+        if (!t) return;
+        let c;
+        try { c = CJ.colar(t); } catch (er) { return; }
+        if (c == null || c === t) return;
+        e.preventDefault();
+        const i = +inp.closest('.lv-obj').dataset.i;
+        const a = inp.selectionStart != null ? inp.selectionStart : inp.value.length, z = inp.selectionEnd != null ? inp.selectionEnd : a;
+        inp.value = inp.value.slice(0, a) + c + inp.value.slice(z);
+        clearTimeout(tEsc);
+        M.S.obj[i].t = inp.value;
+        const faltam = semBarra(inp.value);
+        faltam.forEach((n, k) => novaBarra(n, i + k));
+        M.atualizar();
+        if (faltam.length) abrir(i + faltam.length, false);
+      });
       const mais = document.createElement('div');
       mais.className = 'lv-mais';
       mais.innerHTML = '<button type="button" class="btn lv-novo"><span aria-hidden="true">+</span> Novo objeto</button>' +
@@ -265,7 +330,7 @@
         d.dataset.i = i;
         d.innerHTML = '<div class="lv-linha"><button type="button" class="lv-cor" aria-label="Mostrar ou esconder (Shift: mudar a cor)"></button>' +
           '<div class="lv-corpo"><input class="finp lv-in" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="escreve aqui: f(x,y) = …, x^2+y^2 ≤ 1, (cos t; sen t)…" aria-label="Objeto ' + (i + 1) + '">' +
-          '<div class="lv-ver" role="button" aria-label="Editar o objeto ' + (i + 1) + '"></div><div class="lv-info"></div></div>' +
+          '<div class="lv-ver" role="button" aria-label="Editar o objeto ' + (i + 1) + '"></div><div class="lv-info"></div><input type="range" class="lv-slider" step="0.05" hidden aria-label="valor do parâmetro"></div>' +
           '<button type="button" class="lv-x" aria-label="Apagar este objeto">✕</button></div>' +
           '<div class="lv-chips" role="group" aria-label="Contas com este objeto" hidden></div>';
         const inp = d.querySelector('.lv-in');
@@ -277,7 +342,15 @@
           if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); abrir(i - 1, true); }
         });
         const ver = d.querySelector('.lv-ver');
-        const abreEsta = (e) => { if (e.target.closest('.lv-cor, .lv-x, .lv-chips, .lv-calcw, .lv-in')) return; if (aberta !== i) abrir(i, true); };
+        /* barra de um parâmetro: escreve «a = 1,25» na própria linha */
+        const sl = d.querySelector('.lv-slider');
+        let slRaf = 0;
+        sl.addEventListener('input', () => {
+          const p = parDe(M.S.obj[i].t); if (!p) return;
+          M.S.obj[i].t = p.n + ' = ' + CM.fmtC(+sl.value, 2);
+          if (!slRaf) slRaf = requestAnimationFrame(() => { slRaf = 0; M.atualizar(); });
+        });
+        const abreEsta = (e) => { if (e.target.closest('.lv-cor, .lv-x, .lv-chips, .lv-calcw, .lv-in, .lv-slider, .lv-addpar')) return; if (aberta !== i) abrir(i, true); };
         d.querySelector('.lv-linha').addEventListener('click', abreEsta);
         ver.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(i, true); } });
         d.querySelector('.lv-cor').onclick = (e) => { if (e.shiftKey) M.S.obj[i].c = ((M.S.obj[i].c || 0) + 1) % PAL.length; else M.S.obj[i].v = M.S.obj[i].v ? 0 : 1; M.atualizar(); };
@@ -321,7 +394,19 @@
           const hv = f ? tex('$' + f + '$') : O.tipo === 'vazio' ? '<span class="lv-vazio">vazio · toca para escrever</span>' : '<code>' + esc(o.t) + '</code>';
           const ver = d.querySelector('.lv-ver');
           if (ver._h !== hv) { ver.innerHTML = hv; ver._h = hv; }
-          const hi = O.tipo === 'erro' ? '<span class="ferr">' + tex(O.msg) + '</span>' : O.tipo === 'vazio' ? '' : '<span class="lv-tipo">' + tex(tipoTxt(O)) + '</span>';
+          const falta = O.tipo === 'vazio' ? [] : semBarra(o.t);
+          const botoes = falta.map((n) => `<button type="button" class="lv-addpar" data-n="${esc(n)}">+ barra para ${esc(n)}</button>`).join('');
+          const hi = (O.tipo === 'erro' ? '<span class="ferr">' + tex(O.msg) + '</span>' : O.tipo === 'vazio' ? '' : '<span class="lv-tipo">' + tex(tipoTxt(O)) + (falta.length && O.tipo !== 'erro' ? ' · ' + falta.map((n) => '$' + n + '=1$').join(', ') + ' por agora' : '') + '</span>') + (botoes ? '<span class="lv-addw">' + botoes + '</span>' : '');
+          d.classList.toggle('par', O.tipo === 'par');
+          const sl = d.querySelector('.lv-slider');
+          sl.hidden = O.tipo !== 'par';
+          if (O.tipo === 'par' && document.activeElement !== sl) {
+            const q = limitesPar(O.nome);
+            const lo = Math.min(q ? q.lo : -5, O.v), hi2 = Math.max(q ? q.hi : 5, O.v);
+            if (+sl.min !== lo) sl.min = lo;
+            if (+sl.max !== hi2) sl.max = hi2;
+            sl.value = O.v;
+          }
           const di = d.querySelector('.lv-info');
           if (di._h !== hi) { di.innerHTML = hi; di._h = hi; }
           /* botões das contas que fazem sentido para este objeto */
@@ -638,12 +723,12 @@
       /* ---------- conjuntos em ℝ³: superfícies com cache ---------- */
       const sup3 = new Map();
       const superficies = (O, L) => {
-        const k = O.C.src + '|' + L, n = CDI.aMexer && CDI.aMexer() ? 16 : 30;
+        const k = O.C.src + '|' + L + '|' + JSON.stringify(O.C.parV || {}), n = CDI.aMexer && CDI.aMexer() ? 16 : 30;
         const v = sup3.get(k);
         if (v && v.n >= n) return v.p;
         if (sup3.size > 20) sup3.clear();
         if (CDI.calc && CDI.calc.disponivel()) {
-          const r = CDI.calc.superficies(O.C.src, L, n, () => { if (!M._morto) M.atualizar(); });
+          const r = CDI.calc.superficies(O.C.src, L, n, () => { if (!M._morto) M.atualizar(); }, O.C.parV);
           if (r) { sup3.set(k, { p: r.pecas, n }); return r.pecas; }
           if (CDI.calc.disponivel()) { if (!v) sup3.set(k, { p: CJ.fronteira3(O.C, L, 12), n: 12 }); return sup3.get(k).p; }
         }
