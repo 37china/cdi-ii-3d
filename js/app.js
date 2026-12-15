@@ -481,7 +481,7 @@
         parEl.addEventListener('change', () => { ultMexe = 0; refazer(); });
       }
       /* colar de um PDF ou de LaTeX: converte para a escrita da app e diz que converteu (em todas as caixas) */
-      const colarF = o.colar === false ? null : o.colar || (window.CJ && CJ.colar);
+      const colarF = o.colar === false ? null : o.colar || (window.CJ && (o.condicao ? (t) => CJ.colar(t, { corpo: true }) : CJ.colar));
       if (colarF) {
         const nota = el('p', 'fcolado'); nota.hidden = true;
         prev.before(nota);

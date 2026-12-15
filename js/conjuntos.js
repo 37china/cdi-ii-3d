@@ -521,7 +521,7 @@
     t = t.replace(/∈\s*([\[\]])\s*([^\[\];,]+?)\s*,\s*([^\[\];,]+?)\s*([\[\]])/g, '∈ $1$2; $3$4');
     return t.replace(/\s+/g, ' ').trim();
   }
-  function colar(texto) {
+  function colar(texto, op = {}) {
     const orig = String(texto == null ? '' : texto);
     let s = orig;
     const latex = /\\[a-zA-Z{}]/.test(s);
@@ -559,8 +559,10 @@
       const resto = mD[3].replace(/\)\s*$/, (m) => ((mD[3].match(/\(/g) || []).length < (mD[3].match(/\)/g) || []).length ? '' : m)).trim();
       if (comps.every((c) => /^[xyz]$/.test(c))) {
         const decl = '(' + comps.join(';') + ') ∈ ' + (comps.length === 1 ? 'ℝ' : comps.length === 2 ? 'ℝ²' : 'ℝ³') + ' : ';
-        const conds = distribuir(partirTopo(exprPDF(resto, semRaizP), ',;')).join(', ');
-        return (nome ? nome + ' = ' : '') + '{' + decl + conds + '}' + cond;
+        const lst = distribuir(partirTopo(exprPDF(resto, semRaizP), ',;'));
+        /* caixas que só querem as condições (ex.: «sólido de referência»): «… e …», sem chavetas */
+        if (op.corpo) return lst.join(' e ');
+        return (nome ? nome + ' = ' : '') + '{' + decl + lst.join(', ') + '}' + cond;
       }
       /* curva: {(x(t), y(t), z(t)) : a ≤ t ≤ b} — só com um parâmetro (t, s, u ou θ) */
       let dom = exprPDF(resto, semRaizP).replace(/\s+/g, ' ');
@@ -571,7 +573,9 @@
       else if (mI) dom = 't ∈ [' + mI[2].trim() + '; ' + mI[3].trim() + ']';
       return (nome ? nome + ' = ' : '') + '(' + cs.join('; ') + '), ' + dom.replace(/^\s*,\s*/, '');
     }
-    return (nome ? nome + ' = ' : '') + '{' + distribuir(partirTopo(exprPDF(corpo, semRaizP), ',;')).join(', ') + '}' + cond;
+    const lst = distribuir(partirTopo(exprPDF(corpo, semRaizP), ',;'));
+    if (op.corpo) return lst.join(' e ');
+    return (nome ? nome + ' = ' : '') + '{' + lst.join(', ') + '}' + cond;
   }
 
   window.CJ = { VARS, normalizar, ler, lerUniao, separarPar, distribuir, colar, marchar, fronteira3, intersecoes, extensao, componentes, comparar, halton, FECHA };

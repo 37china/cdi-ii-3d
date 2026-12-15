@@ -168,3 +168,13 @@ Os testes pedem muitas vezes derivadas como $\frac{dx}{dz}$: $x$ e $y$ como fun�
   - Laboratório livre: uma linha `a = 1` é um parâmetro com barra; colar um conjunto com `(a > 0)` cria a barra; uma linha que usa uma letra sem barra mostra «+ barra para a».
   - O Worker recebe os valores dos parâmetros (`CDI.calc.superficies(…, par)`).
 - **Gráficos sem dentes:** um átomo da forma `z = g(x, y)` (ou `≤`, `x = g(y, z)`, …) é desenhado como gráfico numa grelha do plano, com a orla do domínio encontrada por bissecção, em vez dos tetraedros em marcha. A semiesfera `z = √(a² − x² − y²)` fica lisa até ao equador. Nos outros átomos, os cantos fora do domínio de F deslizam até à borda.
+
+## Mudança de variáveis reescrita para quem começa do zero (15/12/2026)
+
+- O Aprender de 7′ passou de 6 para 17 passos, em seis capítulos: Porquê mudar · Integrar em polares · A regra geral · Cilíndricas · Esféricas · Escolher e não errar.
+- Ordem: primeiro o problema (limites com raízes no disco), depois o que são $r$ e $\theta$ e como se traduz cada região, depois **de onde vem o $r$** (lados $\Delta r$ e $r\,\Delta\theta$ da célula, com a confirmação $\pi R^2$ e o erro $2\pi R$ sem ele). Só depois vem o jacobiano em geral (polares e elipse) e o teorema, lido como receita.
+- Novos: receita em quatro passos com $e^{-(x^2+y^2)}$; regiões que não são discos (coroa, meio disco, setor, círculo fora da origem com $r\le2\cos\theta$ ou translação); **mudanças lineares** ($u=x+y$, $v=x-y$, jacobiano inverso); sólidos em cilíndricas pela «sombra e altura»; exemplo com «seja $a>0$»; esféricas com $\varphi$ medido a partir do eixo dos $z$, o fator $r^2\operatorname{sen}\varphi$ pelos três lados da célula, o que fica simples em esféricas (cones $z=k\sqrt{x^2+y^2}$ → $\operatorname{tg}\varphi=1/k$); como escolher as coordenadas; os erros que custam pontos.
+- Cada passo tem «Experimenta» a dizer o que fazer no modelo.
+- Modelo «Polares e o fator r»: nova região **Paralelogramo** (mudança linear, eixos $u$, $v$, $|\det|=\frac12$); as janelas passam a acompanhar a região quando ela vem de um passo ou de um link.
+- Modelo «Células cilíndricas e esféricas»: as vistas chamam-se «Domínio» e «Imagem (x; y; z)».
+- Colar numa caixa de condições que não é de conjuntos (ex.: «Sólido de referência») dá só as condições, ligadas por «e».

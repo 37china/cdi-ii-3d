@@ -17,6 +17,12 @@
       r: () => [0, 1], t: () => [-PI / 4, (3 * PI) / 4], val: () => PI / 2, vtx: () => '\\int_{-\\pi/4}^{3\\pi/4}\\!\\int_0^1 r\\,dr\\,d\\theta=\\tfrac{\\pi}{2}\\approx1.571',
       jan: [-0.5, 2.6, -0.4, 2.4], dom: [-0.3, 1.5, -1.2, 2.8],
     },
+    linear: {
+      nome: 'Paralelogramo $0\\le x+y\\le2,\\ 0\\le x-y\\le1$', eixos: ['u', 'v'], nomes: ['u', 'v'],
+      g: (u, v) => [(u + v) / 2, (u - v) / 2], jac: () => 0.5, jtx: 'u=x+y,\\ v=x-y:\\ |\\det Dg(u;v)|=\\tfrac12',
+      r: () => [0, 2], t: () => [0, 1], val: () => 1, vtx: () => '\\int_0^1\\!\\int_0^2 \\tfrac12\\,du\\,dv=1',
+      jan: [-0.7, 2.1, -1.0, 1.5], dom: [-0.3, 2.4, -0.3, 1.3],
+    },
     anel: {
       nome: 'Anel $1\\le x^2+y^2\\le4$', g: (r, t) => [r * Math.cos(t), r * Math.sin(t)], jac: (r) => r, jtx: '|\\det Dg(r;\\theta)|=r',
       r: () => [1, 2], t: () => [0, 2 * PI], val: () => 3 * PI, vtx: () => '\\int_0^{2\\pi}\\!\\int_1^2 r\\,dr\\,d\\theta=3\\pi\\approx9.425',
@@ -70,10 +76,13 @@
           M.barra('n', { rot: '$n$', cor: cor.n, min: 2, max: 24, passo: 1, valor: 8, fmt: (x) => String(Math.round(x)), nome: 'divisões' });
           const vis = () => { const k = M.S.reg; M.ctl.querySelectorAll('.barra').forEach((el) => { const l = el.querySelector('input').getAttribute('aria-label'); el.hidden = (l === 'raio R' && k !== 'disco') || ((l === 'semieixo a' || l === 'semieixo b') && k !== 'elipse'); }); };
           M.sync.push(vis);
+          /* a região pode vir de um passo do Aprender ou de um link: as janelas acompanham */
+          let regAnt = 'disco';
+          M.sync.push(() => { if (M.S.reg !== regAnt && RG[M.S.reg]) { regAnt = M.S.reg; D.janela(RG[regAnt].dom); I.janela(RG[regAnt].jan); } });
           const cel = (S) => { const R = RG[S.reg], rr = R.r(S), tt = R.t(S), n = Math.round(S.n); const dr = (rr[1] - rr[0]) / n, dt = (tt[1] - tt[0]) / n; const i = CM.clamp(Math.floor((S.c[0] - rr[0]) / dr), 0, n - 1), j = CM.clamp(Math.floor((S.c[1] - tt[0]) / dt), 0, n - 1); return { R, rr, tt, n, dr, dt, r0: rr[0] + i * dr, t0: tt[0] + j * dt }; };
           M.cena(D, (P, S) => {
-            const { rr, tt, n, dr, dt, r0, t0 } = cel(S);
-            P.eixos(['r', 'θ']);
+            const { R, rr, tt, n, dr, dt, r0, t0 } = cel(S);
+            P.eixos(R.eixos || ['r', 'θ']);
             for (let i = 0; i <= n; i++) { P.curva([[rr[0] + i * dr, tt[0]], [rr[0] + i * dr, tt[1]]], { cor: cor.u, larg: i % n ? 1 : 2, alfa: 0.7 }); P.curva([[rr[0], tt[0] + i * dt], [rr[1], tt[0] + i * dt]], { cor: cor.v, larg: i % n ? 1 : 2, alfa: 0.7 }); }
             P.poli([[r0, t0], [r0 + dr, t0], [r0 + dr, t0 + dt], [r0, t0 + dt]], { cor: cor.n, larg: 2, encher: cor.n + '55' });
             P.ponto([r0 + dr / 2, t0 + dt / 2], { cor: cor.n, r: 4, arr: (x, y) => M.definir({ c: [x, y] }) });
@@ -97,7 +106,8 @@
             const { R, dr, dt, r0, t0 } = cel(S);
             const rc = r0 + dr / 2, tc = t0 + dt / 2;
             const area = CM.simpson((r) => R.jac(r, 0, S), r0, r0 + dr, 20) * dt;
-            return [['$(r;\\theta)$ no centro', '$' + TX.v([rc, tc], 3) + '$'], ['área no domínio $\\Delta r\\,\\Delta\\theta$', '$' + TX.n(dr * dt, 4) + '$'], ['área da imagem', '$' + TX.n(area, 4) + '$'], ['rácio $\\approx|\\det Dg|$', '$' + TX.n(area / (dr * dt), 3) + '$', 'forte'], ['', '$' + R.jtx + '$'], '—', ['$\\mathrm{Vol}_2$', '$' + R.vtx(S) + '$', 'forte']];
+            const [n1, n2] = R.nomes || ['r', '\\theta'];
+            return [['$(' + n1 + ';' + n2 + ')$ no centro', '$' + TX.v([rc, tc], 3) + '$'], ['área no domínio $\\Delta ' + n1 + '\\,\\Delta ' + n2 + '$', '$' + TX.n(dr * dt, 4) + '$'], ['área da imagem', '$' + TX.n(area, 4) + '$'], ['rácio $\\approx|\\det Dg|$', '$' + TX.n(area / (dr * dt), 3) + '$', 'forte'], ['', '$' + R.jtx + '$'], '—', ['$\\mathrm{Vol}_2$', '$' + R.vtx(S) + '$', 'forte']];
           });
           M.texto('<b class="t">Mudança de variáveis</b><p>Se $g:T\\to D$ é injetiva e $C^1$, com $\\det Dg\\ne0$ (exceto num conjunto de área nula):</p>$$\\iint_D f(x;y)\\,dx\\,dy=\\iint_T f(g(u;v))\\,|\\det Dg(u;v)|\\,du\\,dv.$$<p>Em CDI I era $\\int f(x)\\,dx=\\int f(g(t))\\,|g\'(t)|\\,dt$. Em polares, $(x;y)=(r\\cos\\theta;\\,r\\sin\\theta)$ e $|\\det Dg|=r$: as células longe da origem são maiores, e $r$ corrige isso.</p>', 'nota');
           M.legenda([[cor.u, '$r$ constante'], [cor.v, '$\\theta$ constante'], [cor.n, 'uma célula e a sua imagem']]);
@@ -107,8 +117,8 @@
         id: 'celulas', nome: 'Células cilíndricas e esféricas',
         montar(M) {
           const cor = M.cores();
-          const D = M.vista3d({ ext: 1.7, alvo: [0.6, 0.9, 0.7], yaw: -0.85, pitch: 0.38, dica: 'Domínio: uma caixa (ângulos à escala 1/π)' });
-          const V = M.vista3d({ ext: 1.6, alvo: [0, 0, 0.5], yaw: -0.85, pitch: 0.38, dica: 'Imagem: a célula curva no sólido' });
+          const D = M.vista3d({ ext: 1.7, alvo: [0.6, 0.9, 0.7], yaw: -0.85, pitch: 0.38, dica: 'Domínio: uma caixa (ângulos à escala 1/π)', nomeVista: 'Domínio' });
+          const V = M.vista3d({ ext: 1.6, alvo: [0, 0, 0.5], yaw: -0.85, pitch: 0.38, dica: 'Imagem: a célula curva no sólido', nomeVista: 'Imagem (x; y; z)' });
           M.escolha('s', { rot: 'Coordenadas', opcoes: Object.keys(SI).map((k) => [k, SI[k].nome]), valor: 'esf' });
           M.barra('a', { rot: '$r$', cor: cor.u, min: 0, max: 0.999, valor: 0.75, nome: 'célula: 1.ª coordenada', fmt: () => '' });
           M.barra('b', { rot: '$\\theta$', cor: cor.v, min: 0, max: 0.999, valor: 0.1, nome: 'célula: 2.ª coordenada', fmt: () => '' });
